@@ -1,2 +1,0 @@
-/// The rules of the timer, and the services the outside world provides.
-Package { name: "pomodoro" }

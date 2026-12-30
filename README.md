@@ -54,4 +54,4 @@ brew install --cask diachkow/tap/pomodoro-blood
 
 [What it does in detail](docs/SPEC.md) · [Why it looks like this](docs/DESIGN.md) · [How to work on it](docs/DEVELOPMENT.md)
 
-Written in [Blood](https://github.com/anomalyco/blood). Free to use and change under the [MIT license](LICENSE). The fonts, Anton and OpenMono, have their own: the [SIL Open Font License](apps/desktop/assets/fonts).
+Written in [Blood](https://github.com/anomalyco/blood). Free to use and change under the [MIT license](LICENSE). The fonts, Anton and OpenMono, have their own: the [SIL Open Font License](assets/fonts).

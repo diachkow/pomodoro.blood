@@ -26,12 +26,12 @@ If a feature is too big, slice it so that each part is useful alone: a timer tha
 
 - Use the emoji itself, not the `:shortcode:`.
 - Imperative, capitalised, no final full stop, about 50 characters and 72 at most.
-- Scope is optional: `core`, `panel`, `mac`, `drive`, or another package.
+- Scope is optional: `timer`, `panel`, `mac`, `dev` or `site`.
 - Choose by intention, not by file type. A bug fixed in a stylesheet is 🐛.
 
 ```
 ✨ (panel): Add a button to skip a break
-🐛 (core): End an interval on time after sleep
+🐛 (timer): End an interval on time after sleep
 💄 (panel): Give the time room to breathe
 ```
 

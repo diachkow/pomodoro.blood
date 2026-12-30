@@ -3,7 +3,7 @@
 @font-face { font-family: OpenMono; src: url(fonts/openmono-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: OpenMono; src: url(fonts/openmono-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
 
-/* The colours of the app, from pkg/panel/look.blood. */
+/* The colours of the app, from src/panel/look.blood. */
 :root {
   color-scheme: light dark;
   --ground: #efede7; --page: #e2dfd7; --bar: #faf9f6; --ink: #14120f; --quiet: #5a554d; --link: #a80f26; --bone: #14120f; --on-bone: #efede7;
@@ -35,7 +35,7 @@ h3 { font-size: 17px; font-weight: 700; }
 .word { padding: 10px 4px; }
 @media (hover: hover) { .stamp:hover::before { background: var(--red-dark); } .stamp.bone:hover::before { background: color-mix(in srgb, var(--bone) 78%, var(--ground)); } .word:hover, nav a:hover, .name:hover { color: var(--link); } }
 
-/* The icon, from pkg/mac/mac.m. */
+/* The icon, from src/mac/mac.m. */
 .on-red { --face: #cf1a35; --hole: #76091c; --rim: #f79a90; } .on-bone { --face: #24211d; --hole: #6d675f; --rim: #000; }
 @media (prefers-color-scheme: dark) { .on-red { --face: #ee3049; --hole: #8a1226; --rim: #ffb9ae; } .on-bone { --face: #eeece7; --hole: #97928a; --rim: #fff; } }
 .face { fill: var(--face); } .hole { fill: var(--hole); } .rim-light { fill: var(--rim); }

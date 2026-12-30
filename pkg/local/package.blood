@@ -1,5 +1,0 @@
-/// Keeps your settings in a file on this Mac.
-Package {
-    name: "pomodoro.local"
-    deps: [Dep { name: "pomodoro" }]
-}

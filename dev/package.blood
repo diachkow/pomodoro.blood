@@ -1,0 +1,18 @@
+/// The same app on throwaway data, driven by `mise run desktop`. A package of its own, so that nothing in here can end up in the
+/// installed app.
+Package {
+    name: "pomodoro-dev"
+    entry: "pomodoro_dev.main"
+    deps: [
+        Dep { name: "pomodoro", allow_ffi: true }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+    ]
+    ffi: Ffi {
+        symbols: ["pomodoro_drive_*"]
+        macos: Link {
+            c_sources: ["drive.m"]
+            c_flags: ["-fobjc-arc", "-Wall", "-Wextra", "-Werror"]
+            frameworks: ["AppKit", "QuartzCore"]
+        }
+    }
+}

@@ -1,5 +1,0 @@
-/// Runs the built programs the way a person would. `mise run test` builds them and says where they are.
-Package {
-    name: "pomodoro.app_tests"
-    test_caps: [.Clock, .Env, .Fs, .Process, .Scheduler]
-}

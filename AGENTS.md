@@ -25,7 +25,7 @@ Calm, minimal, nothing that asks for attention without need. When in doubt, leav
 3. **Where a rule has more cases than anyone can list, let Blood prove it instead of adding examples.** `requires` and `ensures` on the function, a type with a rule, `verify.property` for "always true", and a `verify.Model` for things that happen at once. One of those replaces a page of examples. The same bar applies: only for severe harm.
 
 - When you touch a test, ask whether it still earns its place, and delete it if not. Never add one for coverage, for a bug that can't come back, or because a feature is new.
-- Tests live only under `tests/`: `tests/apps` runs the built programs. Proofs about the core go into `tests/rules`, once there are any.
+- Tests live only in `tests/`.
 - Always use `mise run test`, which builds every program first. `blood test` alone would test an old build or none.
 
 **Never get in the user's way,** not even for one test. They work and watch videos on this Mac while you test. A window of ours opens only through `mise run desktop`, which keeps it under the wallpaper. Never open the app in any other way, and never take the keyboard, mouse, clipboard or browser, or play a sound.

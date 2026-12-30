@@ -8,9 +8,9 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$icon"
 swift tools/icon.swift "$icon"
 iconutil --convert icns "$icon" --output "$app/Contents/Resources/Pomodoro.icns"
 rm -rf "$icon"
-blood build pomodoro_desktop.main -o "$app/Contents/MacOS/pomodoro" >&2
-cp apps/desktop/assets/Info.plist "$app/Contents/"
-cp -R apps/desktop/assets/fonts "$app/Contents/Resources/"
+blood build pomodoro.main -o "$app/Contents/MacOS/pomodoro" >&2
+cp assets/Info.plist "$app/Contents/"
+cp -R assets/fonts "$app/Contents/Resources/"
 # The last release, and how many commits there are, which tells builds after it apart.
 version=$(git describe --tags --match 'v*' --abbrev=0 2> /dev/null || echo v0.0.0)
 plutil -replace CFBundleShortVersionString -string "${version#v}" "$app/Contents/Info.plist"

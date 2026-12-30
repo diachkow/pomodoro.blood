@@ -51,27 +51,25 @@ Blood is pre-alpha, and nothing you remember about it is reliable. Look things u
 - The `blood` skill explains the language, its errors and its traps. It is an unchanged copy from [Blood's repository](https://github.com/anomalyco/blood/tree/v0.0.26/skills/blood) at the tag of our version, with the repository's licence.
 - The `blood-style` skill has our rules and the traps we already hit. They win where the two differ.
 
-The version is `0.0.26`, pinned in `workspace.blood` and `mise.toml`. Upgrade both together, and the `blood` skill with them, in a commit of its own, never on the way to something else. Blood's own packages follow with `source: .Blood`: run `blood pkg update`, then look at `pkg/drive/drive.m` and `pkg/mac/mac.m`, which rely on what pkg/ui does inside.
+The version is `0.0.26`, pinned in `workspace.blood` and `mise.toml`. Upgrade both together, and the `blood` skill with them, in a commit of its own, never on the way to something else. Blood's own packages follow with `source: .Blood`: run `blood pkg update`, then look at `dev/drive.m` and `src/mac/mac.m`, which rely on what pkg/ui does inside.
 
 ## Architecture
 
+There are three packages:
+
 ```
-pkg/core           pomodoro              the rules of the timer, and the services the outside world provides
-pkg/local          pomodoro.local        keeps the settings in a file
-pkg/panel          pomodoro.panel        the panel under the icon, its pictures, and what it does
-pkg/mac            pomodoro.mac          the menu bar icon, the shortcut, notifications, light or dark, opening at login
-pkg/drive          pomodoro.drive        hides and drives the window of a development build
-apps/desktop       pomodoro_desktop      the app that gets installed
-apps/desktop-dev   pomodoro_desktop_dev  the same on throwaway data, driven by a script
-tools/icon.swift                         draws the app's icon, for `mise run app`
-tests/apps                               runs the built programs
-tests/rules                              proofs about the core
+package.blood, src/   pomodoro        the app
+  src/                                the timer, presets, settings, where they are saved, and `main`
+  src/panel/                          the panel under the icon, its pictures, and what it does
+  src/mac/                            what pkg/ui doesn't offer: the menu bar icon, the shortcut, notifications, opening at login
+dev/                  pomodoro_dev    the app on throwaway data, in a hidden window that a script drives
+tests/                pomodoro_tests  the few tests there are
+assets/                               the fonts and Info.plist, for `mise run app`
+tools/icon.swift                      draws the app's icon, for `mise run app`
 ```
 
-- **Every rule of the timer is in the core.** The panel shows its state and says what the user did.
-- **Dependencies point inward.** Everything may depend on `pomodoro`, which depends on nothing. Apps never depend on each other: Blood gives the whole machine, `std.sys.Host`, only to a program no other package depends on. So what the two share is in `pkg/panel`.
-- **The outside world is a `service`,** in our own words. An implementation is a `layer`, and only an app's `main` names one, in its `provide`.
-- **A package begins where C code, a capability or an optional dependency begins,** not around every topic.
-- **A signature tells what a function touches.** In the core, `needs` may name the core's own services and `std.sys.Clock`, nothing else.
-- **No type of a library in the core's surface.** `std` types are fine.
+- **A folder is enough to keep things apart.** `dev` is a package so that nothing in it can end up in the installed app, and `tests` because it needs a dependency and rights that the app doesn't. A new package needs a reason like these.
+- **The timer knows nothing of the panel or the Mac.** Files directly in `src/`, except `main.blood`, use nothing from `src/panel`, `src/mac` or `pkg/ui`. No compiler checks this. The panel shows the timer's state and says what the user did.
+- **A `service` is for what the development build has to replace:** notifications, the shortcut, opening at login, the clock, and the folder for the settings. The two `main` functions choose, in their `provide`.
+- **The app has to stay at the root of the workspace.** Blood gives the whole machine, `std.sys.Host`, only to a program that no other package depends on, or to the one in the root `package.blood`. `dev` depends on the app.
 - **One window, always there, mostly hidden.** pkg/ui listens to `wake` only while a window exists, and with a second one it wakes up 60 times a second.

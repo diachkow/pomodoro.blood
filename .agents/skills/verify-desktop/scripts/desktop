@@ -23,7 +23,7 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$here/../../../.."
 run=$PWD/build/desktop
-app=$PWD/build/pomodoro-desktop-dev
+app=$PWD/build/pomodoro-dev
 pipe=$run/drive
 mkdir -p "$run/shots" "$run/data"
 
@@ -55,9 +55,9 @@ command=${1:-help}
 case $command in
   start)
     stop
-    mise exec -- blood build --dev pomodoro_desktop_dev.main -o "$app" > /dev/null
+    mise exec -- blood build --dev pomodoro_dev.main -o "$app" > /dev/null
     mkfifo "$pipe"
-    POMODORO_SANDBOX=$run POMODORO_DRIVE=$pipe POMODORO_FONTS=$PWD/apps/desktop/assets/fonts nohup "$app" > "$run/log" 2>&1 < /dev/null &
+    POMODORO_SANDBOX=$run POMODORO_DRIVE=$pipe POMODORO_FONTS=$PWD/assets/fonts nohup "$app" > "$run/log" 2>&1 < /dev/null &
     echo $! > "$run/pid"
     sleep 1.5
     running || { cat "$run/log" >&2; die "the app exited during startup"; }

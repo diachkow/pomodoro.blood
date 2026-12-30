@@ -7,7 +7,7 @@ typealias Color = (r: UInt8, g: UInt8, b: UInt8)
 let red: Color = (220, 31, 58), glint: Color = (255, 226, 218), bone: Color = (227, 225, 221), ground: Color = (16, 14, 14)
 
 struct Crater { let x, y, r: Double }
-// The same as in pkg/panel/engraving.blood.
+// The same as in src/panel/engraving.blood.
 let craters = [
   (-0.45, -0.34, 0.16), (0.1, -0.55, 0.09), (0.42, -0.18, 0.12), (-0.12, -0.05, 0.065), (-0.58, 0.2, 0.085), (0.02, 0.4, 0.15),
   (0.5, 0.36, 0.08), (-0.3, 0.6, 0.07), (0.66, 0.06, 0.05), (0.24, 0.1, 0.045), (-0.76, -0.06, 0.05), (0.3, -0.72, 0.05),

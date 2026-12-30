@@ -44,9 +44,9 @@ mise run desktop stop
 
 ## How it works
 
-`scripts/desktop` starts `apps/desktop-dev` and writes commands into a pipe. That app calls `pomodoro.drive.start()` before anything touches AppKit, and ends if it is false. `pkg/drive/drive.m` then replaces what would reach the user, and turns each line of the pipe into events. `scripts/capture.swift` takes the pictures, and `scripts/tree.swift` reads the accessibility tree. Both are compiled when they change.
+`scripts/desktop` starts the program in `dev/` and writes commands into a pipe. That app calls `start_hidden()` before anything touches AppKit, and ends if it is false. `dev/drive.m` then replaces what would reach the user, and turns each line of the pipe into events. `scripts/capture.swift` takes the pictures, and `scripts/tree.swift` reads the accessibility tree. Both are compiled when they change.
 
-When the app uses something new that reaches the user, such as a sound, a notification or a global hotkey, first make the development build do without it: a pretended layer in `apps/desktop-dev`, as for opening at login, or a replaced method in `drive.m`.
+When the app uses something new that reaches the user, such as a sound, a notification or a global hotkey, first make the development build do without it: a pretended layer in `dev/main.blood`, as for opening at login, or a replaced method in `drive.m`.
 
 Things that were hard to find out:
 

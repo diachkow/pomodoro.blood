@@ -103,7 +103,7 @@ There is no formatter, so keep to this by hand, and run `mise run check`:
 
 As few as possible, only against severe harm, and only under `tests/`: read "Testing" in AGENTS.md before adding one. No `test` block next to the code, whatever `blood guide testing` says.
 
-- Prefer `ensures`, or one `verify.property` in `tests/rules`, to several examples of the same rule.
+- Prefer `ensures`, or one `verify.property`, to several examples of the same rule.
 - Every test that runs a program gets a new folder and closes it with `defer`. `../kasa-blood/tests/apps` shows how to run a program in one.
 - Name the test after the behaviour: `test "a finished task leaves the list and can be brought back"`.
 - Check what a user could see: output, exit code, the next command's answer. Don't open the database to check a result. Preparing a broken or newer file is fine.
@@ -136,4 +136,4 @@ Those marked ✓ were seen on Blood 0.0.26. The others come from the user's earl
 | ✓ `hover_opacity` on a picture in a button does nothing | only the button itself is hovered | ask `v.is_hovered(v.scope_id())` and show another picture |
 | ✓ `v.key` does nothing while a menu is open | an `overlay` hides the keys of the window | call `v.key` again inside it |
 | ✓ a picture in a window looks blurred | it stands between two pixels | a size and a place in half points |
-| ✓ `std.sys.Host is the whole machine, and only a program root grants it` | another package lists this app in its `deps` | put what they share in a package of its own, as `pkg/panel` |
+| ✓ `std.sys.Host is the whole machine, and only a program root grants it` | another package lists this app in its `deps` | keep the app in the `package.blood` at the root, with its `entry` |

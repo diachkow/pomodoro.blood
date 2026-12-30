@@ -1,20 +1,20 @@
-namespace pomodoro_desktop_dev
+namespace pomodoro_dev
 
-/// The same as `pomodoro_desktop.main`, except that everything has to be inside `POMODORO_SANDBOX`, and that nothing reaches
+/// The same as `pomodoro.main`, except that everything has to be inside `POMODORO_SANDBOX`, and that nothing reaches
 /// you: no window, no notification, no sound, no shortcut and no login item.
 pub fn main() -> u8 {
-    provide { std.sys.Host, pomodoro.drive.Drive, pomodoro.mac.Mac, ui.WindowHost } {
+    provide { std.sys.Host, Drive, pomodoro.mac.Mac, ui.WindowHost } {
         try {
             let folder = sandbox()?
             // Before anything touches AppKit.
-            if !pomodoro.drive.start() { fail refused("start it with `mise run desktop start`") }
+            if !start_hidden() { fail refused("start it with `mise run desktop start`") }
             let fonts = std.sys.Env.var("POMODORO_FONTS") ?? ""
             provide {
                 AtLogin.Pretended(folder)
                 MovedClock(std.path.join(folder, "data/ahead"))
                 Notices.Logged
                 Shortcut.Never
-                pomodoro.local.Storage.File(std.path.join(folder, "data"))
+                pomodoro.Storage.File(std.path.join(folder, "data"))
             } { pomodoro.panel.run(fonts)? }
         } catch { problem => pomodoro.panel.complain(problem) }
     }

@@ -1,0 +1,9 @@
+/// The few tests there are. `mise run test` builds the programs first and says where they are.
+Package {
+    name: "pomodoro-tests"
+    test_caps: [.Clock, .Env, .Fs, .Process, .Scheduler]
+    test_deps: [
+        Dep { name: "pomodoro", allow_ffi: true }
+        Dep { name: "verify", source: .Blood }
+    ]
+}

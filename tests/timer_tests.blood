@@ -1,4 +1,4 @@
-namespace pomodoro.rule_tests
+namespace pomodoro_tests
 
 /// Otherwise an interval would end too early or too late, or never, once somebody pauses it or the Mac sleeps.
 test "an interval ends once it ran for exactly its length, however often it was paused" {

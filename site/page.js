@@ -6,7 +6,7 @@ let chosen = 0;
 /** What runs, or null while the page is scrolled by hand: phase, how many seconds it lasts, and when it ends or what is left while paused. */
 let run = null;
 
-// ---- The moon, as in pkg/panel/engraving.blood
+// ---- The moon, as in src/panel/engraving.blood
 
 const INKS = {
   dark: { red: [220, 31, 58], glint: [255, 226, 218], bone: [227, 225, 221], gone: [84, 80, 75], dark: null },
@@ -100,7 +100,7 @@ function drawPreset(canvas, [focus, rest], isChosen, cells = 24) {
 }
 
 let icons = 0;
-/** The icon in the menu bar, as in pkg/mac/mac.m, with `left` of the time left. */
+/** The icon in the menu bar, as in src/mac/mac.m, with `left` of the time left. */
 function iconOf(left, phase = "focus") {
   const r = 8.9, gap = 1.7, id = `icon${icons++}`, [now, next] = phase === "focus" ? ["red", "bone"] : ["bone", "red"];
   const wide = left > .985 ? r : left < .015 ? -r - gap : Math.max(-r + 1, Math.min(r - gap - 1, (2 * left - 1) * r));
