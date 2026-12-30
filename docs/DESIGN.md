@@ -5,7 +5,7 @@ What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds. *
 ## Idea
 
 **The moon is the timer.** It is full and red when you start, and wanes to nothing while you focus. In a break it comes back, without the red. The menu bar has a moon too, so you know how far you are without opening anything.
-- **The icon in the menu bar changes sides.** It is all red when you start to focus. White comes in from the right, and at the end it is all white: time for a break. Then red comes in the same way. So the left part is always what is left of now, and the right one what comes next. On a light menu bar, white is black. While nothing runs, it is plain.
+- **The icon in the menu bar is the same moon, with craters, and changes sides.** It is all red when you start to focus, and while nothing runs. White comes in from the right, and at the end it is all white: time for a break. Then red comes in the same way. So the left part is always what is left of now, and the right one what comes next. On a light menu bar, white is black.
 
 - **Red is focus, bone is rest, grey is what isn't chosen or is gone.** Bone is white by night and black by day. There is no other colour.
 - **A preset is a small moon.** A full one is an hour: first the focus in red, then the break in bone. So 50/10 and 40/20 look different, though they take equally long.
@@ -20,7 +20,7 @@ The colours are in `pkg/panel/look.blood`, by role. Light and dark follow the sy
 - **The main button is a stamp.** There is one on every page, and the other commands are plain words.
 - **The time** has a rim in the colour of the ground, which cuts it out of the moon. Every digit has a column of its own, so nothing trembles.
 - **The panel** is 280 points wide, and 340 high. While the timer runs it is 271, since there is less to choose from.
-- **The app's icon** is the full moon with the leaves of a tomato, number 5 in [sketches/4-icons.html](sketches/4-icons.html). `tools/icon.swift` draws it, every size with cells of its own. It is the only tomato: the menu bar keeps its plain moon, which has to show the time.
+- **The app's icon** is the full moon with the leaves of a tomato, number 5 in [sketches/4-icons.html](sketches/4-icons.html). `tools/icon.swift` draws it, every size with cells of its own. It is the only tomato: the menu bar keeps its moon, which has to show the time.
 
 ## How it responds
 

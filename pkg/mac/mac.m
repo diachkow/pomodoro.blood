@@ -112,39 +112,63 @@ static NSBezierPath *moon_part(CGFloat r, CGFloat wide) {
     return part;
 }
 
-// What is left of the interval in the colour `now`, and in `next` how much of the one after it has already come in from the right.
-static void draw_moon(CGFloat left, NSColor *now, NSColor *next) {
-    const CGFloat r = 7.8, gap = 1.7;
+// A surface with craters: its colour, the shadow in a crater, and the rim that catches the light.
+typedef struct { uint32_t ground, shadow, light; } Surface;
+
+static NSColor *color(uint32_t hex) {
+    return [NSColor colorWithSRGBRed:(hex >> 16 & 255) / 255.0 green:(hex >> 8 & 255) / 255.0 blue:(hex & 255) / 255.0 alpha:1];
+}
+
+static NSBezierPath *circle(CGFloat x, CGFloat y, CGFloat r) { return [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(x - r, y - r, 2 * r, 2 * r)]; }
+
+// Fills `shape`. The craters stay where they are, whatever part of the moon it is. Fewer and larger ones than in the panel, or
+// they would be dirt at this size.
+static void draw_surface(NSBezierPath *shape, Surface look) {
+    static const CGFloat craters[][3] = {{6.6, 13.2, 2.3}, {13.2, 7.1, 2.7}, {13.6, 13.6, 1.4}, {6.9, 6.6, 1.5}, {10.3, 10.4, 1.0}};
+    [NSGraphicsContext saveGraphicsState];
+    [shape addClip];
+    [color(look.ground) set];
+    [shape fill];
+    for (size_t i = 0; i < sizeof craters / sizeof craters[0]; i++) {
+        CGFloat x = craters[i][0], y = craters[i][1], r = craters[i][2];
+        // Light comes from the upper left, so the far rim shows below on the right.
+        [color(look.light) set];
+        [circle(x + 0.45, y - 0.45, r) fill];
+        [color(look.shadow) set];
+        [circle(x, y, r) fill];
+    }
+    [NSGraphicsContext restoreGraphicsState];
+}
+
+// What is left of the interval looks like `now`, and what has already come in from the right of the one after it like `next`.
+static void draw_moon(CGFloat left, Surface now, Surface next) {
+    const CGFloat r = 8.9, gap = 1.7;
     // Neither part is ever thinner than what can be seen, except at the very ends.
     CGFloat wide = left > 0.985 ? r : left < 0.015 ? -r - gap : fmax(-r + 1, fmin(r - gap - 1, (2 * left - 1) * r));
-    [now set];
-    if (wide > -r) [moon_part(r, wide) fill];
-    if (wide + gap >= r) return;
+    if (wide >= r) { draw_surface(circle(10, 10, r), now); return; }
+    if (wide > -r) draw_surface(moon_part(r, wide), now);
     // Everything else, except for a dark line between the two, as on the small moons in the panel.
-    NSBezierPath *rest = [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(10 - r, 10 - r, 2 * r, 2 * r)];
+    NSBezierPath *rest = circle(10, 10, r);
     if (wide > -r) [rest appendBezierPath:moon_part(r, wide + gap)];
     rest.windingRule = NSWindingRuleEvenOdd;
-    [next set];
-    [rest fill];
+    draw_surface(rest, next);
 }
 
 // The icon, and `text` next to it. `phase` is 0 while nothing runs, 1 while you focus and 2 while you rest. `spoken` is for VoiceOver.
 void pomodoro_mac_show_timer(float left, uint32_t phase, const uint8_t *text, size_t length, const uint8_t *spoken, size_t spoken_length) {
-    NSImage *image = [NSImage imageWithSize:NSMakeSize(17, 17) flipped:NO drawingHandler:^BOOL(NSRect room) {
+    NSImage *image = [NSImage imageWithSize:NSMakeSize(18, 18) flipped:NO drawingHandler:^BOOL(NSRect room) {
         NSAppearanceName best = [NSAppearance.currentDrawingAppearance
             bestMatchFromAppearancesWithNames:@[ NSAppearanceNameAqua, NSAppearanceNameDarkAqua ]];
         BOOL dark = [best isEqual:NSAppearanceNameDarkAqua];
-        NSColor *red = dark ? [NSColor colorWithSRGBRed:1 green:0.29 blue:0.376 alpha:1] : [NSColor colorWithSRGBRed:0.722 green:0.07 blue:0.169 alpha:1];
+        Surface red = dark ? (Surface){0xee3049, 0x8a1226, 0xffb9ae} : (Surface){0xcf1a35, 0x76091c, 0xf79a90};
         // White on a dark menu bar, black on a light one.
-        NSColor *bone = dark ? NSColor.whiteColor : NSColor.blackColor;
+        Surface bone = dark ? (Surface){0xeeece7, 0x97928a, 0xffffff} : (Surface){0x24211d, 0x6d675f, 0x000000};
         NSAffineTransform *fit = [NSAffineTransform transform];
         [fit scaleBy:room.size.width / 20];
         [fit concat];
-        draw_moon(phase == 0 ? 1 : left, phase == 1 ? red : bone, phase == 1 ? bone : red);
+        draw_moon(phase == 0 ? 1 : left, phase == 2 ? bone : red, phase == 2 ? red : bone);
         return YES;
     }];
-    // Without red in it, macOS can colour it like its neighbours.
-    image.template = phase == 0;
     g_icon.button.image = image;
     NSString *time = [[NSString alloc] initWithBytes:text length:length encoding:NSUTF8StringEncoding];
     g_icon.button.title = time.length > 0 ? [@" " stringByAppendingString:time] : @"";
