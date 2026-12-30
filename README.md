@@ -1,6 +1,6 @@
 # pomodoro
 
-A pomodoro timer that lives in the menu bar of your Mac. The moon is full when you start, and wanes while you focus.
+A pomodoro timer that lives in the menu bar of your Mac. The moon in the menu bar is red when you start, and turns white until it is time for a break.
 
 ## Install
 

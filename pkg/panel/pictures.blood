@@ -4,8 +4,7 @@ namespace pomodoro.panel
 /// What a picture shows. The same subject always gives the same picture.
 @derive(Copy, Eq)
 priv enum Subject {
-    /// `lit` in 500ths, which is finer than its cells.
-    Moon { lit: u64, is_red: bool, dark: bool }
+    Moon { is_red: bool, dark: bool }
     Small { preset: pomodoro.Preset, is_chosen: bool, cells: u64, dark: bool }
     /// For so many letters.
     Stamp { letters: u64, is_red: bool, is_hovered: bool, dark: bool }
@@ -66,7 +65,7 @@ priv fn width_of_stamp(letters: u64) -> f32 { letters.to_f32() * TEXT * LETTER +
 
 priv fn Subject.engrave(subject: Subject) -> Picture {
     match subject {
-        .Moon { lit, is_red, dark } => moon(lit.to_f32() / 500.0, if is_red { .Red } else { .Bone }, dark)
+        .Moon { is_red, dark } => moon(if is_red { .Red } else { .Bone }, dark)
         .Small { preset, is_chosen, cells, dark } => small_moon(preset, is_chosen, cells, dark)
         .Stamp { letters, is_red, is_hovered, dark } => stamp(width_of_stamp(letters), BUTTON.to_f32(), stamp_ink(is_red, is_hovered, dark))
     }
@@ -77,7 +76,7 @@ priv fn subjects(s: State) -> Vec<(Slot, Subject)> {
     let dark = s.looks.dark
     let is_red = !is_resting(s)
     let wanted: Vec<(Slot, Subject)> = [
-        (.Moon, .Moon { lit: (lit(s) * 500.0).round().to_u64(), is_red, dark })
+        (.Moon, .Moon { is_red, dark })
         (.Edited, .Small { preset: edited(s), is_chosen: true, cells: EDITED, dark })
     ]
     let at: u64 = 0

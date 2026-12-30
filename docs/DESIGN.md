@@ -4,7 +4,7 @@ What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds. *
 
 ## Idea
 
-**The moon is the timer.** It is full and red when you start, and wanes to nothing while you focus. In a break it comes back, without the red. The menu bar has a moon too, so you know how far you are without opening anything.
+**The moon is the timer.** In the panel it is always full and stays as it is: red to focus, white in a break. How far you are is what the moon in the menu bar shows, so you know without opening anything. The page still lets the big one wane, which left the panel nearly empty at the start of a break.
 - **The icon in the menu bar is the same moon, with craters, and changes sides.** It is all red when you start to focus, and while nothing runs. White comes in from the right, and at the end it is all white: time for a break. Then red comes in the same way. So the left part is always what is left of now, and the right one what comes next. On a light menu bar, white is black.
 
 - **Red is focus, bone is rest, grey is what isn't chosen or is gone.** Bone is white by night and black by day. There is no other colour.
@@ -27,7 +27,7 @@ The colours are in `pkg/panel/look.blood`, by role. Light and dark follow the sy
 
 ## How it responds
 
-- **Calm.** Nothing asks for attention, except the end of an interval. Nothing moves, apart from the seconds, the moon, and what you move yourself.
+- **Calm.** Nothing asks for attention, except the end of an interval. Nothing moves, apart from the seconds, the icon, and what you move yourself.
 - **It lives in the menu bar.** An icon and a panel under it. No window, and nothing in the Dock.
 - **Everything works from the keyboard,** with a ring around what it acts on, and with VoiceOver. Return and Space start and pause as long as the keyboard is on nothing else.
 - Esc closes a menu, then leaves the settings or the preset, and then closes the panel. So does a click elsewhere, or another one on the icon.

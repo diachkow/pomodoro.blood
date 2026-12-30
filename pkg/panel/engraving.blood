@@ -75,19 +75,17 @@ priv const CRATERS: [Crater; 24] = [
 /// How far the light has turned away when `lit` of the face is left.
 priv fn turn(lit: f32) -> f32 { std.f32.acos(2.0 * std.f32.clamp(lit, 0.0, 1.0) - 1.0) }
 
-/// The moon in the panel, of which `lit` is left. Light comes from the left.
-priv fn moon(lit: f32, matter: Matter, dark: bool) -> Picture {
+/// The moon in the panel, always full.
+priv fn moon(matter: Matter, dark: bool) -> Picture {
     let radius = MOON / 2.0 - 1.0
-    let (sin, cos) = std.f32.sin_cos(turn(lit))
-    let (light_x, light_z) = (-sin, cos)
-    // For the craters it also comes from above, or they would vanish on the full moon.
-    let (slant_x, slant_y) = (light_x * 0.7 - 0.45, -0.5f32)
+    // The light on the craters comes from the upper left, or they would vanish.
+    let (slant_x, slant_y) = (-0.45f32, -0.5f32)
     engrave(MOON_COLUMNS, MOON_ROWS, dark) { column, row =>
         let x = ((column.to_f32() + 0.5) * CELL - MOON / 2.0) / radius
         let y = (((row + MOON_ROWS_ABOVE).to_f32() + 0.5) * CELL - MOON / 2.0) / radius
         let from_center = x * x + y * y
         if from_center > 1.0 { return .None }
-        let l = x * light_x + std.f32.sqrt(1.0 - from_center) * light_z
+        let l = std.f32.sqrt(1.0 - from_center)
         let v: f32 = 0.0
         if l > 0.0 {
             v = 0.4 + 0.36 * std.f32.pow(l, 0.7)
@@ -102,10 +100,12 @@ priv fn moon(lit: f32, matter: Matter, dark: bool) -> Picture {
                 v += if d < 1.0 { -0.16 - 0.6 * s * d * d } else { 2.0 * std.f32.max(0.0, s) * (1.25 - d) }
             }
             if l < 0.1 { v *= l / 0.1 }
+            // As bright as the red one, or it would look grey by night.
+            if matter is .Bone && dark { v /= 0.72 }
         }
         let most: f32 = if matter is .Red { 0.9 } else { 1.0 }
         let edge: f32 = if from_center > 0.975 { 0.16 } else { 0.0 }
-        .Some(Light { value: std.f32.max(edge, std.f32.min(most, v)), matter: if l > 0.0 || matter is .Bone { matter } else { .Gone } })
+        .Some(Light { value: std.f32.max(edge, std.f32.min(most, v)), matter })
     }
 }
 
