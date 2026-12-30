@@ -33,7 +33,8 @@ pub fn Settings.chosen(s: Settings) -> u64 { s.chosen }
 
 pub fn Settings.choose(mut s: Settings, at: u64) { if at < s.presets.len() { s.chosen = at } }
 
-pub fn Settings.change(mut s: Settings, to: Preset) { s.presets[s.chosen] = to }
+/// Replaces the preset at this place, if there is one.
+pub fn Settings.change(mut s: Settings, at: u64, to: Preset) { if at < s.presets.len() { s.presets[at] = to } }
 
 pub fn Settings.has_room(s: Settings) -> bool { s.presets.len() < MOST_PRESETS }
 
@@ -62,12 +63,11 @@ pub fn moved<T: std.Copy>(items: [T], from_: u64, to: u64) -> Vec<T> {
     [items[moved_to(at, to, from_)].clone() for at in 0..items.len]
 }
 
-/// Removes the chosen one, unless it is the last.
-pub fn Settings.remove(mut s: Settings) {
-    if s.presets.len() < 2 { return }
-    // It is always there.
-    let _ = s.presets.remove(s.chosen) catch { std.NotFound { .. } => return }
-    s.chosen = 0
+/// Removes the one at this place, unless it is the only one. If it was chosen, the one that takes its place is.
+pub fn Settings.remove(mut s: Settings, at: u64) {
+    if s.presets.len() < 2 || at >= s.presets.len() { return }
+    s.presets = [s.presets[each] for each in 0..s.presets.len() if each != at]
+    if s.chosen > at || s.chosen == s.presets.len() { s.chosen -= 1 }
 }
 
 /// Where your settings are kept.

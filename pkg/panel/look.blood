@@ -20,6 +20,8 @@ priv struct Palette {
     quiet: ui.Color
     edge: ui.Color
     /// What you type into, and the line around everything in the settings that you can use. It stands out by at least 3 to 1.
+    /// Behind what the pointer is on.
+    under: ui.Color
     field: ui.Color
     control: ui.Color
     /// Focus, as a word. On a stamp it is a little darker, and the same by day and by night.
@@ -35,12 +37,12 @@ priv fn palette(dark: bool) -> Palette {
     if dark {
         Palette {
             ground: rgb(0x0e0e0e), raised: rgb(0x171614), ink: rgb(0xe9e7e2), quiet: rgb(0xa09a90), edge: rgb(edge_of(dark))
-            field: rgb(0x1c1a18), control: rgb(0x7f7971), red: rgb(0xff4a60)
+            under: rgb(0x2a2826), field: rgb(0x1c1a18), control: rgb(0x7f7971), red: rgb(0xff4a60)
         }
     } else {
         Palette {
             ground: rgb(0xefede7), raised: rgb(0xe2dfd7), ink: rgb(0x14120f), quiet: rgb(0x5f5a52), edge: rgb(edge_of(dark))
-            field: rgb(0xffffff), control: rgb(0x7d776d), red: rgb(0xb8122b)
+            under: rgb(0xd6d2c8), field: rgb(0xffffff), control: rgb(0x7d776d), red: rgb(0xb8122b)
         }
     }
 }

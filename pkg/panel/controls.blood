@@ -2,9 +2,9 @@
 namespace pomodoro.panel
 
 /// The ring around what the keyboard acts on. Call it first in a container of that size.
-priv fn ring(s: State, p: Palette, wide: f32, high: f32, mut v: ui.View<Msg>) {
+priv fn ring(s: State, p: Palette, wide: f32, high: f32, mut v: ui.View<Msg>, out: f32 = 3.0) {
     if s.ring != v.scope_id() { return }
-    let at = ui.Rect.new(-3.0, -3.0, wide + 6.0, high + 6.0)
+    let at = ui.Rect.new(-out, -out, wide + 2.0 * out, high + 2.0 * out)
     let _ = v.paint_rect(ui.PaintRect { at, fill: ui.Color.clear(), radius: 7.0, border_w: 2.0, border_color: p.ink })
 }
 
@@ -29,8 +29,9 @@ priv fn stamped(s: State, p: Palette, words: str, kind: Word, is_red: bool, move
         v.on_click(move msg)
         v.describe_label(words)
         ring(s, p, wide, high, mut v)
-        let look = v.style(ui.Style { hover_opacity: .Some(0.85), pressed_opacity: .Some(0.7), inherit_hover: true })
-        v.image_styled("ink", ui.Size { w: wide, h: high }, picture(s, .Stamp { word: kind, is_red }), look)
+        // A picture doesn't change with what it stands on, so there is another one.
+        let is_hovered = v.is_hovered(v.scope_id())
+        v.image("ink", ui.Size { w: wide, h: high }, picture(s, .Stamp { word: kind, is_red, is_hovered }))
         v.decorative()
         v.row("over", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high }, align: .Center, justify: .Center }) { mut v =>
             text(mut v, "word", std.text.ascii_upper_str(words), TEXT, BOLD, if is_red { rgb(WHITE) } else { p.ground })
@@ -39,11 +40,30 @@ priv fn stamped(s: State, p: Palette, words: str, kind: Word, is_red: bool, move
     }
 }
 
+/// A command as a line of its own, `wide` with its `keys` on the right, as in every menu of the Mac.
+priv fn command(s: State, p: Palette, words: str, keys: str, wide: f32, ground: ui.Color, is_off: bool, move msg: Msg, mut v: ui.View<Msg>) {
+    let look = v.style(ui.Style {
+        bg: .Some(ground), hover_bg: .Some(p.under), pressed_bg: .Some(p.under), radius: 7.0, opacity: if is_off { 0.45 } else { 1.0 }
+    })
+    v.row(words, ui.Box { style: look, w: .Fixed { pt: wide }, h: .Fixed { pt: ROW }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+        v.on_click(move msg)
+        v.describe_label(words)
+        if is_off { v.describe(ui.DISABLED, "") }
+        // Inside, since the next line begins right below.
+        ring(s, p, wide, ROW, mut v, 0.0)
+        text(mut v, "words", words, TEXT, PLAIN, p.ink)
+        v.decorative()
+        v.space()
+        v.text("keys", keys, v.style(ui.Style { font: ui.Font.sized(TEXT, 0), color: .Some(p.quiet) }))
+        v.decorative()
+    }
+}
+
 /// Less or more of `part`. A click is one, and holding it goes on until you let go. The keyboard can only click.
 priv fn stepper(s: State, p: Palette, part: pomodoro.Part, more: bool, label: str, is_at_end: bool, mut v: ui.View<Msg>) {
     let key = if more { "more" } else { "less" }
     let look = v.style(ui.Style {
-        bg: .Some(p.raised), hover_bg: .Some(p.raised.mix_srgb(p.ink, 0.14)), pressed_bg: .Some(p.raised.mix_srgb(p.ink, 0.26))
+        bg: .Some(p.raised), hover_bg: .Some(p.raised.mix_srgb(p.ink, 0.2)), pressed_bg: .Some(p.raised.mix_srgb(p.ink, 0.34))
         border_w: 1.0, border: .Some(p.control), radius: 6.0, opacity: if is_at_end { 0.4 } else { 1.0 }
     })
     v.row(key, ui.Box { style: look, w: .Fixed { pt: SIDE }, h: .Fixed { pt: SIDE }, align: .Center, justify: .Center }) { mut v =>
@@ -68,7 +88,7 @@ priv fn stepper(s: State, p: Palette, part: pomodoro.Part, more: bool, label: st
 priv fn switch(s: State, p: Palette, words: str, which: Switch, mut v: ui.View<Msg>) {
     let on = s.is_on(which)
     v.row(words, ui.Box { h: .Fixed { pt: LINE }, pad: sides(EDGE - 8.0, 0.0, EDGE - 8.0, 0.0) }) { mut v =>
-        let look = v.style(ui.Style { hover_bg: .Some(p.raised), pressed_bg: .Some(p.raised), radius: 7.0, bg: .Some(p.ground) })
+        let look = v.style(ui.Style { hover_bg: .Some(p.under), pressed_bg: .Some(p.under), radius: 7.0, bg: .Some(p.ground) })
         v.row("switch", ui.Box { style: look, h: .Fixed { pt: LINE - 2.0 }, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
             v.on_click(.Flip(which))
             v.describe_label(words)

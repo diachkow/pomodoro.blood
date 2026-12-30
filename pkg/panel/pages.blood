@@ -2,9 +2,9 @@
 namespace pomodoro.panel
 
 priv fn draw_preset(s: State, p: Palette, mut v: ui.View<Msg>) {
-    let preset = s.settings.preset()
+    let preset = edited(s)
     v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, ARROW + 12.0, 0.0, 13.0) }) { mut v =>
-        v.row("head", ui.Box { h: .Fixed { pt: 132.0 }, align: .Center, pad: sides(EDGE, 0.0, EDGE, 0.0) }) { mut v =>
+        v.row("head", ui.Box { h: .Fixed { pt: 150.0 }, align: .Center, pad: sides(EDGE, 0.0, EDGE, 0.0) }) { mut v =>
             let focus = "${preset.get(.Focus)}"
             v.row("name", ui.Box { w: .Fixed { pt: 150.0 }, h: .Fixed { pt: 56.0 } }) { mut v =>
                 v.describe_label("${preset.get(.Focus)} minutes, then ${preset.get(.Rest)}")
@@ -19,9 +19,9 @@ priv fn draw_preset(s: State, p: Palette, mut v: ui.View<Msg>) {
         for part in pomodoro.PARTS { amount(s, p, preset, part, mut v) }
         v.space()
         v.row("deeds", ui.Box { h: .Fixed { pt: 30.0 }, align: .Center, pad: sides(EDGE, 0.0, EDGE - ROUGH, 0.0) }) { mut v =>
-            if s.settings.presets().len > 1 { word(s, p, "delete", "delete", TEXT, p.quiet, .Remove, mut v) }
+            word(s, p, "back", "back, without saving", TEXT, p.ink, .Back, mut v)
             v.space()
-            stamped(s, p, "done", .Done, true, .Show(.Timer), mut v)
+            stamped(s, p, "save", .Save, true, .Save, mut v)
         }
     }
 }
@@ -86,9 +86,9 @@ priv fn draw_settings(s: State, p: Palette, mut v: ui.View<Msg>) {
         switch(s, p, "open at login", .AtLogin, mut v)
         v.space()
         v.row("deeds", ui.Box { h: .Fixed { pt: 30.0 }, align: .Center, pad: sides(EDGE, 0.0, EDGE - ROUGH, 0.0) }) { mut v =>
-            word(s, p, "quit", "quit", TEXT, p.quiet, .Quit, mut v)
+            word(s, p, "back", "back", TEXT, p.ink, .Back, mut v)
             v.space()
-            stamped(s, p, "done", .Done, true, .Show(.Timer), mut v)
+            stamped(s, p, "done", .Done, true, .Back, mut v)
         }
     }
 }

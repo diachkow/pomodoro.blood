@@ -8,7 +8,7 @@ priv enum Subject {
     Moon { lit: u64, is_red: bool, dark: bool }
     Small { preset: pomodoro.Preset, is_chosen: bool, cells: u64, dark: bool }
     /// For so many letters.
-    Stamp { letters: u64, is_red: bool, dark: bool }
+    Stamp { letters: u64, is_red: bool, is_hovered: bool, dark: bool }
 }
 
 priv struct Print { subject: Option<Subject> = .None, image: ui.ImageId = ui.ImageId.none() }
@@ -23,12 +23,12 @@ priv enum Slot {
     Edited
     /// Goes by its tag, so that it keeps its picture wherever you drag it.
     Preset { tag: u64, is_chosen: bool }
-    Stamp { word: Word, is_red: bool }
+    Stamp { word: Word, is_red: bool, is_hovered: bool }
 }
 
 /// What stands on a stamp, by its number of letters.
 @derive(Copy)
-priv enum Word { Done, Start, Resume }
+priv enum Word { Done, Save, Start, Resume }
 
 /// How many cells wide the small moons are.
 priv const EDITED: u64 = 52
@@ -38,7 +38,7 @@ priv const BUTTON: u64 = 24
 
 priv fn letters(w: Word) -> u64 {
     match w {
-        .Done => 4
+        .Done | .Save => 4
         .Start => 5
         .Resume => 6
     }
@@ -50,7 +50,9 @@ priv fn place(slot: Slot) -> u64 {
         .Moon => 0
         .Edited => 1
         .Preset { tag, is_chosen } => 2 + 2 * tag + (if is_chosen { 1 } else { 0 })
-        .Stamp { word, is_red } => 2 + 2 * pomodoro.MOST_PRESETS + 2 * letters(word) + (if is_red { 1 } else { 0 })
+        .Stamp { word, is_red, is_hovered } => {
+            2 + 2 * pomodoro.MOST_PRESETS + 4 * letters(word) + (if is_red { 2 } else { 0 }) + (if is_hovered { 1 } else { 0 })
+        }
     }
 }
 
@@ -66,7 +68,7 @@ priv fn Subject.engrave(subject: Subject) -> Picture {
     match subject {
         .Moon { lit, is_red, dark } => moon(lit.to_f32() / 500.0, if is_red { .Red } else { .Bone }, dark)
         .Small { preset, is_chosen, cells, dark } => small_moon(preset, is_chosen, cells, dark)
-        .Stamp { letters, is_red, dark } => stamp(width_of_stamp(letters), BUTTON.to_f32(), is_red, dark)
+        .Stamp { letters, is_red, is_hovered, dark } => stamp(width_of_stamp(letters), BUTTON.to_f32(), stamp_ink(is_red, is_hovered, dark))
     }
 }
 
@@ -76,7 +78,7 @@ priv fn subjects(s: State) -> Vec<(Slot, Subject)> {
     let is_red = !is_resting(s)
     let wanted: Vec<(Slot, Subject)> = [
         (.Moon, .Moon { lit: (lit(s) * 500.0).round().to_u64(), is_red, dark })
-        (.Edited, .Small { preset: s.settings.preset(), is_chosen: true, cells: EDITED, dark })
+        (.Edited, .Small { preset: edited(s), is_chosen: true, cells: EDITED, dark })
     ]
     let at: u64 = 0
     for preset in s.settings.presets() {
@@ -84,14 +86,16 @@ priv fn subjects(s: State) -> Vec<(Slot, Subject)> {
         at += 1
     }
     for word in [Word.Done, .Start, .Resume] {
-        for red in [false, true] { wanted.push((.Stamp { word, is_red: red }, .Stamp { letters: letters(word), is_red: red, dark })) }
+        for (red, is_hovered) in [(false, false), (false, true), (true, false), (true, true)] {
+            wanted.push((.Stamp { word, is_red: red, is_hovered }, .Stamp { letters: letters(word), is_red: red, is_hovered, dark }))
+        }
     }
     wanted
 }
 
 /// Brings the pictures up to date. Gives whether any of them changed.
 priv fn prepare(mut s: State, mut w: ui.Window) -> bool needs { ui.WindowHost } {
-    if s.pictures.prints.is_empty() { s.pictures.prints = [Print {} for _ in 0..place(.Stamp { word: .Resume, is_red: true }) + 1] }
+    if s.pictures.prints.is_empty() { s.pictures.prints = [Print {} for _ in 0..place(.Stamp { word: .Resume, is_red: true, is_hovered: true }) + 1] }
     let is_new = false
     for (slot, subject) in subjects(s) {
         let at = place(slot)

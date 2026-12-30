@@ -140,6 +140,19 @@ static BOOL open_nothing(id self, SEL cmd, NSURL *url) {
     return YES;
 }
 
+// Their own cursor stays as it is, wherever it is.
+static NSCursor *g_cursor;
+static NSPoint g_pointer;
+static void show_no_cursor(NSView *self, SEL cmd, NSRect room, NSCursor *cursor) {
+    (void)cmd;
+    if (NSPointInRect([self convertPoint:g_pointer fromView:nil], room)) g_cursor = cursor;
+}
+static void tell_cursor(NSWindow *window) {
+    g_cursor = nil;
+    [window resetCursorRects];
+    fprintf(stderr, "would show the %s\n", g_cursor == NSCursor.pointingHandCursor ? "hand" : g_cursor == NSCursor.IBeamCursor ? "text cursor" : "arrow");
+}
+
 static void post_key(NSWindow *window, unsigned short code, NSString *typed, NSEventModifierFlags flags) {
     for (int up = 0; up < 2; up++)
         [NSApp postEvent:[NSEvent keyEventWithType:up ? NSEventTypeKeyUp : NSEventTypeKeyDown location:NSZeroPoint
@@ -210,6 +223,19 @@ static void drive(NSString *line) {
         [NSPasteboard.generalPasteboard clearContents];
         [NSPasteboard.generalPasteboard setString:[line substringFromIndex:6] forType:NSPasteboardTypeString];
         post_key(window, 9, @"v", NSEventModifierFlagCommand);
+    } else if ([what isEqual:@"hover"] && words.count == 3) { // <x> <y>, as for click
+        NSPoint at = NSMakePoint(words[1].doubleValue, window.contentView.bounds.size.height - words[2].doubleValue);
+        [NSApp postEvent:[NSEvent mouseEventWithType:NSEventTypeMouseMoved location:at modifierFlags:0
+                             timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber context:nil eventNumber:0
+                             clickCount:0 pressure:0] atStart:NO];
+        g_pointer = at;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 80 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ tell_cursor(window); });
+    } else if ([what isEqual:@"rightclick"] && words.count == 3) {
+        NSPoint at = NSMakePoint(words[1].doubleValue, window.contentView.bounds.size.height - words[2].doubleValue);
+        for (int up = 0; up < 2; up++)
+            [NSApp postEvent:[NSEvent mouseEventWithType:up ? NSEventTypeRightMouseUp : NSEventTypeRightMouseDown location:at
+                                 modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
+                                 windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1] atStart:NO];
     } else if ([what isEqual:@"click"] && words.count == 3) { // click <x> <y>, from the top left of the window
         NSPoint at = NSMakePoint(words[1].doubleValue, window.contentView.bounds.size.height - words[2].doubleValue);
         for (int up = 0; up < 2; up++)
@@ -260,6 +286,7 @@ bool pomodoro_drive_start(const char *path) {
     replace(object_getClass(NSEvent.class), @selector(addGlobalMonitorForEventsMatchingMask:handler:), (IMP)see_nothing);
     g_set_policy = (BOOL (*)(id, SEL, NSInteger))replace(NSApplication.class, @selector(setActivationPolicy:), (IMP)prohibit);
     replace(object_getClass(NSPasteboard.class), @selector(generalPasteboard), (IMP)own_pasteboard);
+    replace(NSView.class, @selector(addCursorRect:cursor:), (IMP)show_no_cursor);
     replace(NSWorkspace.class, @selector(openURL:), (IMP)open_nothing);
     replace(NSWorkspace.class, @selector(accessibilityDisplayShouldReduceMotion), (IMP)less_motion);
     [NSThread detachNewThreadWithBlock:^{

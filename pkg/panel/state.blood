@@ -33,6 +33,10 @@ pub struct State {
     /// A name for every preset that it keeps wherever you drag it. Below `MOST_PRESETS`.
     pub tags: Vec<u64>
     pub drag: Option<Drag> = .None
+    /// The preset whose menu is open.
+    pub menu: Option<u64> = .None
+    /// The preset you change or add, until you save it.
+    pub draft: Option<Draft> = .None
     /// The numbers on the page of a preset, as typed, in the order of `PARTS`.
     pub fields: Vec<ui.TextField> = []
     /// The one the keyboard is in.
@@ -50,6 +54,14 @@ pub struct State {
 /// A preset on its way to another place. Until `is_held`, it may still be a click.
 @derive(Copy)
 pub struct Drag { pub from_: u64, pub to: u64, pub dx: f32 = 0.0, pub is_held: bool = false }
+
+/// `at` is the place of the preset it will replace, if it isn't a new one.
+@derive(Copy)
+pub struct Draft { pub at: Option<u64>, pub preset: pomodoro.Preset }
+
+/// What the keyboard should be on.
+@derive(Copy)
+pub enum Goal { Edit, Delete, Preset(u64) }
 
 @derive(Copy)
 priv struct Hold { part: pomodoro.Part, more: bool, count: u64 = 0 }
@@ -87,7 +99,16 @@ pub enum Msg {
     Drop
     /// Puts the preset at this place one further.
     Shift { at: u64, right: bool }
-    Remove
+    /// The menu of the preset at this place. If a key opened it, a key will choose.
+    OpenMenu { at: u64, by_key: bool }
+    CloseMenu
+    Reach(Goal)
+    /// Both for the preset at this place.
+    Edit(u64)
+    Delete(u64)
+    Save
+    /// To the page before, without saving a preset.
+    Back
     Show(Page)
     Flip(Switch)
     Quit
@@ -131,7 +152,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
                 s.is_open = false
             }
         }
-        .Close => if s.page is .Timer { s.is_open = false } else { show(mut s, .Timer) }
+        .Close => if s.menu is .Some(at) {
+            s.menu = .None
+            cmds.focus(id_of(s, .Preset(at)))
+        } else if s.page is .Timer { s.is_open = false } else { back(mut s) }
         .Toggle => toggle(mut s)
         .Skip => skip(mut s)
         .Stop => {
@@ -140,18 +164,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .Pick(at) => pick(mut s, at)
         .Add => {
-            for tag in 0..pomodoro.MOST_PRESETS { if !s.tags.contains(tag) && s.settings.has_room() {
-                s.tags.push(tag)
-                s.settings.add(pomodoro.Preset.new(15, 5, 15, 4))
-                break
-            } }
+            s.draft = .Some(Draft { at: .None, preset: pomodoro.Preset.new(15, 5, 15, 4) })
             show(mut s, .Preset)
-            save(mut s)
         }
-        .Step { part, more } => {
-            step(mut s, part, more)
-            save(mut s)
-        }
+        .Step { part, more } => step(mut s, part, more)
         .Hold { part, more } => {
             step(mut s, part, more)
             s.presses += 1
@@ -160,10 +176,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .StillHeld(press) => if press == s.presses {
             if s.hold is .Some(hold) {
-                let before = s.settings.preset()
+                let before = edited(s)
                 step(mut s, hold.part, hold.more)
                 // At the end its button is disabled, and wouldn't hear that you let go.
-                if s.settings.preset() == before {
+                if edited(s) == before {
                     let_go(mut s)
                     return
                 }
@@ -179,10 +195,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             let digits = ""
             for ch in s.fields[place_of(part)].value.chars() { if ch >= 48 && ch <= 57 && digits.len() < 2 { digits.push(std.text.from_scalar(ch)) } }
             if digits != s.fields[place_of(part)].value { s.fields[place_of(part)].set(digits) }
-            if typed(s.fields[place_of(part)], part) is .Some(count) {
-                s.settings.change(s.settings.preset().with(part, count))
-                save(mut s)
-            }
+            if typed(s.fields[place_of(part)], part) is .Some(count) { redraft(mut s, edited(s).with(part, count)) }
         }
         .Typing(part) => {
             s.typing = .Some(part)
@@ -190,19 +203,11 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             s.fields[place_of(part)].select_all()
         }
         .Settle(part) => {
-            // Too much becomes the most there can be. Nothing at all changes nothing.
-            let text = s.fields[place_of(part)].value.clone()
-            if typed(s.fields[place_of(part)], part) is .None && !text.is_empty() {
-                s.settings.change(s.settings.preset().with(part, std.num.parse_u64(text) ?? 1))
-                save(mut s)
-            }
-            fill(mut s, part)
+            settle(mut s, part)
             if s.typing == .Some(part) { s.typing = .None }
         }
-        .Accept(part) => {
-            on(mut s, .Settle(part), mut cmds)
-            on(mut s, .Typing(part), mut cmds)
-        }
+        // What isn't right is put right first, so that you see it before it is saved.
+        .Accept(part) => if typed(s.fields[place_of(part)], part) is .Some(_) { save_draft(mut s) } else { settle(mut s, part) }
         .Grab(at) => {
             s.presses += 1
             s.drag = .Some(Drag { from_: at, to: at })
@@ -222,19 +227,40 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             let last = s.settings.presets().len - 1
             reorder(mut s, at, if right { std.num.min(at + 1, last) } else { at.saturating_sub(1) })
         }
-        .Remove => {
-            let gone = s.settings.chosen()
-            s.tags = [s.tags[at] for at in 0..s.tags.len() if at != gone]
-            s.settings.remove()
-            s.page = .Timer
-            save(mut s)
+        .OpenMenu { at, by_key } => if s.timer is .Idle && at < s.tags.len() {
+            let_go(mut s)
+            s.menu = .Some(at)
+            // It has to be drawn first.
+            if by_key { cmds.after(std.time.millis(40), .Reach(.Edit)) }
         }
+        .CloseMenu => s.menu = .None
+        .Reach(goal) => if s.menu is .Some(_) { cmds.focus(id_of(s, goal)) }
+        .Edit(at) => {
+            s.draft = .Some(Draft { at: .Some(at), preset: s.settings.presets()[at] })
+            show(mut s, .Preset)
+        }
+        .Delete(at) => {
+            s.menu = .None
+            if s.tags.len() > 1 {
+                s.tags = [s.tags[each] for each in 0..s.tags.len() if each != at]
+                s.settings.remove(at)
+                save(mut s)
+            }
+        }
+        .Save => {
+            if s.typing is .Some(part) { settle(mut s, part) }
+            save_draft(mut s)
+        }
+        .Back => back(mut s)
         .Show(page) => show(mut s, page)
         .Flip(which) => flip(mut s, which)
         .Quit => cmds.quit()
     }
     // Whoever left can't be holding anything.
-    if !s.is_open { let_go(mut s) }
+    if !s.is_open {
+        let_go(mut s)
+        s.menu = .None
+    }
 }
 
 /// Where the number of `part` is in `fields`.
@@ -256,22 +282,54 @@ priv fn typed(field: ui.TextField, part: pomodoro.Part) -> Option<u64> {
 
 /// Writes the number that counts into its field.
 priv fn fill(mut s: State, part: pomodoro.Part) {
-    let text = "${s.settings.preset().get(part)}"
+    let text = "${edited(s).get(part)}"
     if s.fields[place_of(part)].value != text { s.fields[place_of(part)].set(text) }
     // So that you can type over it.
     if s.typing == .Some(part) { s.fields[place_of(part)].select_all() }
 }
 
+/// The preset on the page of a preset.
+priv fn edited(s: State) -> pomodoro.Preset { if s.draft is .Some(draft) { draft.preset } else { s.settings.preset() } }
+
+priv fn redraft(mut s: State, preset: pomodoro.Preset) { if s.draft is .Some(draft) { s.draft = .Some(Draft { preset, ..draft }) } }
+
+/// Too much becomes the most there can be. Nothing at all changes nothing.
+priv fn settle(mut s: State, part: pomodoro.Part) {
+    let text = s.fields[place_of(part)].value.clone()
+    if typed(s.fields[place_of(part)], part) is .None && !text.is_empty() { redraft(mut s, edited(s).with(part, std.num.parse_u64(text) ?? 1)) }
+    fill(mut s, part)
+}
+
+priv fn save_draft(mut s: State) needs { pomodoro.Storage } {
+    let .Some(draft) = s.draft else { return }
+    if draft.at is .Some(at) { s.settings.change(at, draft.preset) } else if s.settings.has_room() {
+        for tag in 0..pomodoro.MOST_PRESETS { if !s.tags.contains(tag) {
+            s.tags.push(tag)
+            break
+        } }
+        s.settings.add(draft.preset)
+    }
+    s.draft = .None
+    show(mut s, .Timer)
+    save(mut s)
+}
+
+/// Leaves the page. The settings may have been opened over a preset.
+priv fn back(mut s: State) {
+    if s.page is .Preset { s.draft = .None }
+    show(mut s, if s.draft is .Some(_) { .Preset } else { .Timer })
+}
+
 priv fn show(mut s: State, page: Page) {
     s.page = page
+    s.menu = .None
     s.typing = .None
-    if page is .Preset { s.fields = [ui.TextField { value: "${s.settings.preset().get(part)}" } for part in pomodoro.PARTS] }
+    if page is .Preset { s.fields = [ui.TextField { value: "${edited(s).get(part)}" } for part in pomodoro.PARTS] }
 }
 
 priv fn step(mut s: State, part: pomodoro.Part, more: bool) {
-    let preset = s.settings.preset()
-    let count = preset.get(part)
-    s.settings.change(preset.with(part, if more { count + 1 } else { count - 1 }))
+    let count = edited(s).get(part)
+    redraft(mut s, edited(s).with(part, if more { count + 1 } else { count - 1 }))
     fill(mut s, part)
 }
 
@@ -287,12 +345,10 @@ priv fn reorder(mut s: State, from_: u64, to: u64) needs { pomodoro.Storage } {
     save(mut s)
 }
 
-priv fn let_go(mut s: State) needs { pomodoro.Storage } {
+priv fn let_go(mut s: State) {
     s.drag = .None
-    s.presses += 1
-    if s.hold is .None { return }
     s.hold = .None
-    save(mut s)
+    s.presses += 1
 }
 
 /// Looks at the clock, and tells you if that ended an interval.
@@ -309,7 +365,8 @@ priv fn pass_time(mut s: State) needs { pomodoro.Notices, std.sys.Clock } {
 priv fn toggle(mut s: State) needs { pomodoro.Notices } {
     if s.timer is .Idle {
         s.timer = pomodoro.Timer.start(s.settings.preset(), s.now)
-        s.page = .Timer
+        s.draft = .None
+        show(mut s, .Timer)
         // Now you know what for.
         pomodoro.Notices.ask()
     } else { s.timer = s.timer.toggle(s.now) }
@@ -347,7 +404,8 @@ priv fn open(mut s: State) needs { pomodoro.mac.AtLogin, pomodoro.mac.Mac } {
     s.panel_at = pomodoro.mac.under_icon(WIDTH)
     // It can also be changed in the settings of the Mac.
     s.opens_at_login = pomodoro.mac.AtLogin.is_on()
-    s.page = .Timer
+    // What you began to change is still there, if a click elsewhere closed the panel.
+    show(mut s, if s.draft is .Some(_) { .Preset } else { .Timer })
     s.had_keyboard = false
     s.is_open = true
 }

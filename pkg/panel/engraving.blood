@@ -129,13 +129,17 @@ priv fn small_moon(preset: pomodoro.Preset, is_chosen: bool, cells: u64, dark: b
     }
 }
 
+/// The ink of a stamp: red, or the colour of rest. A clear step darker under the pointer, or paler if it is black.
+priv fn stamp_ink(is_red: bool, is_hovered: bool, dark: bool) -> [u8; 3] {
+    if !is_hovered { return if is_red { inks_of(dark).red } else { inks_of(dark).bone } }
+    if is_red { [166, 16, 42] } else if dark { [178, 173, 164] } else { [84, 77, 68] }
+}
+
 /// What a stamp needs around it, since its edges are rough, in points.
 priv const ROUGH: f32 = 3.0
 
 /// A stamp of `wide` × `high` points with rough edges, and `ROUGH` around it. Two texels for every point.
-priv fn stamp(wide: f32, high: f32, is_red: bool, dark: bool) -> Picture {
-    let inks = inks_of(dark)
-    let color = if is_red { inks.red } else { inks.bone }
+priv fn stamp(wide: f32, high: f32, color: [u8; 3]) -> Picture {
     let (columns, rows) = ((2.0 * (wide + 2.0 * ROUGH)).round().to_u64(), (2.0 * (high + 2.0 * ROUGH)).round().to_u64())
     let texels = Vec.with_capacity<u8>(columns * rows * 4)
     for row in 0..rows {
