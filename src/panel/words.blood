@@ -22,7 +22,7 @@ priv fn is_resting(s: State) -> bool { if s.timer.interval() is .Some(i) { !(i.p
 /// What is going on, under the time.
 priv fn line(s: State) -> str {
     match s.timer {
-        .Idle => if s.problem is .Some(_) { "settings could not be saved" } else { "then ${s.settings.preset().get(.Rest)} min of rest" }
+        .Idle => if s.could_not_save { "settings could not be saved" } else { "then ${s.settings.preset().get(.Rest)} min of rest" }
         .Running { .. } => "${if is_resting(s) { "rest" } else { "focus" }} until ${time_in(s, s.timer.left(s.now))}"
         .Paused { .. } => if s.timer.is_waiting() { if is_resting(s) { "time for a break" } else { "the break is over" } } else { "paused" }
     }

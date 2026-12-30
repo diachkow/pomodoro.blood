@@ -5,7 +5,7 @@ pub fn run(fonts: str) -> u8
     needs { pomodoro.Notices, pomodoro.Storage, pomodoro.mac.AtLogin, pomodoro.mac.Mac, pomodoro.mac.Shortcut, std.sys.Clock, ui.WindowHost }
     fails { pomodoro.Problem } {
     let wake = pomodoro.mac.Mac.start()
-    if wake < 0 { fail pomodoro.Problem { kind: .Unavailable("could not listen to macOS") } }
+    if wake < 0 { fail pomodoro.Problem { reason: "could not listen to macOS" } }
     let s = State.new(pomodoro.mac.looks(), pomodoro.Storage.load()?)
     let r = ui.app.Runner.open<Place, Msg>()
     defer r.close()
@@ -31,7 +31,7 @@ pub fn run(fonts: str) -> u8
     ) {
         if is_new {
             is_new = false
-            if !r.is_open(.Panel) { fail pomodoro.Problem { kind: .Unavailable("could not open a window") } }
+            if !r.is_open(.Panel) { fail pomodoro.Problem { reason: "could not open a window" } }
             pomodoro.mac.Mac.show_icon()
             s.has_shortcut = pomodoro.mac.Shortcut.listen()
         }
@@ -102,6 +102,6 @@ priv fn window(s: State) -> ui.app.WindowSpec {
 
 /// For whoever looks into the system's log. There is no window to say it in.
 pub fn complain(problem: pomodoro.Problem) -> u8 needs { std.sys.Stdio } {
-    std.sys.Stdio.eprintln("pomodoro: ${problem.message()}")
+    std.sys.Stdio.eprintln("pomodoro: ${problem.reason}")
     1
 }

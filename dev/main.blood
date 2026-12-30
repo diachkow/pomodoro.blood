@@ -20,7 +20,7 @@ pub fn main() -> u8 {
     }
 }
 
-priv fn refused(reason: str) -> pomodoro.Problem { pomodoro.Problem { kind: .Unavailable(reason.clone()) } }
+priv fn refused(reason: str) -> pomodoro.Problem { pomodoro.Problem { reason: reason.clone() } }
 
 /// The only folder a development build may use.
 priv fn sandbox() -> str needs { std.sys.Env } fails { pomodoro.Problem } {

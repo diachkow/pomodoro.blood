@@ -69,10 +69,3 @@ pub fn Settings.remove(mut s: Settings, at: u64) {
     s.presets = [s.presets[each] for each in 0..s.presets.len() if each != at]
     if s.chosen > at || s.chosen == s.presets.len() { s.chosen -= 1 }
 }
-
-/// Where your settings are kept.
-pub service Storage {
-    /// The usual ones if nothing was saved yet.
-    fn load() -> Settings fails { Problem };
-    fn save(settings: Settings) fails { Problem };
-}

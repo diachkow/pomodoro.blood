@@ -1,8 +1,15 @@
 namespace pomodoro
 
+/// Where your settings are kept.
+pub service Storage {
+    /// The usual ones if nothing was saved yet.
+    fn load() -> Settings fails { Problem };
+    fn save(settings: Settings) fails { Problem };
+}
+
 /// The folder of the installed app. Nothing named `POMODORO_*` can change it.
 priv fn settings_folder() -> str needs { std.sys.Env } fails { Problem } {
-    let .Some(home) = std.sys.home_dir() else { fail Problem { kind: .Unavailable("could not find your home folder") } }
+    let .Some(home) = std.sys.home_dir() else { fail Problem { reason: "could not find your home folder" } }
     std.path.join(home, "Library/Application Support/Pomodoro")
 }
 
@@ -41,7 +48,7 @@ priv fn read(text: str) -> Settings fails { std.json.Bad } {
 }
 
 priv fn could_not(what: str, kind: std.sys.IoKind) -> Problem {
-    Problem { kind: .Unavailable("could not $what your settings: ${kind.message()}") }
+    Problem { reason: "could not $what your settings: ${kind.message()}" }
 }
 
 /// In `settings.json` in this folder.

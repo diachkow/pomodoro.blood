@@ -54,7 +54,7 @@ priv fn draw_timer(s: State, p: Palette, mut v: ui.View<Msg>) {
         let under = v.style(ui.Style { bg: .Some(p.ground) })
         let wide = EDGE + width_of(line, TEXT) + 6.0
         v.row("line", ui.Box { style: under, w: .Fixed { pt: wide }, h: .Fixed { pt: 22.0 }, align: .Center, pad: sides(EDGE, 0.0, 0.0, 0.0) }) { mut v =>
-            let has_failed = s.timer is .Idle && s.problem is .Some(_)
+            let has_failed = s.timer is .Idle && s.could_not_save
             text(mut v, "words", line, TEXT, PLAIN, if has_failed { p.red } else { p.quiet })
         }
         v.space()

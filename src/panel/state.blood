@@ -20,8 +20,8 @@ pub struct State {
     /// Seconds from UTC to the clock on the wall.
     pub zone: i64 = 0
     pub page: Page = .Timer
-    /// Why the last change couldn't be saved.
-    pub problem: Option<str> = .None
+    /// The last change. The panel says so until one can be saved again.
+    pub could_not_save: bool = false
     pub is_open: bool = false
     pub panel_at: pomodoro.mac.Corner = pomodoro.mac.Corner {}
     pub opens_at_login: bool
@@ -398,7 +398,7 @@ priv fn flip(mut s: State, which: Switch) needs { pomodoro.Storage, pomodoro.mac
 }
 
 priv fn save(mut s: State) needs { pomodoro.Storage } {
-    s.problem = try { pomodoro.Storage.save(s.settings)?; .None } catch { problem => .Some(problem.message()) }
+    s.could_not_save = try { pomodoro.Storage.save(s.settings)?; false } catch { pomodoro.Problem { .. } => true }
 }
 
 priv fn open(mut s: State) needs { pomodoro.mac.AtLogin, pomodoro.mac.Mac } {
