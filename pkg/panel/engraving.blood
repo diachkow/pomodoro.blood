@@ -1,0 +1,171 @@
+/// The pictures: a brightness for every cell, turned into two or three flat inks by a pattern of 8 × 8, as in an old print.
+namespace pomodoro.panel
+
+/// How wide a cell is, in points.
+priv const CELL: f32 = 1.5
+
+/// The moon in the panel: how wide it is, and which part of it there is room for.
+priv const MOON: f32 = 236.0
+priv const MOON_ROWS_ABOVE: u64 = 29
+priv const MOON_COLUMNS: u64 = 119
+priv const MOON_ROWS: u64 = 128
+
+/// What a cell is part of.
+@derive(Copy, Eq)
+priv enum Matter { Red, Bone, Gone }
+
+@derive(Copy)
+priv struct Light { value: f32, matter: Matter }
+
+/// RGBA, a texel for every cell.
+priv struct Picture { texels: Vec<u8>, wide: u64, high: u64 }
+
+/// 0 to 1, spread as evenly as possible over 8 × 8 cells.
+priv fn threshold(x: u64, y: u64) -> f32 {
+    // Bayer's matrix: the bits of `x ^ y` and `y`, interleaved from the lowest up.
+    let a = (x ^ y) & 7
+    let b = y & 7
+    let n: u64 = 0
+    for bit in 0..3u64 { n = (n << 2) | (((a >> bit) & 1) << 1) | ((b >> bit) & 1) }
+    (n.to_f32() + 0.5) / 64.0
+}
+
+/// Without an ink the ground shows.
+priv fn ink(light: Light, limit: f32, inks: Inks, dark: bool) -> Option<[u8; 3]> {
+    let v = light.value
+    match light.matter {
+        .Red => if v > 0.8 && (v - 0.8) / 0.2 > limit { .Some(inks.glint) } else if dark {
+            if v / 0.72 > limit { .Some(inks.red) } else { .None }
+        } else if v / 0.45 > limit { .Some(inks.red) } else { .Some(inks.dark) }
+        .Bone => if (v > limit) == dark { .Some(inks.bone) } else { .None }
+        .Gone => if v > limit { .Some(inks.gone) } else { .None }
+    }
+}
+
+priv fn engrave(wide: u64, high: u64, dark: bool, shade: (u64, u64) -> Option<Light>) -> Picture {
+    let inks = inks_of(dark)
+    let texels = Vec.with_capacity<u8>(wide * high * 4)
+    for y in 0..high {
+        for x in 0..wide {
+            let found: Option<[u8; 3]> = if shade(x, y) is .Some(light) { ink(light, threshold(x, y), inks, dark) } else { .None }
+            let color = found ?? [0, 0, 0]
+            texels.push(color[0])
+            texels.push(color[1])
+            texels.push(color[2])
+            texels.push(if found is .Some(_) { 255 } else { 0 })
+        }
+    }
+    Picture { texels: move texels, wide, high }
+}
+
+@derive(Copy)
+priv struct Crater { x: f32, y: f32, r: f32 }
+
+priv const CRATERS: [Crater; 24] = [
+    Crater { x: -0.45, y: -0.34, r: 0.16 }, Crater { x: 0.1, y: -0.55, r: 0.09 }, Crater { x: 0.42, y: -0.18, r: 0.12 }
+    Crater { x: -0.12, y: -0.05, r: 0.065 }, Crater { x: -0.58, y: 0.2, r: 0.085 }, Crater { x: 0.02, y: 0.4, r: 0.15 }
+    Crater { x: 0.5, y: 0.36, r: 0.08 }, Crater { x: -0.3, y: 0.6, r: 0.07 }, Crater { x: 0.66, y: 0.06, r: 0.05 }
+    Crater { x: 0.24, y: 0.1, r: 0.045 }, Crater { x: -0.76, y: -0.06, r: 0.05 }, Crater { x: 0.3, y: -0.72, r: 0.05 }
+    Crater { x: -0.18, y: -0.72, r: 0.06 }, Crater { x: 0.36, y: 0.7, r: 0.06 }, Crater { x: -0.28, y: 0.2, r: 0.04 }
+    Crater { x: -0.14, y: -0.4, r: 0.035 }, Crater { x: 0.18, y: -0.26, r: 0.05 }, Crater { x: -0.4, y: 0.02, r: 0.035 }
+    Crater { x: 0.28, y: 0.52, r: 0.035 }, Crater { x: -0.02, y: 0.74, r: 0.05 }, Crater { x: 0.7, y: -0.3, r: 0.06 }
+    Crater { x: -0.62, y: 0.46, r: 0.05 }, Crater { x: 0.5, y: -0.5, r: 0.04 }, Crater { x: -0.02, y: 0.14, r: 0.03 }
+]
+
+/// How far the light has turned away when `lit` of the face is left.
+priv fn turn(lit: f32) -> f32 { std.f32.acos(2.0 * std.f32.clamp(lit, 0.0, 1.0) - 1.0) }
+
+/// The moon in the panel, of which `lit` is left. Light comes from the left.
+priv fn moon(lit: f32, matter: Matter, dark: bool) -> Picture {
+    let radius = MOON / 2.0 - 1.0
+    let (sin, cos) = std.f32.sin_cos(turn(lit))
+    let (light_x, light_z) = (-sin, cos)
+    // For the craters it also comes from above, or they would vanish on the full moon.
+    let (slant_x, slant_y) = (light_x * 0.7 - 0.45, -0.5f32)
+    engrave(MOON_COLUMNS, MOON_ROWS, dark) { column, row =>
+        let x = ((column.to_f32() + 0.5) * CELL - MOON / 2.0) / radius
+        let y = (((row + MOON_ROWS_ABOVE).to_f32() + 0.5) * CELL - MOON / 2.0) / radius
+        let from_center = x * x + y * y
+        if from_center > 1.0 { return .None }
+        let l = x * light_x + std.f32.sqrt(1.0 - from_center) * light_z
+        let v: f32 = 0.0
+        if l > 0.0 {
+            v = 0.4 + 0.36 * std.f32.pow(l, 0.7)
+            // The seas.
+            v -= 0.2 * std.f32.max(0.0, std.f32.sin(x * 3.1 + 1.0) * std.f32.cos(y * 3.7 - x * 1.9))
+            for c in CRATERS {
+                let (dx, dy) = (x - c.x, y - c.y)
+                let reach = c.r * 1.25
+                if dx * dx + dy * dy >= reach * reach { continue }
+                let d = std.f32.hypot(dx, dy) / c.r
+                let s = (dx * slant_x + dy * slant_y) / (c.r * d + 0.001)
+                v += if d < 1.0 { -0.16 - 0.6 * s * d * d } else { 2.0 * std.f32.max(0.0, s) * (1.25 - d) }
+            }
+            if l < 0.1 { v *= l / 0.1 }
+        }
+        let most: f32 = if matter is .Red { 0.9 } else { 1.0 }
+        let edge: f32 = if from_center > 0.975 { 0.16 } else { 0.0 }
+        .Some(Light { value: std.f32.max(edge, std.f32.min(most, v)), matter: if l > 0.0 || matter is .Bone { matter } else { .Gone } })
+    }
+}
+
+/// A small moon for a preset, `cells` wide. An hour is a full one: first the focus, then the break.
+priv fn small_moon(preset: pomodoro.Preset, is_chosen: bool, cells: u64, dark: bool) -> Picture {
+    let size = cells.to_f32() * CELL
+    let radius = size / 2.0 - 1.0
+    let (focus, rest) = (preset.get(.Focus).to_f32(), preset.get(.Rest).to_f32())
+    let hour = std.f32.max(60.0, focus + rest)
+    let (sin, cos) = std.f32.sin_cos(turn(focus / hour))
+    let (rest_sin, rest_cos) = std.f32.sin_cos(turn((focus + rest) / hour))
+    engrave(cells, cells, dark) { column, row =>
+        let x = ((column.to_f32() + 0.5) * CELL - size / 2.0) / radius
+        let y = ((row.to_f32() + 0.5) * CELL - size / 2.0) / radius
+        let from_center = x * x + y * y
+        if from_center > 1.0 { return .None }
+        let z = std.f32.sqrt(1.0 - from_center)
+        if z * cos - x * sin > 0.0 { return .Some(Light { value: 0.62, matter: if is_chosen { .Red } else { .Bone } }) }
+        if z * rest_cos - x * rest_sin > 0.0 { return .Some(Light { value: 0.9, matter: if is_chosen { .Bone } else { .Gone } }) }
+        if from_center > 0.86 { .Some(Light { value: 0.8, matter: .Gone }) } else { .None }
+    }
+}
+
+/// What a stamp needs around it, since its edges are rough, in points.
+priv const ROUGH: f32 = 3.0
+
+/// A stamp of `wide` × `high` points with rough edges, and `ROUGH` around it. Two texels for every point.
+priv fn stamp(wide: f32, high: f32, is_red: bool, dark: bool) -> Picture {
+    let inks = inks_of(dark)
+    let color = if is_red { inks.red } else { inks.bone }
+    let (columns, rows) = ((2.0 * (wide + 2.0 * ROUGH)).round().to_u64(), (2.0 * (high + 2.0 * ROUGH)).round().to_u64())
+    let texels = Vec.with_capacity<u8>(columns * rows * 4)
+    for row in 0..rows {
+        for column in 0..columns {
+            let (x, y) = ((column.to_f32() + 0.5) / 2.0 - ROUGH, (row.to_f32() + 0.5) / 2.0 - ROUGH)
+            // Both edges move, each in its own way.
+            let at_x = x + 3.6 * (noise(x * 0.3, y * 0.4, 7) - 0.5) + 1.6 * (noise(x * 0.09, y * 0.2, 11) - 0.5)
+            let at_y = y + 3.6 * (noise(x * 0.3, y * 0.4, 19) - 0.5) + 1.6 * (noise(x * 0.09, y * 0.2, 23) - 0.5)
+            let is_in = at_x >= 0.0 && at_x < wide && at_y >= 0.0 && at_y < high
+            for part in color { texels.push(part) }
+            texels.push(if is_in { 255 } else { 0 })
+        }
+    }
+    Picture { texels: move texels, wide: columns, high: rows }
+}
+
+/// Smooth, from 0 to 1, and always the same for the same place.
+priv fn noise(x: f32, y: f32, seed: u64) -> f32 {
+    let (left, top) = (x.floor(), y.floor())
+    let (dx, dy) = (std.f32.smoothstep(0.0, 1.0, x - left), std.f32.smoothstep(0.0, 1.0, y - top))
+    // Away from 0, since a place can be a little to the left of it.
+    let (column, row) = ((left + 64.0).to_u64(), (top + 64.0).to_u64())
+    let above = std.f32.lerp(scatter(column, row, seed), scatter(column + 1, row, seed), dx)
+    let below = std.f32.lerp(scatter(column, row + 1, seed), scatter(column + 1, row + 1, seed), dx)
+    std.f32.lerp(above, below, dy)
+}
+
+@overflow(wrap)
+priv fn scatter(column: u64, row: u64, seed: u64) -> f32 {
+    let h = column * 0x9E3779B97F4A7C15 + row * 0xC2B2AE3D27D4EB4F + seed * 0x165667B19E3779F9
+    h = (h ^ (h >> 29)) * 0xBF58476D1CE4E5B9
+    ((h ^ (h >> 32)) & 1023).to_f32() / 1023.0
+}

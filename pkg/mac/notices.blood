@@ -1,0 +1,28 @@
+namespace pomodoro.mac
+
+pub extern service NotificationCentre {
+    priv fn start() -> bool = "pomodoro_mac_notices_start";
+    priv fn ask() = "pomodoro_mac_notices_ask";
+    /// 1 offers to skip, 2 to start, 0 nothing.
+    priv fn show(title: [u8], text: [u8], offer: u32) = "pomodoro_mac_notices_show";
+    priv fn clear() = "pomodoro_mac_notices_clear";
+    priv fn ring() = "pomodoro_mac_ring";
+}
+
+priv fn begin() -> bool needs { NotificationCentre } { NotificationCentre.start() }
+
+/// As macOS notifications. Only in an app bundle, and before the first window opens.
+pub layer Notices.Live: pomodoro.Notices needs { NotificationCentre } {
+    let _started: bool = begin()
+
+    fn ask() { NotificationCentre.ask() }
+    fn show(title: str, text: str, offer: Option<pomodoro.Offer>) {
+        NotificationCentre.show(title, text, match offer {
+            .None => 0
+            .Some(.Skip) => 1
+            .Some(.Start) => 2
+        })
+    }
+    fn clear() { NotificationCentre.clear() }
+    fn ring() { NotificationCentre.ring() }
+}

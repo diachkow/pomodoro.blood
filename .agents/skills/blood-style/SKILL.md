@@ -129,4 +129,8 @@ Those marked ✓ were seen on Blood 0.0.26. The others come from the user's earl
 | a key bound in a window does nothing | pkg/ui drops keys beyond twice the window's `capacity` | raise `capacity` |
 | the last line of text in a window is cut off below | pkg/ui counts wrapped lines too low | give it the height yourself, as `message` in `../kasa-blood/apps/desktop/controls.blood` |
 | a built program is killed at once | `strip` broke its signature | don't strip |
+| ✓ `no method` for a method that is there | a `priv fn T.f` is only for its own file | a private function: `priv fn f(t: T)` |
+| ✓ a time measured with `std.sys.Clock.now()` is too short | it stands still while the Mac sleeps | `std.sys.Clock.wall()` |
+| ✓ `v.key` never gets the space bar | it is `.Space`, not a `Char` | `v.key(.Space, ..)` |
+| ✓ a picture in a window looks blurred | it stands between two pixels | a size and a place in half points |
 | ✓ `std.sys.Host is the whole machine, and only a program root grants it` | another package lists this app in its `deps` | put what they share in a package of its own, as `pkg/panel` |

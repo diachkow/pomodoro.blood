@@ -1,0 +1,12 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+// What happened outside the panel. The numbers are those in `events` in mac.blood.
+enum {
+    POMODORO_ICON = 1, POMODORO_AWAY = 2, POMODORO_REOPEN = 3, POMODORO_SHORTCUT = 4, POMODORO_SKIP = 5, POMODORO_START = 6,
+    POMODORO_OPEN = 7
+};
+
+// Only on the main thread.
+void pomodoro_mac_tell(uint32_t what);

@@ -1,14 +1,21 @@
 namespace pomodoro_desktop_dev
 
 /// The same as `pomodoro_desktop.main`, except that everything has to be inside `POMODORO_SANDBOX`, and that nothing reaches
-/// you: no window and no login item.
+/// you: no window, no notification, no sound, no shortcut and no login item.
 pub fn main() -> u8 {
     provide { std.sys.Host, pomodoro.drive.Drive, pomodoro.mac.Mac, ui.WindowHost } {
         try {
             let folder = sandbox()?
             // Before anything touches AppKit.
             if !pomodoro.drive.start() { fail refused("start it with `mise run desktop start`") }
-            provide { AtLogin.Pretended(folder) } { pomodoro.panel.run()? }
+            let fonts = std.sys.Env.var("POMODORO_FONTS") ?? ""
+            provide {
+                AtLogin.Pretended(folder)
+                MovedClock(std.path.join(folder, "data/ahead"))
+                Notices.Logged
+                Shortcut.Never
+                pomodoro.local.Storage.File(std.path.join(folder, "data"))
+            } { pomodoro.panel.run(fonts)? }
         } catch { problem => pomodoro.panel.complain(problem) }
     }
 }
@@ -33,3 +40,32 @@ priv layer AtLogin.Pretended(folder: str): pomodoro.mac.AtLogin needs { std.sys.
         }
     }
 }
+
+/// The real clock, ahead by the seconds in this file, which `mise run desktop later` writes. So an interval can end without
+/// anybody waiting for it.
+priv layer MovedClock(file: str): std.sys.Clock needs { std.sys.Clock, std.sys.Fs } {
+    fn wall() -> std.time.Timestamp {
+        // Without the file it is the real time.
+        let ahead = std.num.parse_i64((std.sys.Fs.read_text(file) ?? "0").trim()) ?? 0
+        std.time.Timestamp { ns: std.sys.Clock.wall().ns + ahead * 1_000_000_000 }
+    }
+    ..
+}
+
+/// Writes to `build/desktop/log` what you would see and hear.
+priv layer Notices.Logged: pomodoro.Notices needs { std.sys.Stdio } {
+    fn ask() { std.sys.Stdio.eprintln("would ask for notifications") }
+    fn show(title: str, text: str, offer: Option<pomodoro.Offer>) {
+        let button = match offer {
+            .None => "no button"
+            .Some(.Skip) => "Skip"
+            .Some(.Start) => "Start"
+        }
+        std.sys.Stdio.eprintln("would notify: $title / $text / $button")
+    }
+    fn clear() {}
+    fn ring() { std.sys.Stdio.eprintln("would ring") }
+}
+
+/// Or it would take ⌃⌥P away from you.
+priv layer Shortcut.Never: pomodoro.mac.Shortcut { fn listen() -> bool { true } }

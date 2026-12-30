@@ -1,16 +1,21 @@
 namespace pomodoro.panel
 
-/// Shows the icon and its panel until you quit, and gives the exit code.
-pub fn run() -> u8
-    needs { pomodoro.mac.AtLogin, pomodoro.mac.Mac, std.sys.Clock, ui.WindowHost }
+/// Shows the icon and its panel until you quit, and gives the exit code. The typefaces are in the folder `fonts`.
+pub fn run(fonts: str) -> u8
+    needs { pomodoro.Notices, pomodoro.Storage, pomodoro.mac.AtLogin, pomodoro.mac.Mac, pomodoro.mac.Shortcut, std.sys.Clock, ui.WindowHost }
     fails { pomodoro.Problem } {
     let wake = pomodoro.mac.Mac.start()
     if wake < 0 { fail pomodoro.Problem { kind: .Unavailable("could not listen to macOS") } }
-    let s = State.new(pomodoro.mac.looks())
+    let s = State.new(pomodoro.mac.looks(), pomodoro.Storage.load()?)
     let r = ui.app.Runner.open<Place, Msg>()
     defer r.close()
     r.set_quit_policy(.Explicit)
+    r.font(PLAIN, std.path.join(fonts, "OpenMonoKinky-Regular.ttf"))
+    r.font(BOLD, std.path.join(fonts, "OpenMonoKinky-Bold.ttf"))
+    r.font(POSTER, std.path.join(fonts, "Anton-Regular.ttf"))
     let is_new = true
+    let next_second: u64 = 0
+    let shown = ""
     while r.next(mut s
         , { s, sh =>
             // It always exists, even while it is hidden, or nothing could watch `wake`.
@@ -19,6 +24,7 @@ pub fn run() -> u8
             sh.on_change { info => .Window(info) }
             sh.on_quit(.Quit)
             sh.fd(wake, .Wake)
+            if s.timer is .Running { .. } { sh.at("second", next_second, .Tick) }
         }
         , { _place, s, mut v => draw(s, mut v) }
         , on
@@ -28,6 +34,7 @@ pub fn run() -> u8
             if !r.is_open(.Panel) { fail pomodoro.Problem { kind: .Unavailable("could not open a window") } }
             pomodoro.mac.dress(TITLE)
             pomodoro.mac.Mac.show_icon()
+            s.has_shortcut = pomodoro.mac.Shortcut.listen()
         }
         for event in pomodoro.mac.events() { let _ = r.send(mut s, .Panel, .Outside(event), on) }
         let looks = pomodoro.mac.looks()
@@ -35,15 +42,43 @@ pub fn run() -> u8
             s.looks = looks
             r.invalidate_all()
         }
+        pass_time(mut s)
+        // A little after the second changed, so that it did for certain.
+        next_second = std.sys.Clock.now() + (s.timer.left(s.now) % 1_000_000_000).to_u64() + 2_000_000
+        pomodoro.mac.Mac.stay_awake(s.timer is .Running { .. })
+        let now_shown = "${clock(s)} ${(lit(s) * 500.0).round().to_u64()} ${is_resting(s)} ${s.timer is .Idle} ${s.settings.shows_time}"
+        if now_shown != shown {
+            shown = now_shown
+            let time = if s.timer is .Idle || !s.settings.shows_time { "" } else { clock(s) }
+            pomodoro.mac.show_timer(lit(s), !(s.timer is .Idle) && !is_resting(s), time, if s.timer is .Idle { "Pomodoro" } else { spoken(s) })
+            r.invalidate(.Panel)
+        }
+        let is_redrawn = false
+        // Also right before it opens, so it never opens with an old moon.
+        if s.is_open { let _ = r.with_window(.Panel) { mut w => is_redrawn = prepare(mut s, mut w) } }
+        if is_redrawn { r.invalidate(.Panel) }
+        find_keyboard(mut s, mut r)
     }
     0
 }
 
+/// Finds out what the keyboard acts on, and whether it was moved there by the keyboard.
+priv fn find_keyboard(mut s: State, mut r: ui.app.Runner<Place, Msg>) needs { ui.WindowHost } {
+    let .Some(at) = r.find_slot(.Panel) else { return }
+    let .Some(slot) = r.take_slot(at) else { return }
+    let ring = if s.is_open && slot.session.scene.focus_visible() { slot.session.scene.focused() } else { ui.Id.none() }
+    r.restore_slot(at, move slot)
+    if ring == s.ring { return }
+    s.ring = ring
+    r.invalidate(.Panel)
+}
+
 priv fn window(s: State) -> ui.app.WindowSpec {
+    let height = height(s)
     ui.app.WindowSpec {
         kind: .FloatingPanel {
-            size: ui.Size { w: WIDTH, h: HEIGHT }
-            origin: .Some(ui.app.Point.new(s.panel_at.x, s.panel_at.top - HEIGHT))
+            size: ui.Size { w: WIDTH, h: height }
+            origin: .Some(ui.app.Point.new(s.panel_at.x, s.panel_at.top - height))
             close: .Ask
             visible: s.is_open
         }

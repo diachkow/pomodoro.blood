@@ -1,0 +1,88 @@
+/// What you can press.
+namespace pomodoro.panel
+
+/// The ring around what the keyboard acts on. Call it first in a container of that size.
+priv fn ring(s: State, p: Palette, wide: f32, high: f32, mut v: ui.View<Msg>) {
+    if s.ring != v.scope_id() { return }
+    let at = ui.Rect.new(-3.0, -3.0, wide + 6.0, high + 6.0)
+    let _ = v.paint_rect(ui.PaintRect { at, fill: ui.Color.clear(), radius: 3.0, border_w: 2.0, border_color: p.ink })
+}
+
+/// A command as a plain word. `label` is what VoiceOver says.
+priv fn word(s: State, p: Palette, words: str, label: str, size: f32, color: ui.Color, move msg: Msg, mut v: ui.View<Msg>) {
+    let wide = width_of(words, size)
+    v.row(label, ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: 22.0 }, align: .Center }) { mut v =>
+        v.on_click(move msg)
+        v.describe_label(label)
+        ring(s, p, wide, 22.0, mut v)
+        let style = ui.Style { font: font(size, PLAIN), color: .Some(color), hover_color: .Some(p.ink.mix_srgb(p.red, 0.6)), inherit_hover: true }
+        v.text("word", words, v.style(style))
+        v.decorative()
+    }
+}
+
+/// The main button: a stamp, red or in the colour of rest. It has `ROUGH` around it that isn't part of it.
+priv fn stamped(s: State, p: Palette, words: str, kind: Word, is_red: bool, move msg: Msg, mut v: ui.View<Msg>) {
+    let wide = width_of_stamp(letters(kind), BUTTON) + 2.0 * ROUGH
+    let high = BUTTON.to_f32() + 2.0 * ROUGH
+    v.stack("stamp", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high } }) { mut v =>
+        v.on_click(move msg)
+        v.describe_label(words)
+        ring(s, p, wide, high, mut v)
+        let look = v.style(ui.Style { hover_opacity: .Some(0.85), pressed_opacity: .Some(0.7), inherit_hover: true })
+        v.image_styled("ink", ui.Size { w: wide, h: high }, picture(s, .Stamp { word: kind, is_red }), look)
+        v.decorative()
+        v.row("over", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high }, align: .Center, justify: .Center }) { mut v =>
+            text(mut v, "word", std.text.ascii_upper_str(words), TEXT, BOLD, if is_red { rgb(0x0e0c0b) } else { p.ground })
+            v.decorative()
+        }
+    }
+}
+
+/// Less or more of something.
+priv fn stepper(s: State, p: Palette, sign: str, label: str, move msg: Msg, mut v: ui.View<Msg>) {
+    let red = rgb(0xdc1f3a)
+    let look = v.style(ui.Style { bg: .Some(p.raised), hover_bg: .Some(red), pressed_bg: .Some(red), border_w: 1.0, border: .Some(p.edge) })
+    v.row(label, ui.Box { style: look, w: .Fixed { pt: 25.0 }, h: .Fixed { pt: 21.0 }, align: .Center, justify: .Center }) { mut v =>
+        v.on_click(move msg)
+        v.describe_label(label)
+        ring(s, p, 25.0, 21.0, mut v)
+        let ink = ui.Style { font: font(TEXT, PLAIN), color: .Some(p.ink), hover_color: .Some(rgb(0x0e0c0b)), inherit_hover: true }
+        v.text("sign", sign, v.style(ink))
+        v.decorative()
+    }
+}
+
+/// A line in the settings, on or off.
+priv fn switch(s: State, p: Palette, words: str, which: Switch, mut v: ui.View<Msg>) {
+    v.row(words, ui.Box { h: .Fixed { pt: LINE }, pad: sides(EDGE, 0.0, EDGE - ROUGH, 0.0) }) { mut v =>
+        let wide = ROOM + ROUGH
+        v.row("switch", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: LINE }, align: .Center }) { mut v =>
+            v.on_click(.Flip(which))
+            v.describe_label(words)
+            v.describe_switch(s.is_on(which))
+            ring(s, p, wide, LINE, mut v)
+            text(mut v, "words", words, TEXT, PLAIN, p.ink)
+            v.decorative()
+            v.space()
+            if s.is_on(which) { label_on(s, mut v) } else {
+                text(mut v, "off", "OFF", TEXT, BOLD, p.quiet)
+                v.decorative()
+                v.spacer("after", .Fixed { pt: 6.0 + ROUGH }, .Fixed { pt: 1.0 })
+            }
+        }
+    }
+}
+
+priv fn label_on(s: State, mut v: ui.View<Msg>) {
+    let wide = width_of_stamp(2, LABEL) + 2.0 * ROUGH
+    let high = LABEL.to_f32() + 2.0 * ROUGH
+    v.stack("on", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high } }) { mut v =>
+        v.image("ink", ui.Size { w: wide, h: high }, picture(s, .Stamp { word: .On, is_red: true }))
+        v.decorative()
+        v.row("over", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high }, align: .Center, justify: .Center }) { mut v =>
+            text(mut v, "word", "ON", TEXT, BOLD, rgb(0x0e0c0b))
+            v.decorative()
+        }
+    }
+}

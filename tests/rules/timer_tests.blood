@@ -1,0 +1,29 @@
+namespace pomodoro.rule_tests
+
+/// Otherwise an interval would end too early or too late, or never, once somebody pauses it or the Mac sleeps.
+test "an interval ends once it ran for exactly its length, however often it was paused" {
+    verify.property(seed: 3, trials: 400) { mut t =>
+        let preset = pomodoro.Preset.new(t.pick(61), t.pick(31), t.pick(61), t.pick(9))
+        let habits = pomodoro.Habits { starts_rest: t.pick(2) == 0, starts_focus: t.pick(2) == 0 }
+        let now = std.time.Timestamp { ns: 1_798_600_000_000_000_000 }
+        let timer = pomodoro.Timer.start(preset, now)
+        for _ in 0..t.pick(4) { timer = timer.skip(now) }
+        let .Some(interval) = timer.interval() else { return false }
+        let ran: i64 = 0
+        let is_right = true
+        for _ in 0..200u64 {
+            // Up to five minutes at a time, and sometimes to the very end.
+            let step = if t.pick(6) == 0 { timer.left(now) } else { t.pick(300_000).to_i64() * 1_000_000 }
+            let is_running = timer is .Running { .. }
+            now = std.time.Timestamp { ns: now.ns + step }
+            if is_running { ran += step }
+            let ended = timer.advance(habits, now)
+            if ran < interval.length() { is_right = is_right && ended is .None && timer.left(now) == interval.length() - ran } else {
+                is_right = is_right && ended is .Some(_)
+                break
+            }
+            if t.pick(3) == 0 { timer = timer.toggle(now) }
+        }
+        is_right
+    }
+}

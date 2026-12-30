@@ -2,9 +2,27 @@
 
 What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds. **The look is number 2, Blood moon, in [sketches/3-five-and-five.html](sketches/3-five-and-five.html),** a page you can click through in a browser. Where the app and the page differ, the page is right, unless this file says otherwise. Don't build from the other nine.
 
-- **Calm.** Nothing asks for attention, except the end of an interval.
+## Idea
+
+**The moon is the timer.** It is full and red when you start, and wanes to nothing while you focus. In a break it comes back, without the red. The same moon is the icon in the menu bar, so you know how far you are without opening anything.
+
+- **Red is focus, bone is rest, grey is what isn't chosen or is gone.** Bone is white by night and black by day. There is no other colour.
+- **A preset is a small moon.** A full one is an hour: first the focus in red, then the break in bone. So 50/10 and 40/20 look different, though they take equally long.
+- **The style is that of [blood-lang.org](https://blood-lang.org):** engraved pictures, rough stamps, a poster face for the time, small letters. The word blood, drops and splashes stay out.
+
+## Look
+
+The colours are in `pkg/panel/look.blood`, by role. Light and dark follow the system, without a setting.
+
+- **Type:** Anton for the time, 74 in the panel. OpenMono Kinky for words, 13. Both come with the app, under the SIL Open Font License. The menu bar and the notifications use the system's typeface and ordinary capitals, like their neighbours.
+- **The pictures** are computed in `engraving.blood`: a brightness for every cell of 1.5 points, turned into flat ink by a pattern of 8 × 8. They must stand exactly on the pixels of the screen, or they blur.
+- **The main button is a stamp.** There is one on every page, and the other commands are plain words.
+- **The time** has a rim in the colour of the ground, which cuts it out of the moon. Every digit has a column of its own, so nothing trembles.
+- **The panel** is 280 points wide, and 340 high. While the timer runs it is 271, since there is less to choose from.
+
+## How it responds
+
+- **Calm.** Nothing asks for attention, except the end of an interval. Nothing moves, apart from the seconds and the moon.
 - **It lives in the menu bar.** An icon and a panel under it. No window, and nothing in the Dock.
-- **It looks like a part of the Mac:** the system's typeface, and light or dark as the system is, without a setting.
-- **Everything works from the keyboard,** and with VoiceOver.
-- With Reduce Motion, nothing moves.
-- The panel closes with esc, a click elsewhere, or another click on the icon.
+- **Everything works from the keyboard,** with a ring around what it acts on, and with VoiceOver. Return and Space start and pause as long as the keyboard is on nothing else.
+- Esc leaves the settings or the preset, and then closes the panel. So does a click elsewhere, or another one on the icon.

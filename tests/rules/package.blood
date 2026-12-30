@@ -1,0 +1,8 @@
+/// Proofs about the core, for rules with more cases than anyone can list.
+Package {
+    name: "pomodoro.rule_tests"
+    test_deps: [
+        Dep { name: "pomodoro" }
+        Dep { name: "verify", source: .Blood }
+    ]
+}

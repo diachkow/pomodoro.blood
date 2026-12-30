@@ -1,0 +1,70 @@
+namespace pomodoro.local
+
+/// The folder of the installed app. Nothing named `POMODORO_*` can change it.
+pub fn folder() -> str needs { std.sys.Env } fails { pomodoro.Problem } {
+    let .Some(home) = std.sys.home_dir() else { fail pomodoro.Problem { kind: .Unavailable("could not find your home folder") } }
+    std.path.join(home, "Library/Application Support/Pomodoro")
+}
+
+/// What the file looks like. Older files must stay readable, so only add to it, with a default.
+@derive(std.Json)
+priv struct Saved {
+    presets: Vec<Saved.Preset>
+    chosen: u64
+    shows_time: bool
+    starts_rest: bool
+    starts_focus: bool
+    rings: bool
+}
+
+@derive(Copy, std.Json)
+priv struct Saved.Preset { focus: u64, rest: u64, long_rest: u64, rounds: u64 }
+
+priv fn written(s: pomodoro.Settings) -> str {
+    let presets = [Saved.Preset {
+        focus: p.get(.Focus), rest: p.get(.Rest), long_rest: p.get(.LongRest), rounds: p.get(.Rounds)
+    } for p in s.presets()]
+    std.json.encode(Saved {
+        presets, chosen: s.chosen(), shows_time: s.shows_time
+        starts_rest: s.habits.starts_rest, starts_focus: s.habits.starts_focus, rings: s.rings
+    })
+}
+
+priv fn read(text: str) -> pomodoro.Settings fails { std.json.Bad } {
+    let saved = std.json.decode<Saved>(text)?
+    let presets = [pomodoro.Preset.new(p.focus, p.rest, p.long_rest, p.rounds) for p in saved.presets]
+    let s = pomodoro.Settings.new().with_presets(move presets, saved.chosen)
+    s.shows_time = saved.shows_time
+    s.habits = pomodoro.Habits { starts_rest: saved.starts_rest, starts_focus: saved.starts_focus }
+    s.rings = saved.rings
+    s
+}
+
+priv fn could_not(what: str, kind: std.sys.IoKind) -> pomodoro.Problem {
+    pomodoro.Problem { kind: .Unavailable("could not $what your settings: ${kind.message()}") }
+}
+
+/// In `settings.json` in this folder.
+pub layer Storage.File(folder: str): pomodoro.Storage needs { std.sys.Fs } {
+    fn load() -> pomodoro.Settings fails { pomodoro.Problem } {
+        let file = std.path.join(folder, "settings.json")
+        try {
+            if !std.sys.Fs.exists(file)? { return pomodoro.Settings.new() }
+            read(std.sys.Fs.read_text(file)?)?
+        } catch {
+            std.sys.IoError { kind, .. } => fail could_not("read", kind)
+            // Somebody wrote into it. Keep that, since the next change replaces the file.
+            std.json.Bad { .. } | std.Malformed { .. } => {
+                std.sys.Fs.rename(file, "$file.broken") catch { std.sys.IoError { kind, .. } => fail could_not("read", kind) }
+                pomodoro.Settings.new()
+            }
+        }
+    }
+    fn save(settings: pomodoro.Settings) fails { pomodoro.Problem } {
+        let text = written(settings)
+        try {
+            std.sys.Fs.make_dir_all(folder)?
+            std.sys.write_text(std.path.join(folder, "settings.json"), text)?
+        } catch { std.sys.IoError { kind, .. } => fail could_not("save", kind) }
+    }
+}

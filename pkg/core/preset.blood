@@ -1,0 +1,60 @@
+namespace pomodoro
+
+/// How long you focus and rest, in minutes. Always within its limits, because only this file can build one.
+@derive(Copy, Eq)
+pub struct Preset {
+    priv focus: u64
+    priv rest: u64
+    /// The break after the last round of a set.
+    priv long_rest: u64
+    /// How often you focus before the long break.
+    priv rounds: u64
+}
+
+@derive(Copy, Eq)
+pub enum Part { Focus, Rest, LongRest, Rounds }
+
+pub const PARTS: [Part; 4] = [.Focus, .Rest, .LongRest, .Rounds]
+
+/// The nearest preset within the limits.
+pub fn Preset.new(focus: u64, rest: u64, long_rest: u64, rounds: u64) -> Preset {
+    Preset {
+        focus: std.num.clamp(focus, 1, Part.Focus.most())
+        rest: std.num.clamp(rest, 1, Part.Rest.most())
+        long_rest: std.num.clamp(long_rest, 1, Part.LongRest.most())
+        rounds: std.num.clamp(rounds, 1, Part.Rounds.most())
+    }
+}
+
+pub fn Part.most(p: Part) -> u64 {
+    match p {
+        .Focus | .LongRest => 60
+        .Rest => 30
+        .Rounds => 8
+    }
+}
+
+pub fn Preset.get(p: Preset, part: Part) -> u64 {
+    match part {
+        .Focus => p.focus
+        .Rest => p.rest
+        .LongRest => p.long_rest
+        .Rounds => p.rounds
+    }
+}
+
+/// A little more or less of `part`: five minutes, or one where that is a lot.
+pub fn Preset.step(p: Preset, part: Part, more: bool) -> Preset {
+    let now = p.get(part)
+    let by: u64 = if part is .Rounds || now < 5 || (!more && now < 10) { 1 } else { 5 }
+    let then = if more { now + by } else { now - std.num.min(by, now) }
+    match part {
+        .Focus => Preset.new(then, p.rest, p.long_rest, p.rounds)
+        .Rest => Preset.new(p.focus, then, p.long_rest, p.rounds)
+        .LongRest => Preset.new(p.focus, p.rest, then, p.rounds)
+        .Rounds => Preset.new(p.focus, p.rest, p.long_rest, then)
+    }
+}
+
+/// What it is called: `25/5`.
+pub fn Preset.name(p: Preset) -> str { "${p.focus}/${p.rest}" }

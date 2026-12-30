@@ -1,0 +1,66 @@
+/// What the panel, the menu bar and the notifications say.
+namespace pomodoro.panel
+
+/// What is left, as `16:24`. A second that has begun still counts.
+priv fn clock(s: State) -> str {
+    let left = if s.timer is .Idle { s.settings.preset().get(.Focus).to_i64() * 60 } else { seconds_left(s) }
+    "${two(left / 60)}:${two(left % 60)}"
+}
+
+priv fn seconds_left(s: State) -> i64 { (s.timer.left(s.now) + 999_999_999) / 1_000_000_000 }
+
+priv fn two(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }
+
+/// The time on the wall in so many nanoseconds, as `9:05`.
+priv fn time_in(s: State, later: i64) -> str {
+    let minutes = ((s.now.ns + later) / 1_000_000_000 + s.zone) % 86_400 / 60
+    "${minutes / 60}:${two(minutes % 60)}"
+}
+
+priv fn is_resting(s: State) -> bool { if s.timer.interval() is .Some(i) { !(i.phase is .Focus) } else { false } }
+
+/// What is going on, under the time.
+priv fn line(s: State) -> str {
+    match s.timer {
+        .Idle => if s.problem is .Some(_) { "settings could not be saved" } else { "then ${s.settings.preset().get(.Rest)} min of rest" }
+        .Running { .. } => "${if is_resting(s) { "rest" } else { "focus" }} until ${time_in(s, s.timer.left(s.now))}"
+        .Paused { .. } => if s.timer.is_waiting() { if is_resting(s) { "time for a break" } else { "the break is over" } } else { "paused" }
+    }
+}
+
+/// For whoever can't see the moon.
+priv fn spoken(s: State) -> str {
+    let left = seconds_left(s)
+    match s.timer {
+        .Idle => "${s.settings.preset().get(.Focus)} minutes"
+        .Running { .. } | .Paused { .. } => "${if is_resting(s) { "Rest" } else { "Focus" }}, ${left / 60} minutes ${left % 60} seconds left"
+    }
+}
+
+/// How much of the moon is lit: it wanes while you focus, and comes back while you rest.
+priv fn lit(s: State) -> f32 {
+    let .Some(interval) = s.timer.interval() else { return 1.0 }
+    let part = (s.timer.left(s.now).to_f64() / interval.length().to_f64()).to_f32()
+    if is_resting(s) { 1.0 - part } else { part }
+}
+
+/// What the main button does.
+priv fn deed(s: State) -> str {
+    match s.timer {
+        .Idle => "start"
+        .Running { .. } => "pause"
+        .Paused { .. } => if s.timer.is_waiting() { "start" } else { "resume" }
+    }
+}
+
+/// What a notification says about the interval that just ended.
+priv fn news(s: State, ended: pomodoro.Interval) -> (str, str, Option<pomodoro.Offer>) {
+    if !(ended.phase is .Focus) {
+        return ("The break is over", "Next: ${ended.preset.name()}", if s.timer.is_waiting() { .Some(.Start) } else { .None })
+    }
+    let minutes = ended.next().length() / 60_000_000_000
+    match s.timer {
+        .Running { .. } => ("Time for a break", "$minutes min, until ${time_in(s, s.timer.left(s.now))}", .Some(.Skip))
+        .Idle | .Paused { .. } => ("Time for a break", "$minutes min", .Some(.Start))
+    }
+}

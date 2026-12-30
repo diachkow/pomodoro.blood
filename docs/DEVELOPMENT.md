@@ -42,12 +42,14 @@ The version is `0.0.26`, pinned in `workspace.blood` and `mise.toml`. Upgrade bo
 
 ```
 pkg/core           pomodoro              the rules of the timer, and the services the outside world provides
-pkg/panel          pomodoro.panel        the panel under the icon, and what it does
-pkg/mac            pomodoro.mac          the menu bar icon, light or dark, opening at login
+pkg/local          pomodoro.local        keeps the settings in a file
+pkg/panel          pomodoro.panel        the panel under the icon, its pictures, and what it does
+pkg/mac            pomodoro.mac          the menu bar icon, the shortcut, notifications, light or dark, opening at login
 pkg/drive          pomodoro.drive        hides and drives the window of a development build
 apps/desktop       pomodoro_desktop      the app that gets installed
 apps/desktop-dev   pomodoro_desktop_dev  the same on throwaway data, driven by a script
 tests/apps                               runs the built programs
+tests/rules                              proofs about the core
 ```
 
 - **Every rule of the timer is in the core.** The panel shows its state and says what the user did.

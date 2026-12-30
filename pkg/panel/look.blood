@@ -1,0 +1,69 @@
+/// Colours and type by role. Views never name a colour themselves.
+namespace pomodoro.panel
+
+/// OpenMono Kinky for words and Anton for the time. `run` loads them into these places.
+priv const PLAIN: u8 = ui.FACE_USER
+priv const BOLD: u8 = ui.FACE_USER + 1
+priv const POSTER: u8 = ui.FACE_USER + 2
+
+priv const TEXT: f32 = 13.0
+priv const SMALL: f32 = 12.5
+/// The width of a letter for every point of its size. All of them are equally wide.
+priv const LETTER: f32 = 0.6
+
+priv struct Palette {
+    ground: ui.Color
+    /// Behind the small buttons.
+    raised: ui.Color
+    ink: ui.Color
+    /// Words that can wait. Still easy to read.
+    quiet: ui.Color
+    edge: ui.Color
+    /// Focus, as a word. On a stamp it is a little darker, and the same by day and by night.
+    red: ui.Color
+}
+
+priv fn rgb(hex: u32) -> ui.Color { ui.Color.from_rgb(hex, 1.0) }
+
+priv fn palette(dark: bool) -> Palette {
+    if dark {
+        Palette { ground: rgb(0x0e0e0e), raised: rgb(0x171614), ink: rgb(0xe9e7e2), quiet: rgb(0xa09a90), edge: rgb(0x2c2a28), red: rgb(0xff4a60) }
+    } else {
+        Palette { ground: rgb(0xefede7), raised: rgb(0xe2dfd7), ink: rgb(0x14120f), quiet: rgb(0x5f5a52), edge: rgb(0xbab5aa), red: rgb(0xb8122b) }
+    }
+}
+
+/// What the pictures are printed with.
+@derive(Copy)
+priv struct Inks {
+    red: [u8; 3]
+    /// The brightest spots of what is red.
+    glint: [u8; 3]
+    /// The colour of rest: white by night, black by day.
+    bone: [u8; 3]
+    gone: [u8; 3]
+    dark: [u8; 3]
+}
+
+priv fn inks_of(dark: bool) -> Inks {
+    if dark {
+        Inks { red: [220, 31, 58], glint: [255, 226, 218], bone: [227, 225, 221], gone: [84, 80, 75], dark: [14, 12, 11] }
+    } else {
+        Inks { red: [220, 31, 58], glint: [255, 236, 230], bone: [20, 18, 15], gone: [176, 171, 160], dark: [20, 18, 15] }
+    }
+}
+
+priv fn font(size: f32, face: u8) -> ui.Font { ui.Font { size_pt: size, face, explicit_face: true } }
+
+priv fn sides(left: f32, top: f32, right: f32, bottom: f32) -> ui.Insets { ui.Insets { left, top, right, bottom, specified: true } }
+
+/// As wide as it is: every letter takes the same room.
+priv fn width_of(words: str, size: f32) -> f32 {
+    let count: f32 = 0.0
+    for _ in words.chars() { count += 1.0 }
+    count * size * LETTER
+}
+
+priv fn text(mut v: ui.View<Msg>, key: str, words: str, size: f32, face: u8, color: ui.Color) {
+    v.text(key, words, v.style(ui.Style { font: font(size, face), color: .Some(color) }))
+}

@@ -1,0 +1,107 @@
+/// The engraved pictures as images on the graphics card. Made again only when something about them changes.
+namespace pomodoro.panel
+
+/// What a picture shows. The same subject always gives the same picture.
+@derive(Copy, Eq)
+priv enum Subject {
+    /// `lit` in 500ths, which is finer than its cells.
+    Moon { lit: u64, is_red: bool, dark: bool }
+    Small { preset: pomodoro.Preset, is_chosen: bool, cells: u64, dark: bool }
+    /// For so many letters.
+    Stamp { letters: u64, high: u64, is_red: bool, dark: bool }
+}
+
+priv struct Print { subject: Option<Subject> = .None, image: ui.ImageId = ui.ImageId.none() }
+
+/// A place for every picture, so that one that changes still shows the old one until the new one is there.
+pub struct Pictures { priv prints: Vec<Print> = [] }
+
+@derive(Copy)
+priv enum Slot {
+    Moon
+    /// The preset being changed.
+    Edited
+    Preset { at: u64, is_chosen: bool }
+    Stamp { word: Word, is_red: bool }
+}
+
+/// What stands on a stamp, by its number of letters.
+@derive(Copy)
+priv enum Word { On, Done, Start, Resume }
+
+/// How many cells wide the small moons are.
+priv const EDITED: u64 = 52
+priv const PRESET: u64 = 23
+/// How high a stamp for a button is, and one in the settings.
+priv const BUTTON: u64 = 24
+priv const LABEL: u64 = 18
+
+priv fn letters(w: Word) -> u64 {
+    match w {
+        .On => 2
+        .Done => 4
+        .Start => 5
+        .Resume => 6
+    }
+}
+
+/// Where its print is. The stamp with the most letters is the last.
+priv fn place(slot: Slot) -> u64 {
+    match slot {
+        .Moon => 0
+        .Edited => 1
+        .Preset { at, is_chosen } => 2 + 2 * at + (if is_chosen { 1 } else { 0 })
+        .Stamp { word, is_red } => 2 + 2 * pomodoro.MOST_PRESETS + 2 * letters(word) + (if is_red { 1 } else { 0 })
+    }
+}
+
+priv fn picture(s: State, slot: Slot) -> ui.ImageId {
+    let prints: view Vec<Print> = s.pictures.prints
+    let at = place(slot)
+    if at < prints.len() { prints[at].image } else { ui.ImageId.none() }
+}
+
+priv fn width_of_stamp(letters: u64, high: u64) -> f32 { letters.to_f32() * TEXT * LETTER + (if high == LABEL { 12.0 } else { 18.0 }) }
+
+priv fn Subject.engrave(subject: Subject) -> Picture {
+    match subject {
+        .Moon { lit, is_red, dark } => moon(lit.to_f32() / 500.0, if is_red { .Red } else { .Bone }, dark)
+        .Small { preset, is_chosen, cells, dark } => small_moon(preset, is_chosen, cells, dark)
+        .Stamp { letters, high, is_red, dark } => stamp(width_of_stamp(letters, high), high.to_f32(), is_red, dark)
+    }
+}
+
+/// Every picture the panel can show right now.
+priv fn subjects(s: State) -> Vec<(Slot, Subject)> {
+    let dark = s.looks.dark
+    let is_red = !is_resting(s)
+    let wanted: Vec<(Slot, Subject)> = [
+        (.Moon, .Moon { lit: (lit(s) * 500.0).round().to_u64(), is_red, dark })
+        (.Edited, .Small { preset: s.settings.preset(), is_chosen: true, cells: EDITED, dark })
+        (.Stamp { word: .On, is_red: true }, .Stamp { letters: 2, high: LABEL, is_red: true, dark })
+    ]
+    let at: u64 = 0
+    for preset in s.settings.presets() {
+        for is_chosen in [false, true] { wanted.push((.Preset { at, is_chosen }, .Small { preset, is_chosen, cells: PRESET, dark })) }
+        at += 1
+    }
+    for word in [Word.Done, .Start, .Resume] {
+        for red in [false, true] { wanted.push((.Stamp { word, is_red: red }, .Stamp { letters: letters(word), high: BUTTON, is_red: red, dark })) }
+    }
+    wanted
+}
+
+/// Brings the pictures up to date. Gives whether any of them changed.
+priv fn prepare(mut s: State, mut w: ui.Window) -> bool needs { ui.WindowHost } {
+    if s.pictures.prints.is_empty() { s.pictures.prints = [Print {} for _ in 0..place(.Stamp { word: .Resume, is_red: true }) + 1] }
+    let is_new = false
+    for (slot, subject) in subjects(s) {
+        let at = place(slot)
+        if s.pictures.prints[at].subject == .Some(subject) { continue }
+        let made = subject.engrave()
+        let image = w.replace_image(s.pictures.prints[at].image, made.texels, made.wide, made.high)
+        s.pictures.prints[at] = Print { subject: .Some(subject), image }
+        is_new = true
+    }
+    is_new
+}

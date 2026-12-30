@@ -36,7 +36,9 @@ mise run desktop stop
 - `tree` prints what VoiceOver sees. It says what exists, the screenshot says whether it looks right. You need both.
 - `look` lasts until the next `start`. `less-motion` after it turns on Reduce Motion.
 - The throwaway data is in `build/desktop/data` and survives `start`, so you can check that something is remembered.
-- `log` prints what the app wrote. It says `would come to the front` or `would open` when the app asks for that.
+- `log` prints what the app wrote. It says what would have reached the user: `would notify`, `would ring`, `would ask for notifications`, `would open`.
+- `later 1500` moves the app's clock ahead by 25 minutes, as if the Mac had slept. That is how to see the end of an interval. It stays ahead until `reset`.
+- `icon-shot` draws the icon and its time on a light and a dark menu bar. It is what the app gives to macOS, not a picture of the real menu bar.
 
 ## How it works
 
@@ -56,7 +58,7 @@ Things that were hard to find out:
 
 - Don't use `screencapture`. `shot` captures only our panel, and nothing else of the user's screen.
 - `shot` waits until two pictures 0.1 seconds apart are the same, for up to 3 seconds. A flash or a jump on the way doesn't show, and something that never rests can't be captured.
-- The icon itself, where the panel opens, opening at login and staying out of the Dock only exist in the installed app.
+- The icon in the real menu bar, where the panel opens, ⌃⌥P, the sound, notifications, opening at login and staying out of the Dock only exist in the installed app.
 - These need the user: a real keyboard and mouse, and how movements feel. Ask instead of claiming them.
 
 ## Problems

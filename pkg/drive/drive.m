@@ -86,6 +86,38 @@ static id see_nothing(id self, SEL cmd, NSEventMask mask, id handler) {
     return nil;
 }
 
+// The icon as it would look on a light menu bar, and next to it on a dark one. Four pixels for every point.
+static void shoot_icon(NSString *path) {
+    CGFloat wide = 90, high = 24;
+    NSBitmapImageRep *shot = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:(NSInteger)(8 * wide) pixelsHigh:(NSInteger)(4 * high)
+        bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+    shot.size = NSMakeSize(2 * wide, high);
+    [NSGraphicsContext saveGraphicsState];
+    NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:shot];
+    for (int dark = 0; dark < 2; dark++) {
+        [[NSAppearance appearanceNamed:dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua] performAsCurrentDrawingAppearance:^{
+            NSColor *ink = dark ? NSColor.whiteColor : NSColor.blackColor;
+            [[NSColor colorWithWhite:dark ? 0.12 : 0.93 alpha:1] set];
+            NSRectFill(NSMakeRect(dark * wide, 0, wide, high));
+            NSImage *image = g_icon.button.image;
+            if (image.template) {
+                NSImage *form = image;
+                image = [NSImage imageWithSize:form.size flipped:NO drawingHandler:^BOOL(NSRect room) {
+                    [form drawInRect:room];
+                    [ink set];
+                    NSRectFillUsingOperation(room, NSCompositingOperationSourceIn);
+                    return YES;
+                }];
+            }
+            [image drawInRect:NSMakeRect(dark * wide + 8, 3.5, image.size.width, image.size.height)];
+            [g_icon.button.title drawAtPoint:NSMakePoint(dark * wide + 8 + image.size.width, 4)
+                withAttributes:@{ NSFontAttributeName : g_icon.button.font, NSForegroundColorAttributeName : ink }];
+        }];
+    }
+    [NSGraphicsContext restoreGraphicsState];
+    [[shot representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:path atomically:YES];
+}
+
 static BOOL (*g_set_policy)(id, SEL, NSInteger);
 static BOOL prohibit(id self, SEL cmd, NSInteger policy) {
     (void)policy;
@@ -161,6 +193,8 @@ static void drive(NSString *line) {
     NSString *what = words[0];
     if ([what isEqual:@"icon"]) {
         [g_icon.button sendAction:g_icon.button.action to:g_icon.button.target];
+    } else if ([what isEqual:@"icon-shot"] && words.count == 2) {
+        shoot_icon(words[1]);
     } else if (!window) {
         fprintf(stderr, "no window for %s\n", line.UTF8String);
     } else if ([what isEqual:@"press"] && words.count == 2) {

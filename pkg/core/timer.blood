@@ -1,0 +1,110 @@
+/// The timer. It goes by the clock on the wall and not by one that counts, since those stand still while the Mac sleeps.
+namespace pomodoro
+
+@derive(Copy, Eq)
+pub enum Phase { Focus, Rest, LongRest }
+
+/// One stretch of focus or rest. `round` counts from 1, and a break belongs to the round before it.
+@derive(Copy, Eq)
+pub struct Interval { pub preset: Preset, pub phase: Phase, pub round: u64 }
+
+@derive(Copy, Eq)
+pub enum Timer {
+    Idle
+    /// Ends at this time.
+    Running { interval: Interval, ends: std.time.Timestamp }
+    /// Has so many nanoseconds left. All of them, if it waits for you to start it.
+    Paused { interval: Interval, left: i64 }
+}
+
+/// What starts without you.
+@derive(Copy, Eq)
+pub struct Habits { pub starts_rest: bool, pub starts_focus: bool }
+
+/// An interval that is over by more than this ended while the Mac slept, in nanoseconds.
+priv const SLEPT: i64 = 60_000_000_000
+
+pub fn Interval.length(i: Interval) -> i64
+    ensures { ns => ns >= 60_000_000_000 && ns <= 3_600_000_000_000 } {
+    let minutes = match i.phase {
+        .Focus => i.preset.get(.Focus)
+        .Rest => i.preset.get(.Rest)
+        .LongRest => i.preset.get(.LongRest)
+    }
+    minutes.to_i64() * 60_000_000_000
+}
+
+pub fn Interval.next(i: Interval) -> Interval {
+    match i.phase {
+        .Focus => Interval { phase: if i.round >= i.preset.get(.Rounds) { .LongRest } else { .Rest }, ..i }
+        .Rest => Interval { phase: .Focus, round: i.round + 1, ..i }
+        .LongRest => Interval { phase: .Focus, round: 1, ..i }
+    }
+}
+
+priv fn run(interval: Interval, from_: std.time.Timestamp) -> Timer {
+    .Running { interval, ends: std.time.Timestamp { ns: from_.ns + interval.length() } }
+}
+
+priv fn wait(interval: Interval) -> Timer { .Paused { interval, left: interval.length() } }
+
+pub fn Timer.start(preset: Preset, now: std.time.Timestamp) -> Timer { run(Interval { preset, phase: .Focus, round: 1 }, now) }
+
+pub fn Timer.interval(t: Timer) -> Option<Interval> {
+    match t {
+        .Idle => .None
+        .Running { interval, .. } | .Paused { interval, .. } => .Some(interval)
+    }
+}
+
+/// Nanoseconds, never more than the whole interval, even if somebody sets the clock back.
+pub fn Timer.left(t: Timer, now: std.time.Timestamp) -> i64 {
+    match t {
+        .Idle => 0
+        .Running { interval, ends } => std.num.clamp(ends.ns - now.ns, 0, interval.length())
+        .Paused { left, .. } => left
+    }
+}
+
+/// Whether it waits for you to start the next interval.
+pub fn Timer.is_waiting(t: Timer) -> bool { if t is .Paused { interval, left } { left == interval.length() } else { false } }
+
+/// Pauses it, or goes on.
+pub fn Timer.toggle(t: Timer, now: std.time.Timestamp) -> Timer {
+    match t {
+        .Idle => .Idle
+        .Running { interval, .. } => .Paused { interval, left: std.num.max(t.left(now), 1) }
+        .Paused { interval, left } => .Running { interval, ends: std.time.Timestamp { ns: now.ns + left } }
+    }
+}
+
+/// On to the next interval, which starts at once.
+pub fn Timer.skip(t: Timer, now: std.time.Timestamp) -> Timer {
+    if t.interval() is .Some(interval) { run(interval.next(), now) } else { .Idle }
+}
+
+/// Call it at the end of an interval, and as often as you like before. Gives what ended, if something did. Then `t` is what
+/// comes after it.
+pub fn Timer.advance(mut t: Timer, habits: Habits, now: std.time.Timestamp) -> Option<Interval> {
+    let .Running { interval, ends } = t else { return .None }
+    // Somebody set the clock back. It must not take longer than it should.
+    if ends.ns - now.ns > interval.length() { t = run(interval, now) }
+    if now.ns < ends.ns { return .None }
+    let next = interval.next()
+    if interval.phase is .Focus {
+        if !habits.starts_rest {
+            t = wait(next)
+            return .Some(interval)
+        }
+        if now.ns < ends.ns + next.length() {
+            t = run(next, ends)
+            return .Some(interval)
+        }
+        // The Mac slept through the break as well.
+        t = wait(next.next())
+        return .Some(next)
+    }
+    // Nobody focuses while the Mac sleeps.
+    t = if habits.starts_focus && now.ns - ends.ns < SLEPT { run(next, now) } else { wait(next) }
+    .Some(interval)
+}

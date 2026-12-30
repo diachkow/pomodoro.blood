@@ -1,0 +1,15 @@
+namespace pomodoro
+
+/// What a notification lets you do right there.
+@derive(Copy, Eq)
+pub enum Offer { Skip, Start }
+
+/// Tells you that an interval is over, wherever you are looking.
+pub service Notices {
+    /// Asks whether it may, if you haven't been asked yet. Doesn't wait for your answer.
+    fn ask();
+    /// In place of the one before.
+    fn show(title: str, text: str, offer: Option<Offer>);
+    fn clear();
+    fn ring();
+}
