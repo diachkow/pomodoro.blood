@@ -1,5 +1,5 @@
-// Draws the app's icon in every size macOS wants: the moon from the panel with the leaves of a tomato. Number 5 in
-// docs/sketches/4-icons.html. Every size has cells of its own, since a smaller copy of a large one would blur.
+// Draws the app's icon in every size macOS wants: the moon from the panel with the leaves of a tomato.
+// Every size has cells of its own, since a smaller copy of a large one would blur.
 // Usage: icon <folder.iconset>
 import AppKit
 

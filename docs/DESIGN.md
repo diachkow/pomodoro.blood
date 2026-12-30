@@ -1,10 +1,10 @@
 # pomodoro: design
 
-What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds. **The look is number 2, Blood moon, in [sketches/3-five-and-five.html](sketches/3-five-and-five.html),** a page you can click through in a browser. Where the app and the page differ, the page is right, unless this file says otherwise. Don't build from the other nine.
+What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds. The look is called Blood moon: black and red, printed in dots.
 
 ## Idea
 
-**The moon is the timer.** In the panel it is always full and stays as it is: red to focus, white in a break. How far you are is what the moon in the menu bar shows, so you know without opening anything. The page still lets the big one wane, which left the panel nearly empty at the start of a break.
+**The moon is the timer.** In the panel it is always full and stays as it is: red to focus, white in a break. How far you are is what the moon in the menu bar shows, so you know without opening anything. A big moon that wanes would leave the panel nearly empty at the start of a break.
 - **The icon in the menu bar is the same moon, with craters, and changes sides.** It is all red when you start to focus, and while nothing runs. White comes in from the right, and at the end it is all white: time for a break. Then red comes in the same way. So the left part is always what is left of now, and the right one what comes next. On a light menu bar, white is black.
 
 - **Red is focus, bone is rest, grey is what isn't chosen or is gone.** Bone is white by night and black by day. There is no other colour.
@@ -23,7 +23,7 @@ The colours are in `pkg/panel/look.blood`, by role. Light and dark follow the sy
 - **Commands are lines,** with their keys on the right, as in every menu of the Mac. **Leaving a page is always "back",** at the lower left. Nothing that ends the app may stand there.
 - **The time** has a rim in the colour of the ground, which cuts it out of the moon. Every digit has a column of its own, so nothing trembles.
 - **The panel** is 280 points wide, and 358 high. While the timer runs it is 271, since there is less to choose from. The arrow on top adds 9, and always points at the icon.
-- **The app's icon** is the full moon with the leaves of a tomato, number 5 in [sketches/4-icons.html](sketches/4-icons.html). `tools/icon.swift` draws it, every size with cells of its own. It is the only tomato: the menu bar keeps its moon, which has to show the time.
+- **The app's icon** is the full moon with the leaves of a tomato. `tools/icon.swift` draws it, every size with cells of its own. It is the only tomato: the menu bar keeps its moon, which has to show the time.
 
 ## How it responds
 
