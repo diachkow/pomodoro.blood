@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+#MISE description="Point Homebrew at a published version: `cask 0.2.0`. `mise run release` does it at its end"
+# Usage: mise run cask <version> [tap, to try this script out]
+set -euo pipefail
+version=${1:?which version?}
+tap=${2-git@github.com:diachkow/homebrew-tap.git}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+curl --silent --show-error --fail --location --output "$tmp/Pomodoro.zip" \
+  "https://github.com/diachkow/pomodoro.blood/releases/download/v$version/Pomodoro.zip"
+sum=$(shasum -a 256 "$tmp/Pomodoro.zip" | cut -d ' ' -f 1)
+git clone --quiet "$tap" "$tmp/tap"
+cask=$tmp/tap/Casks/pomodoro.rb
+sed -i '' -e "s/^  version .*/  version \"$version\"/" -e "s/^  sha256 .*/  sha256 \"$sum\"/" "$cask"
+grep -q "\"$version\"" "$cask" && grep -q "$sum" "$cask"
+if git -C "$tmp/tap" diff --quiet; then echo "Homebrew already has $version."; exit; fi
+git -C "$tmp/tap" commit --quiet --all --message "🔖 (pomodoro): $version"
+git -C "$tmp/tap" push --quiet
+echo "Homebrew has $version."

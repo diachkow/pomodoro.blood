@@ -17,4 +17,5 @@ Everything here is public at once. Only do it when the user asked for a release.
 
 - **Before the tag was pushed:** fix it and start again. If the tag is already here, remove it with `git tag -d v<version>`.
 - **After that, and nothing was published:** the reason is on https://github.com/diachkow/pomodoro.blood/actions. Fix it, commit, delete the tag here and with `git push origin :v<version>`, and run it again with the same version.
+- **Published, but Homebrew doesn't have it:** `mise run cask <version>`.
 - **Once it is published, never move the tag** or replace the file. People already have it. Publish the next version.

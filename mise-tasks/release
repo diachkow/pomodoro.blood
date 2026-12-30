@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Publish a version on GitHub: `release 0.2.0 notes.md`. An agent runs it only when the user asks"
-# Only pushes a tag. .github/workflows/release.yml builds the app and publishes it.
+# Pushes a tag. .github/workflows/release.yml builds the app and publishes it, and Homebrew gets it last.
 set -euo pipefail
 repo=diachkow/pomodoro.blood
 version=${1:-} notes=${2:-}
@@ -25,7 +25,7 @@ echo "Pushed $tag. GitHub is building it: https://github.com/$repo/actions"
 for _ in {1..120}; do
   if curl --silent --fail --location --head --output /dev/null "$file"; then
     echo "Published: https://github.com/$repo/releases/tag/$tag"
-    exit
+    exec mise run -q cask "$version"
   fi
   sleep 10
 done
