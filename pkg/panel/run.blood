@@ -50,7 +50,7 @@ pub fn run(fonts: str) -> u8
             shown = now_shown
             let time = if s.timer is .Idle || !s.settings.shows_time { "" } else { clock(s) }
             let phase: Option<pomodoro.Phase> = if s.timer.interval() is .Some(interval) { .Some(interval.phase) } else { .None }
-            pomodoro.mac.show_timer(phase, part_left(s), time, if phase is .None { "Pomodoro" } else { spoken(s) })
+            pomodoro.mac.show_timer(phase, part_left(s), time, if phase is .None { TITLE } else { spoken(s) })
             r.invalidate(.Panel)
         }
         let is_redrawn = false

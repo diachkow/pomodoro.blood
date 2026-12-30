@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-#MISE description="Build Pomodoro.app for release into build/bundle, and print where it is. Never opens it"
+#MISE description="Build pomodoro.blood.app for release into build/bundle, and print where it is. Never opens it"
 set -euo pipefail
-app=$PWD/build/bundle/Pomodoro.app
+app=$PWD/build/bundle/pomodoro.blood.app
 icon=build/bundle/Pomodoro.iconset
 rm -rf build/bundle
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$icon"

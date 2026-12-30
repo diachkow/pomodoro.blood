@@ -25,11 +25,11 @@ jobs:
           app=$(mise run -q app | tail -1)
           test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "${TAG#v}"
           test "$(lipo -archs "$app/Contents/MacOS/pomodoro")" = arm64
-          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Pomodoro.zip"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/pomodoro-blood.zip"
       # This `gh` belongs to the runner. On the user's Mac it is never used.
       - name: Publish
         run: |
           # The checkout replaces the tag with a bare one, without the notes.
           git fetch --quiet --force origin "refs/tags/$TAG:refs/tags/$TAG"
           git for-each-ref --format='%(contents:body)' "refs/tags/$TAG" > "$RUNNER_TEMP/notes.md"
-          gh release create "$TAG" "$RUNNER_TEMP/Pomodoro.zip" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" "$RUNNER_TEMP/pomodoro-blood.zip" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"

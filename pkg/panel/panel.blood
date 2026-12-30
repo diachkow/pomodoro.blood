@@ -1,7 +1,7 @@
 /// The panel under the icon in the menu bar.
 namespace pomodoro.panel
 
-priv const TITLE: str = "Pomodoro"
+priv const TITLE: str = "pomodoro.blood"
 priv const WIDTH: f32 = 280.0
 priv const EDGE: f32 = 18.0
 /// Between the edges.

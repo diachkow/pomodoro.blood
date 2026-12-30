@@ -30,6 +30,8 @@ What gets a test, and what doesn't, is in "Testing" in [AGENTS.md](../AGENTS.md)
 
 ## Release
 
+The app is called `pomodoro.blood` wherever people read its name, and `pomodoro-blood` where a name has to be technical, as in the download and in Homebrew. The settings stay in the folder `Pomodoro`, where they have always been.
+
 `mise run release <version> <notes>` checks what is on `main` and pushes a tag with the notes in it. GitHub then builds the app and publishes it, in `.github/workflows/release.yml`, so no Mac of ours needs a token. The task waits until the download is there, and then points Homebrew at it with `mise run cask <version>`. The `release` skill says how to choose the version and write the notes.
 
 The version of the app is the last tag, and its build number is the number of commits. The app is for Apple silicon only, and signed without an Apple Developer account, so macOS asks for approval the first time.

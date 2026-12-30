@@ -20,7 +20,7 @@ mise run check
 { printf '%s\n\n' "$tag"; cat "$notes"; } | git tag --annotate --cleanup=verbatim --file - "$tag"
 git push --quiet origin "$tag"
 
-file=https://github.com/$repo/releases/download/$tag/Pomodoro.zip
+file=https://github.com/$repo/releases/download/$tag/pomodoro-blood.zip
 echo "Pushed $tag. GitHub is building it: https://github.com/$repo/actions"
 for _ in {1..120}; do
   if curl --silent --fail --location --head --output /dev/null "$file"; then
