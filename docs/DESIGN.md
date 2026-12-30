@@ -1,6 +1,6 @@
 # pomodoro: design
 
-What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds. So far only the principles are decided. The look is chosen from the ideas in [sketches/3-five-and-five.html](sketches/3-five-and-five.html), a page you can click through in a browser: five in the style of [blood-lang.org](https://blood-lang.org), and the same five in plain black and red. [1-ten](sketches/1-ten.html) and [2-blood](sketches/2-blood.html) are the books before it. Don't build from it before one is chosen.
+What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds. **The look is number 2, Blood moon, in [sketches/3-five-and-five.html](sketches/3-five-and-five.html),** a page you can click through in a browser. Where the app and the page differ, the page is right, unless this file says otherwise. Don't build from the other nine.
 
 - **Calm.** Nothing asks for attention, except the end of an interval.
 - **It lives in the menu bar.** An icon and a panel under it. No window, and nothing in the Dock.
