@@ -11,7 +11,7 @@ pub extern service Mac {
     priv fn looks_bits() -> u32 = "pomodoro_mac_looks";
     priv fn place_under_icon(width: f32, mut x: f32, mut top: f32) = "pomodoro_mac_place_under_icon";
     priv fn dress_window(title: [u8]) = "pomodoro_mac_dress";
-    priv fn show_timer(lit: f32, is_red: bool, text: [u8], spoken: [u8]) = "pomodoro_mac_show_timer";
+    priv fn show_timer(left: f32, phase: u32, text: [u8], spoken: [u8]) = "pomodoro_mac_show_timer";
     /// Keeps macOS from slowing the app down. Only while the timer runs.
     fn stay_awake(on: bool) = "pomodoro_mac_stay_awake";
     priv fn listen() -> bool = "pomodoro_mac_listen";
@@ -75,8 +75,16 @@ pub fn under_icon(width: f32) -> Corner needs { Mac } {
 /// Gives the panel called `title` round corners. Once is enough.
 pub fn dress(title: str) needs { Mac } { Mac.dress_window(title) }
 
-/// Draws the icon in the menu bar: a moon of which `lit` is left, red or in the colour of its neighbours, and `text` next to it.
-pub fn show_timer(lit: f32, is_red: bool, text: str, spoken: str) needs { Mac } { Mac.show_timer(lit, is_red, text, spoken) }
+/// Draws the icon in the menu bar, and `text` next to it. Focus is red and rest is white. The moon starts in the colour of
+/// `phase`, and the other one comes in from the right until only that is there. `left` is what is left, from 0 to 1.
+pub fn show_timer(phase: Option<pomodoro.Phase>, left: f32, text: str, spoken: str) needs { Mac } {
+    let code: u32 = match phase {
+        .None => 0
+        .Some(.Focus) => 1
+        .Some(.Rest) | .Some(.LongRest) => 2
+    }
+    Mac.show_timer(left, code, text, spoken)
+}
 
 /// The folder in the app's bundle with what comes with it.
 pub fn resources() -> str needs { Mac } {

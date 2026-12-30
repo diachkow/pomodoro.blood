@@ -100,37 +100,51 @@ void pomodoro_mac_show_icon(void) {
     g_icon.button.action = @selector(pressed:);
 }
 
-// A moon of which `lit` is left, from 0 to 1. Drawn on a square of 20.
-static void draw_moon(CGFloat lit) {
-    NSBezierPath *edge = [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(2.4, 2.4, 15.2, 15.2)];
-    edge.lineWidth = 1.3;
-    [edge stroke];
-    if (lit < 0.015) return;
-    // The left half, and then back along the shadow, which is half an ellipse. Four cubic curves make an ellipse.
-    CGFloat r = 7, k = 0.5523 * r, wide = (2 * lit - 1) * r;
-    NSBezierPath *face = [NSBezierPath bezierPath];
-    [face moveToPoint:NSMakePoint(10, 10 + r)];
-    [face appendBezierPathWithArcWithCenter:NSMakePoint(10, 10) radius:r startAngle:90 endAngle:270];
-    [face curveToPoint:NSMakePoint(10 + wide, 10) controlPoint1:NSMakePoint(10 + 0.5523 * wide, 10 - r) controlPoint2:NSMakePoint(10 + wide, 10 - k)];
-    [face curveToPoint:NSMakePoint(10, 10 + r) controlPoint1:NSMakePoint(10 + wide, 10 + k) controlPoint2:NSMakePoint(10 + 0.5523 * wide, 10 + r)];
-    [face fill];
+// The left part of a moon of radius `r`, up to `wide` right of its middle, or left of it below 0. On a square of 20.
+static NSBezierPath *moon_part(CGFloat r, CGFloat wide) {
+    // Half a circle, and then back along the shadow, which is half an ellipse. Cubic curves make both.
+    CGFloat k = 0.5523 * r;
+    NSBezierPath *part = [NSBezierPath bezierPath];
+    [part moveToPoint:NSMakePoint(10, 10 + r)];
+    [part appendBezierPathWithArcWithCenter:NSMakePoint(10, 10) radius:r startAngle:90 endAngle:270];
+    [part curveToPoint:NSMakePoint(10 + wide, 10) controlPoint1:NSMakePoint(10 + 0.5523 * wide, 10 - r) controlPoint2:NSMakePoint(10 + wide, 10 - k)];
+    [part curveToPoint:NSMakePoint(10, 10 + r) controlPoint1:NSMakePoint(10 + wide, 10 + k) controlPoint2:NSMakePoint(10 + 0.5523 * wide, 10 + r)];
+    return part;
 }
 
-// The icon, and `text` next to it. `is_red` while you focus, otherwise it has the colour of its neighbours. `spoken` is for VoiceOver.
-void pomodoro_mac_show_timer(float lit, bool is_red, const uint8_t *text, size_t length, const uint8_t *spoken, size_t spoken_length) {
+// What is left of the interval in the colour `now`, and in `next` how much of the one after it has already come in from the right.
+static void draw_moon(CGFloat left, NSColor *now, NSColor *next) {
+    const CGFloat r = 7.8, gap = 1.7;
+    // Neither part is ever thinner than what can be seen, except at the very ends.
+    CGFloat wide = left > 0.985 ? r : left < 0.015 ? -r - gap : fmax(-r + 1, fmin(r - gap - 1, (2 * left - 1) * r));
+    [now set];
+    if (wide > -r) [moon_part(r, wide) fill];
+    if (wide + gap >= r) return;
+    // Everything else, except for a dark line between the two, as on the small moons in the panel.
+    NSBezierPath *rest = [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(10 - r, 10 - r, 2 * r, 2 * r)];
+    if (wide > -r) [rest appendBezierPath:moon_part(r, wide + gap)];
+    rest.windingRule = NSWindingRuleEvenOdd;
+    [next set];
+    [rest fill];
+}
+
+// The icon, and `text` next to it. `phase` is 0 while nothing runs, 1 while you focus and 2 while you rest. `spoken` is for VoiceOver.
+void pomodoro_mac_show_timer(float left, uint32_t phase, const uint8_t *text, size_t length, const uint8_t *spoken, size_t spoken_length) {
     NSImage *image = [NSImage imageWithSize:NSMakeSize(17, 17) flipped:NO drawingHandler:^BOOL(NSRect room) {
         NSAppearanceName best = [NSAppearance.currentDrawingAppearance
             bestMatchFromAppearancesWithNames:@[ NSAppearanceNameAqua, NSAppearanceNameDarkAqua ]];
         BOOL dark = [best isEqual:NSAppearanceNameDarkAqua];
         NSColor *red = dark ? [NSColor colorWithSRGBRed:1 green:0.29 blue:0.376 alpha:1] : [NSColor colorWithSRGBRed:0.722 green:0.07 blue:0.169 alpha:1];
-        [is_red ? red : NSColor.blackColor set];
+        // White on a dark menu bar, black on a light one.
+        NSColor *bone = dark ? NSColor.whiteColor : NSColor.blackColor;
         NSAffineTransform *fit = [NSAffineTransform transform];
         [fit scaleBy:room.size.width / 20];
         [fit concat];
-        draw_moon(lit);
+        draw_moon(phase == 0 ? 1 : left, phase == 1 ? red : bone, phase == 1 ? bone : red);
         return YES;
     }];
-    image.template = !is_red;
+    // Without red in it, macOS can colour it like its neighbours.
+    image.template = phase == 0;
     g_icon.button.image = image;
     NSString *time = [[NSString alloc] initWithBytes:text length:length encoding:NSUTF8StringEncoding];
     g_icon.button.title = time.length > 0 ? [@" " stringByAppendingString:time] : @"";

@@ -37,12 +37,14 @@ priv fn spoken(s: State) -> str {
     }
 }
 
-/// How much of the moon is lit: it wanes while you focus, and comes back while you rest.
-priv fn lit(s: State) -> f32 {
+/// What is left of the interval, from 0 to 1.
+priv fn part_left(s: State) -> f32 {
     let .Some(interval) = s.timer.interval() else { return 1.0 }
-    let part = (s.timer.left(s.now).to_f64() / interval.length().to_f64()).to_f32()
-    if is_resting(s) { 1.0 - part } else { part }
+    (s.timer.left(s.now).to_f64() / interval.length().to_f64()).to_f32()
 }
+
+/// How much of the moon in the panel is lit: it wanes while you focus, and comes back while you rest.
+priv fn lit(s: State) -> f32 { if is_resting(s) { 1.0 - part_left(s) } else { part_left(s) } }
 
 /// What the main button does.
 priv fn deed(s: State) -> str {

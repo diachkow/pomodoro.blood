@@ -20,7 +20,7 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 
 ## The menu bar
 
-- The icon shows how much is left. While the timer runs, or is paused, minutes and seconds stand next to it.
+- The icon shows how much is left, and whether you focus or rest. While the timer runs, or is paused, minutes and seconds stand next to it.
 - A click opens the panel. ⌃⌥P starts, pauses and goes on from anywhere, without opening it. If another app has taken it, the settings say so.
 
 ## Settings

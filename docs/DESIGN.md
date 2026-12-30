@@ -4,7 +4,8 @@ What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds. *
 
 ## Idea
 
-**The moon is the timer.** It is full and red when you start, and wanes to nothing while you focus. In a break it comes back, without the red. The same moon is the icon in the menu bar, so you know how far you are without opening anything.
+**The moon is the timer.** It is full and red when you start, and wanes to nothing while you focus. In a break it comes back, without the red. The menu bar has a moon too, so you know how far you are without opening anything.
+- **The icon in the menu bar changes sides.** It is all red when you start to focus. White comes in from the right, and at the end it is all white: time for a break. Then red comes in the same way. So the left part is always what is left of now, and the right one what comes next. On a light menu bar, white is black. While nothing runs, it is plain.
 
 - **Red is focus, bone is rest, grey is what isn't chosen or is gone.** Bone is white by night and black by day. There is no other colour.
 - **A preset is a small moon.** A full one is an hour: first the focus in red, then the break in bone. So 50/10 and 40/20 look different, though they take equally long.
