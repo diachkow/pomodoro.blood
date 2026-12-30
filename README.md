@@ -5,6 +5,8 @@
 <p align="center"><b>A pomodoro timer that lives in the menu bar of your Mac.</b><br>
 A red moon to focus, a white one to rest.</p>
 
+<p align="center"><a href="https://diachkow.github.io/pomodoro.blood/">Try it on the web page</a></p>
+
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
   <img src="docs/images/hero-light.png" width="800" alt="The panel under the icon in the menu bar, twice. During focus it shows a large red moon and the time that is left, during a break a white one. Below are pause, skip and stop.">

@@ -17,8 +17,6 @@ concurrency:
 
 jobs:
   publish:
-    # Until Pages is switched on in the settings of the repo, there is nowhere to publish to.
-    if: github.event.repository.has_pages || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
