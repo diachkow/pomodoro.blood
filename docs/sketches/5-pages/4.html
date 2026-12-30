@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 Every minute</title>
+<link rel="icon" href="../../../site/images/icon.png">
+<link rel="stylesheet" href="base.css">
+<style>
+/* A moon for every minute of the chosen preset. */
+.hero { display: grid; grid-template-columns: minmax(340px, 5fr) 8fr; gap: 40px calc(1.5 * var(--side)); min-height: 100svh; padding: 56px var(--side) 88px; }
+.text { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; } h1 { font-size: clamp(48px, 4.8vw, 92px); } .text p { margin-top: 18px; font-size: 20px; max-width: 34ch; }
+.actions { display: flex; gap: 14px; margin-top: 32px; }
+.kinds { display: flex; gap: 6px; margin: 44px 0 0 -12px; } .kinds button { padding: 10px 12px; color: var(--quiet); } .kinds canvas { width: 48px; height: 48px; margin: 0 auto 6px; } .kinds [aria-pressed=true] { color: var(--ink); font-weight: 700; background: var(--page); } .kinds button:hover { color: var(--ink); }
+.minutes { align-self: center; display: grid; grid-template-columns: repeat(var(--across), 1fr); gap: calc(.17 * var(--one)) calc(.2 * var(--one)); width: 100%; max-width: calc(82svh * var(--shape)); justify-self: end; --one: calc(56vw / var(--across)); }
+.minutes li { text-align: center; font-size: clamp(11px, calc(.17 * var(--one)), 17px); line-height: 1.35; color: var(--quiet); } .minutes svg { display: block; margin-bottom: 4px; } .minutes .first { color: var(--ink); font-weight: 700; }
+section { padding: 88px var(--side); } section h2 { font-size: clamp(40px, 5vw, 76px); } section h2 + p { margin-top: 14px; font-size: 20px; max-width: 34ch; }
+.alt { background: var(--page); } .side { display: grid; grid-template-columns: minmax(300px, 5fr) 8fr; gap: 40px calc(1.5 * var(--side)); align-items: start; } .shots { display: flex; flex-wrap: wrap; gap: 32px 72px; }
+.facts li { display: grid; grid-template-columns: 40px 1fr; gap: 18px; align-items: center; } .facts li + li { margin-top: 18px; } .facts { font-size: 20px; }
+.install h3:first-child { margin-top: 0; } .end { padding-bottom: 130px; }
+@media (max-width: 900px) { .hero, .side { grid-template-columns: 1fr; } .hero { padding-top: 40px; } .minutes { max-width: none; --one: calc(88vw / var(--across)); } section { padding-block: 64px; } .shots { justify-content: center; } .text p { font-size: 18px; } }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough" x="-12%" y="-25%" width="124%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".055 .085" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+
+<header class="hero">
+  <div class="text">
+    <h1>pomodoro.blood</h1>
+    <p>A pomodoro timer in the menu bar of your Mac. This is what its icon looks like, minute by minute.</p>
+    <div class="kinds" role="group" aria-label="Presets"></div>
+    <div class="actions"><a class="stamp" href="#install">Install</a><a class="stamp plain" href="https://github.com/diachkow/pomodoro.blood">GitHub</a></div>
+  </div>
+  <ol class="minutes system" style="list-style:none;padding:0"></ol>
+</header>
+<main>
+  <section class="alt">
+    <div class="side">
+      <div><h2>Your own rhythm</h2><p>Use one of the three presets, change it, or add your own, up to four.</p></div>
+      <div class="shots"><picture><source srcset="../../../site/images/pick-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/pick-light.png" width="280" height="367" alt="The panel before you start, with three presets and a menu to edit or delete one."></picture><picture><source srcset="../../../site/images/edit-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/edit-light.png" width="280" height="367" alt="The page of a preset: minutes of focus, break and long break, and the number of rounds."></picture></div>
+    </div>
+  </section>
+  <section>
+    <div class="side">
+      <div><h2>Then forget it</h2><p>It tells you when time is up, and stays quiet until then.</p></div>
+      <ul class="facts">
+        <li><span data-icon="1"></span>⌃⌥P starts and pauses from any app.</li>
+        <li><span data-icon=".8"></span>Nothing ticks while you focus.</li>
+        <li><span data-icon=".6"></span>One sound and a notification when time is up.</li>
+        <li><span data-icon=".4"></span>Breaks start by themselves, focus waits for you.</li>
+        <li><span data-icon=".2"></span>Works with the keyboard and VoiceOver.</li>
+        <li><span data-icon="0"></span>No account. Your settings stay on your Mac.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="alt end" id="install">
+    <div class="side">
+      <div><h2>Install</h2><p>For macOS 15 or later, on Apple silicon.</p><div class="actions"><a class="stamp plain" href="https://github.com/diachkow/pomodoro.blood">View on GitHub</a></div></div>
+      <div class="install"><h3>With Homebrew</h3><div class="command"><code>brew install --cask diachkow/tap/pomodoro-blood</code><button type="button">copy</button></div><h3>Or by hand</h3><ol><li>Download pomodoro-blood.zip of the latest version from the <a href="https://github.com/diachkow/pomodoro.blood/releases">releases page</a>.</li><li>Open it, and move pomodoro.blood to your Applications folder.</li></ol><h3>The first time you open it</h3>
+    <p>macOS refuses, because the app isn’t registered with Apple. Click Done, then allow it in System Settings → Privacy &amp; Security → Open Anyway.</p></div>
+    </div>
+  </section>
+</main>
+
+<script src="moon.js"></script>
+<script>
+const PRESETS = [[25, 5], [50, 10], [40, 20]];
+let chosen = 0;
+const kinds = document.querySelector(".kinds"), minutes = document.querySelector(".minutes");
+PRESETS.forEach((preset, i) => {
+  const button = document.createElement("button");
+  button.append(document.createElement("canvas"), preset.join("/"));
+  button.setAttribute("aria-label", `${preset[0]} minutes of focus, ${preset[1]} of rest`);
+  button.onclick = () => { chosen = i; lay(); };
+  kinds.append(button);
+});
+function lay() {
+  [...kinds.children].forEach((button, i) => { button.setAttribute("aria-pressed", i === chosen); drawPreset(button.firstChild, PRESETS[i], i === chosen, 24); });
+  const [focus, rest] = PRESETS[chosen], across = focus + rest > 30 ? 10 : 6, down = (focus + rest) / across;
+  minutes.style.setProperty("--across", across);
+  minutes.style.setProperty("--shape", across / down / 1.22);
+  const of = (length, phase) => Array.from({ length }, (_, i) => `<li${i ? "" : ' class="first"'}>${iconOf((length - i) / length, phase)}${i ? length - i : phase === "focus" ? "focus" : "rest"}</li>`).join("");
+  minutes.innerHTML = of(focus, "focus") + of(rest, "rest");
+}
+draw(lay);
+</script>
+</html>

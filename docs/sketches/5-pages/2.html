@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 Poster</title>
+<link rel="icon" href="../../../site/images/icon.png">
+<link rel="stylesheet" href="base.css">
+<style>
+/* The name lies across one huge moon, like the time in the app. */
+.hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--side) 88px; overflow: hidden; }
+.hero canvas { position: absolute; inset: 0; }
+.hero > :not(canvas) { position: relative; }
+.name { font-size: 13.95vw; line-height: 1; white-space: nowrap; margin-left: -.01em; }
+.name span { display: block; } .name span:first-child { position: absolute; inset: 0; color: var(--ground); -webkit-text-stroke: .07em var(--ground); } .name span:last-child { position: relative; }
+.under { display: flex; align-items: center; justify-content: space-between; gap: 24px 48px; margin-top: 28px; font-size: 20px; } .actions { display: flex; gap: 14px; flex: none; }
+section { padding: 72px var(--side); } section > h2 { font-size: clamp(44px, 6.6vw, 104px); } section > p { max-width: 58ch; margin-top: 16px; font-size: 20px; }
+.moons { display: flex; justify-content: space-between; gap: 2.4vw; margin-top: 48px; } .moons li { flex: 1; text-align: center; font-size: clamp(15px, 1.7vw, 26px); } .moons svg { display: block; margin-bottom: .7em; }
+.row { display: grid; grid-template-columns: repeat(4, 280px); justify-content: space-between; gap: 40px 20px; margin-top: 48px; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px var(--side); margin-top: 0; } .facts b { display: block; font: 400 30px/1.2 Anton, Impact, sans-serif; margin-bottom: 8px; }
+.install { background: var(--page); margin-top: 48px; padding-bottom: 130px; }
+.ways { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0 calc(1.5 * var(--side)); } .install .stamp { margin-top: 48px; }
+@media (max-width: 1310px) { .row { grid-template-columns: repeat(2, 280px); justify-content: space-evenly; } }
+@media (max-width: 760px) { .hero { padding-bottom: 80px; } .under { flex-direction: column; align-items: flex-start; font-size: 18px; } .name { font-size: 14vw; } .facts, .ways { grid-template-columns: 1fr; } section { padding-block: 56px; } section > p { font-size: 18px; } }
+@media (max-width: 620px) { .row { grid-template-columns: 280px; } }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough" x="-12%" y="-25%" width="124%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".055 .085" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+
+<header class="hero">
+  <canvas aria-hidden="true"></canvas>
+  <h1 class="name" aria-label="pomodoro.blood"><span aria-hidden="true">pomodoro.blood</span><span aria-hidden="true">pomodoro.blood</span></h1>
+  <div class="under">
+    <p>A pomodoro timer in the menu bar of your Mac.</p>
+    <div class="actions"><a class="stamp" href="#install">Install</a><a class="stamp plain" href="https://github.com/diachkow/pomodoro.blood">GitHub</a></div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Watch the red go</h2>
+    <p>The icon in the menu bar is all red when you start. Once the red is gone, it is time for a break.</p>
+    <ul class="moons system"><li data-at="1">25:00</li><li data-at=".75">18:45</li><li data-at=".5">12:30</li><li data-at=".25">06:15</li><li data-at="0">00:00</li></ul>
+  </section>
+
+  <section>
+    <h2>One click away</h2>
+    <p>The panel opens under the icon. Pick a preset or make your own, and start.</p>
+    <div class="row"><picture><source srcset="../../../site/images/pick-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/pick-light.png" width="280" height="367" alt="The panel before you start, with three presets and a menu to edit or delete one."></picture><picture><source srcset="../../../site/images/edit-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/edit-light.png" width="280" height="367" alt="The page of a preset: minutes of focus, break and long break, and the number of rounds."></picture><picture><source srcset="../../../site/images/focus-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/focus-light.png" width="280" height="280" alt="The panel while you focus: a red moon, the time that is left, and pause, skip and stop."></picture><picture><source srcset="../../../site/images/rest-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/rest-light.png" width="280" height="280" alt="The panel in a break: the same moon in white."></picture></div>
+  </section>
+
+  <section>
+    <ul class="facts">
+      <li><b>From any app</b>⌃⌥P starts and pauses.</li>
+      <li><b>One sound</b>And a notification when time is up. Nothing ticks.</li>
+      <li><b>Breaks start by themselves</b>Focus waits for you. You can change both.</li>
+      <li><b>Light and dark</b>As your Mac is.</li>
+      <li><b>Without a mouse</b>Works with the keyboard and VoiceOver.</li>
+      <li><b>No account</b>Your settings stay on your Mac.</li>
+    </ul>
+  </section>
+
+  <section class="install" id="install">
+    <h2>Install</h2>
+    <p>For macOS 15 or later, on Apple silicon.</p>
+    <div class="ways">
+      <div><h3>With Homebrew</h3><div class="command"><code>brew install --cask diachkow/tap/pomodoro-blood</code><button type="button">copy</button></div><h3>The first time you open it</h3>
+    <p>macOS refuses, because the app isn’t registered with Apple. Click Done, then allow it in System Settings → Privacy &amp; Security → Open Anyway.</p></div>
+      <div><h3>Or by hand</h3><ol><li>Download pomodoro-blood.zip of the latest version from the <a href="https://github.com/diachkow/pomodoro.blood/releases">releases page</a>.</li><li>Open it, and move pomodoro.blood to your Applications folder.</li></ol><a class="stamp plain" href="https://github.com/diachkow/pomodoro.blood">View on GitHub</a></div>
+    </div>
+  </section>
+</main>
+
+<script src="moon.js"></script>
+<script>
+document.querySelectorAll("[data-at]").forEach((moon) => moon.insertAdjacentHTML("afterbegin", iconOf(+moon.dataset.at)));
+draw(() => {
+  const hero = document.querySelector(".hero"), w = hero.clientWidth, h = hero.clientHeight, r = Math.min(w * .46, h * .43);
+  drawMoon(hero.querySelector("canvas"), { w, h, cell: w < 760 ? 2 : 4, cx: w / 2, cy: w < 760 ? h * .4 : h * .38, r }, () => ["red"]);
+});
+</script>
+</html>

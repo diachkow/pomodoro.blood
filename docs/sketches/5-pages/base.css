@@ -1,0 +1,39 @@
+/* What the five pages share. Anton, and OpenMono by Anomaly, both under the SIL Open Font License, in site/fonts/. */
+@font-face { font-family: Anton; src: url(../../../site/fonts/anton.woff2) format("woff2"); }
+@font-face { font-family: OpenMono; src: url(../../../site/fonts/openmono-400.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: OpenMono; src: url(../../../site/fonts/openmono-700.woff2) format("woff2"); font-weight: 700; }
+
+:root, .light { --ground: #efede7; --page: #e2dfd7; --under: #d3cec3; --bar: #faf9f6; --ink: #14120f; --quiet: #5a554d; --link: #a80f26; --red: #dc1f3a; --red-dark: #a6102a; --line: #bab5aa;
+  --red-face: #cf1a35; --red-hole: #76091c; --red-rim: #f79a90; --bone-face: #24211d; --bone-hole: #6d675f; --bone-rim: #000; }
+.dark { --ground: #0e0e0e; --page: #1b1917; --under: #2d2a27; --bar: #2a2826; --ink: #e9e7e2; --quiet: #a9a398; --link: #ff6577; --line: #3a3734;
+  --red-face: #ee3049; --red-hole: #8a1226; --red-rim: #ffb9ae; --bone-face: #eeece7; --bone-hole: #97928a; --bone-rim: #fff; }
+@media (prefers-color-scheme: dark) { :root:not(.light) { --ground: #0e0e0e; --page: #1b1917; --under: #2d2a27; --bar: #2a2826; --ink: #e9e7e2; --quiet: #a9a398; --link: #ff6577; --line: #3a3734;
+  --red-face: #ee3049; --red-hole: #8a1226; --red-rim: #ffb9ae; --bone-face: #eeece7; --bone-hole: #97928a; --bone-rim: #fff; } }
+:root { color-scheme: light dark; --side: clamp(20px, 4.4vw, 64px); }
+.on-red { --face: var(--red-face); --hole: var(--red-hole); --rim: var(--red-rim); } .on-bone { --face: var(--bone-face); --hole: var(--bone-hole); --rim: var(--bone-rim); }
+.face { fill: var(--face); } .hole { fill: var(--hole); } .rim { fill: var(--rim); }
+
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--ground); color: var(--ink); font: 17px/1.55 OpenMono, ui-monospace, Menlo, monospace; }
+h1, h2 { font-family: Anton, Impact, sans-serif; font-weight: 400; line-height: 1.08; } h3 { font-size: 17px; font-weight: 700; }
+p { text-wrap: pretty; } a { color: var(--link); text-underline-offset: .2em; }
+ul { list-style: none; padding: 0; } ol { padding-left: 3ch; }
+canvas { display: block; image-rendering: pixelated; } img { display: block; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.system { font-family: system-ui, -apple-system, sans-serif; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* A stamp, as in the app. */
+.stamp { position: relative; isolation: isolate; display: inline-block; padding: 12px 22px; color: #fff; font-weight: 700; text-transform: uppercase; text-decoration: none; }
+.stamp::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--red); filter: url(#rough); }
+.stamp.plain { color: var(--ground); } .stamp.plain::before { background: var(--ink); }
+@media (hover: hover) { .stamp:hover::before { background: var(--red-dark); } .stamp.plain:hover::before { background: var(--quiet); } .command button:hover { color: var(--link); } }
+
+.command { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 8px 18px; background: var(--under); color: var(--ink); }
+.command code { font: inherit; font-size: 16px; overflow-wrap: anywhere; } .command button { padding: 10px 0; }
+.install h3 { margin-top: 32px; } .install h2 + h3 { margin-top: 24px; } .install h3 + p, .install ol { margin-top: 10px; } .install li + li { margin-top: 6px; }
+
+.choose { position: fixed; z-index: 20; left: 14px; bottom: 14px; display: flex; background: #fff; box-shadow: 0 2px 14px rgb(0 0 0 / .4); font: 600 15px/1 system-ui, sans-serif; }
+.choose a { padding: 11px 15px; color: #14120f; text-decoration: none; } .choose a:hover { background: #e2dfd7; } .choose [aria-current] { background: #dc1f3a !important; color: #fff; }
+@media (max-width: 560px) { .command { flex-direction: column; align-items: flex-start; gap: 0; padding-top: 14px; } }
