@@ -1,0 +1,36 @@
+# Publishes the app when `mise run release` pushes a version tag.
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: xcode-27 # Apple silicon
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app # what the app was tried out with
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }} # mise asks GitHub for Blood
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the version is counted from the history
+      - run: brew install mise && mise trust && mise install
+      - name: Build
+        run: |
+          app=$(mise run -q app | tail -1)
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "${TAG#v}"
+          test "$(lipo -archs "$app/Contents/MacOS/pomodoro")" = arm64
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Pomodoro.zip"
+      # This `gh` belongs to the runner. On the user's Mac it is never used.
+      - name: Publish
+        run: |
+          # The checkout replaces the tag with a bare one, without the notes.
+          git fetch --quiet --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          git for-each-ref --format='%(contents:body)' "refs/tags/$TAG" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" "$RUNNER_TEMP/Pomodoro.zip" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"

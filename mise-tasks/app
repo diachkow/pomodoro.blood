@@ -11,10 +11,10 @@ rm -rf "$icon"
 blood build pomodoro_desktop.main -o "$app/Contents/MacOS/pomodoro" >&2
 cp apps/desktop/assets/Info.plist "$app/Contents/"
 cp -R apps/desktop/assets/fonts "$app/Contents/Resources/"
-version=0.1.$(git rev-list --count HEAD)
-for key in CFBundleShortVersionString CFBundleVersion; do
-  plutil -replace "$key" -string "$version" "$app/Contents/Info.plist"
-done
+# The last release, and how many commits there are, which tells builds after it apart.
+version=$(git describe --tags --match 'v*' --abbrev=0 2> /dev/null || echo v0.0.0)
+plutil -replace CFBundleShortVersionString -string "${version#v}" "$app/Contents/Info.plist"
+plutil -replace CFBundleVersion -string "$(git rev-list --count HEAD)" "$app/Contents/Info.plist"
 plutil -lint -s "$app/Contents/Info.plist"
 # After the last file is in.
 codesign --force --sign - "$app"

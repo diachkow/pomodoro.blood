@@ -22,10 +22,17 @@ mise install
 | `mise run desktop` | drives the app on throwaway data, in a hidden window |
 | `mise run app` | builds the app for release |
 | `mise run install` | installs it into `/Applications`. Quit it from its icon first |
+| `mise run release 0.2.0 notes.md` | publishes that version on GitHub |
 
 **The app never shows up on your screen while it is tested.** Look at it through screenshots: `mise run desktop shot home`. They need the Screen Recording permission for your terminal, and `mise run desktop tree` needs Accessibility. The script is in `.agents/skills/verify-desktop/scripts`, next to the skill that explains it.
 
 What gets a test, and what doesn't, is in "Testing" in [AGENTS.md](../AGENTS.md).
+
+## Release
+
+`mise run release <version> <notes>` checks what is on `main` and pushes a tag with the notes in it. GitHub then builds the app and publishes it, in `.github/workflows/release.yml`, so no Mac of ours needs a token. The task waits until the download is there. The `release` skill says how to choose the version and write the notes.
+
+The version of the app is the last tag, and its build number is the number of commits. The app is for Apple silicon only, and signed without an Apple Developer account.
 
 ## Blood
 

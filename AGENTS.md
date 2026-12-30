@@ -30,7 +30,7 @@ Calm, minimal, nothing that asks for attention without need. When in doubt, leav
 
 **Never get in the user's way,** not even for one test. They work and watch videos on this Mac while you test. A window of ours opens only through `mise run desktop`, which keeps it under the wallpaper. Never open the app in any other way, and never take the keyboard, mouse, clipboard or browser, or play a sound.
 
-**Never touch real data.** Development builds use only throwaway data, in the folder `POMODORO_SANDBOX` names, and must refuse to run without it. Installed builds never read a `POMODORO_*` variable. Never open what `mise run app` builds, and never run `mise run install` unless the user asks: it replaces the app they use.
+**Never touch real data.** Development builds use only throwaway data, in the folder `POMODORO_SANDBOX` names, and must refuse to run without it. Installed builds never read a `POMODORO_*` variable. Never open what `mise run app` builds, and never run `mise run install` unless the user asks: it replaces the app they use. The same goes for `mise run release`, which is public and can't be taken back.
 
 ## Commits
 
@@ -47,3 +47,4 @@ Calm, minimal, nothing that asks for attention without need. When in doubt, leav
 | `blood-style` | the same, and the Objective-C next to it: our rules |
 | `verify-desktop` | anything visible in the app may have changed |
 | `gitmoji-commit` | committing |
+| `release` | the user asks for a release |
