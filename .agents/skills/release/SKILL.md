@@ -11,7 +11,7 @@ Everything here is public at once. Only do it when the user asked for a release.
 2. **Choose the version,** unless the user named one. While it begins with 0: a new feature raises the second number, only fixes raise the third.
 3. **Write the notes** into `build/notes.md`, which Git ignores. They are for people who use the app, not for those who write it: what they can do now, in a few short lines, the most important first. No commit messages, nothing about code. No title either, the version is one.
 4. **Run it:** `mise run release <version> build/notes.md`. It checks, pushes the tag, and waits until GitHub has built and published the app, a few minutes.
-5. **Check what people get.** Download it into a new, empty folder, unpack it with `ditto -x -k`, and check `codesign --verify --strict`, the version in `Info.plist` and `lipo -archs`. Never open it.
+5. **Check what people get.** Download it into a new, empty folder, unpack it with `ditto -x -k`, and check `codesign --verify --strict`, that `codesign -d -r-` names a `certificate leaf`, the same as in the version before, the version in `Info.plist` and `lipo -archs`. Never open it.
 
 ## If it fails
 

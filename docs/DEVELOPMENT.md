@@ -40,6 +40,8 @@ The app is called `pomodoro.blood` wherever people read its name, and `pomodoro-
 
 The version of the app is the last tag, and its build number is the number of commits. The app is for Apple silicon only, and signed without an Apple Developer account. So macOS blocks what a browser or Homebrew downloaded until you allow it in System Settings. It doesn't check what `curl` downloads, which is why `site/install.sh` is the way to install that we recommend.
 
+Releases are signed with a certificate of our own, in the secret `SIGNING_CERTIFICATE` of the repo. Homebrew compares it, and only if it is the same as before does an update open without another approval. So keep a copy of it, and never make a new one without need. It is a `.p12` with the password `pomodoro`, as `base64`, for the name `pomodoro.blood`.
+
 The cask is in [diachkow/homebrew-tap](https://github.com/diachkow/homebrew-tap). Homebrew's own collection takes only apps that are registered with Apple.
 
 ## Blood
