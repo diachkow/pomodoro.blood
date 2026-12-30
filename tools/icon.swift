@@ -96,8 +96,9 @@ for points in [16, 32, 128, 256, 512] {
     let pixels = points * scale
     let context = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    // Apple's grid: the square takes 824 of 1024, with corners of 185. On whole pixels, so that the cells are too.
-    let margin = (Double(pixels) * 100 / 1024).rounded()
+    // Apple's grid: the square takes 824 of 1024, with corners of 185. Not rounded to whole pixels, or macOS 26 doesn't
+    // recognise it and puts a frame around the small sizes.
+    let margin = Double(pixels) * 100 / 1024
     let side = Double(pixels) - 2 * margin
     let square = CGRect(x: margin, y: margin, width: side, height: side)
     let round = side * 185 / 824
@@ -108,11 +109,12 @@ for points in [16, 32, 128, 256, 512] {
     let cell = max(1, (side / 116).rounded())
     let cells = Int(side / cell)
     let used = Double(cells) * cell
-    let inset = ((side - used) / 2).rounded(.down)
+    // The cells do stand on whole pixels.
+    let corner = ((Double(pixels) - used) / 2).rounded()
     // The smallest has too few pixels for a drawing of its own, so there a copy is better.
     let isTiny = cells < 20
     context.interpolationQuality = isTiny ? .high : .none
-    context.draw(engrave(cells: isTiny ? 8 * cells : cells, isFlat: cells < 40), in: CGRect(x: margin + inset, y: margin + inset, width: used, height: used))
+    context.draw(engrave(cells: isTiny ? 8 * cells : cells, isFlat: cells < 40), in: CGRect(x: corner, y: corner, width: used, height: used))
     // Or a black icon has no edge on a dark background.
     let line = max(1, side / 256)
     context.setStrokeColor(gray(1, 0.13))
