@@ -28,7 +28,7 @@ mise install
 
 The pictures in the README are such screenshots on a plain background, by day and by night. They are 1600 pixels wide and shown at 800: at any other size, the dots of the moon shimmer.
 
-The web page is in `site/`: plain files without a build, so `open site/index.html` shows it. Its pictures are screenshots, and its icons are drawn as in `mac.m`. If the app looks different, change them too.
+The web page is in `site/`: plain files without a build, so `open site/index.html` shows it. A push to `main` that changes it publishes it, with `.github/workflows/site.yml`. It draws the moon as `engraving.blood` does and the icon as `mac.m` does, and the panels are screenshots. If the app looks different, change them too.
 
 What gets a test, and what doesn't, is in "Testing" in [AGENTS.md](../AGENTS.md).
 
