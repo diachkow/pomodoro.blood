@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pomodoro: five icons</title>
+<style>
+:root { --ground: #17171a; --ink: #f1f0ee; --quiet: #a19f9b; --desk: linear-gradient(#39424e, #39424e); --dock: rgb(255 255 255 / .16); --note: #26282c; --other: rgb(255 255 255 / .2); --rim: rgb(255 255 255 / .14); color-scheme: dark; }
+[data-theme=light] { --ground: #f2f2f3; --ink: #17171a; --quiet: #5f5f66; --desk: linear-gradient(#c3ccd6, #c3ccd6); --dock: rgb(255 255 255 / .5); --note: #f6f6f7; --other: rgb(0 0 0 / .13); --rim: rgb(0 0 0 / .1); color-scheme: light; }
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body { background: var(--ground); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; } canvas { display: block; }
+.top { position: sticky; top: 0; z-index: 9; background: var(--ground); display: flex; gap: 6px 18px; padding: 14px 32px; flex-wrap: wrap; font-size: 14px; }
+.top a { color: var(--quiet); text-decoration: none; } .top a:hover { color: var(--ink); } .top button { margin-left: auto; font-weight: 600; }
+.intro, .end { padding: 56px 32px 0; max-width: 980px; } .end { padding: 96px 32px 120px; }
+h1 { font-size: clamp(44px, 6.4vw, 76px); line-height: 1; letter-spacing: -.04em; font-weight: 700; } h2 { font-size: 38px; line-height: 1.05; letter-spacing: -.03em; font-weight: 700; } h2 span { color: #ff3a2b; }
+.intro p, .end p { margin-top: 18px; font-size: 19px; max-width: 62ch; }
+.all { display: flex; flex-wrap: wrap; gap: 28px; padding: 44px 32px 0; } .all a { color: inherit; text-decoration: none; text-align: center; font-size: 14px; } .all canvas { margin-bottom: 10px; }
+section { display: grid; grid-template-columns: 256px minmax(280px, 380px) minmax(340px, 1fr); gap: 28px 56px; align-items: center; padding: 92px 32px 0; }
+section p { margin-top: 14px; }
+.desk { background: var(--desk); border-radius: 18px; padding: 22px; display: grid; gap: 20px; justify-items: center; }
+.note { background: var(--note); border-radius: 16px; width: 100%; max-width: 344px; padding: 12px 14px; display: flex; align-items: center; gap: 11px; font-size: 13px; line-height: 1.35; } .note div { flex: 1; } .note b { font-weight: 600; } .note span { color: var(--quiet); font-size: 12px; align-self: flex-start; }
+.dock { background: var(--dock); border-radius: 21px; padding: 8px 10px; display: flex; gap: 10px; align-items: center; } .dock i { width: 50px; height: 50px; border-radius: 11.5px; background: var(--other); }
+.small { display: flex; align-items: center; gap: 20px; font-size: 13px; color: var(--ink); } .small div { display: flex; align-items: center; gap: 7px; }
+.end ol { padding-left: 24px; margin-top: 14px; } .end li { margin-top: 10px; max-width: 66ch; }
+@media (max-width: 1080px) { section { grid-template-columns: 256px 1fr; } .desk { grid-column: 1 / -1; } }
+@media (max-width: 640px) { section { grid-template-columns: 1fr; } section, .intro, .end, .top, .all { padding-inline: 16px; } section { padding-top: 72px; } }
+</style>
+
+<nav class="top" id="nav"></nav>
+<div class="intro">
+  <h1>Five icons</h1>
+  <p>All five are the moon from the panel, engraved the same way. Each is shown large, in a notification, in the Dock, and at the two sizes Finder and Spotlight use in lists.</p>
+</div>
+<div class="all" id="all"></div>
+<main id="book"></main>
+<div class="end">
+  <h2>How to answer</h2>
+  <p>One number, or a mix, such as “5, but as large as in 2”.</p>
+  <ol>
+    <li>The icon in the menu bar stays as it is. It has to be plain enough to show the time.</li>
+    <li>You will see the app’s icon mostly in notifications, since the app has no place in the Dock. So judge that size first.</li>
+  </ol>
+</div>
+
+<script>
+const RED = [220, 31, 58], GLINT = [255, 226, 218], BONE = [227, 225, 221], GROUND = [16, 14, 14], GONE = [66, 60, 57];
+const BAYER = (() => { let m = [[0]]; while (m.length < 8) { const n = m.length; m = Array.from({ length: n * 2 }, (_, y) => Array.from({ length: n * 2 }, (_, x) => 4 * m[y % n][x % n] + [[0, 2], [3, 1]][y < n ? 0 : 1][x < n ? 0 : 1])); } return m.map(r => r.map(v => (v + .5) / 64)); })();
+const CRATERS = [[-.45, -.34, .16], [.1, -.55, .09], [.42, -.18, .12], [-.12, -.05, .065], [-.58, .2, .085], [.02, .4, .15], [.5, .36, .08], [-.3, .6, .07], [.66, .06, .05], [.24, .1, .045], [-.76, -.06, .05], [.3, -.72, .05], [-.18, -.72, .06], [.36, .7, .06], [-.28, .2, .04], [-.14, -.4, .035], [.18, -.26, .05], [-.4, .02, .035], [.28, .52, .035], [-.02, .74, .05], [.7, -.3, .06], [-.62, .46, .05], [.5, -.5, .04], [-.02, .14, .03]];
+const turn = lit => Math.acos(2 * Math.min(1, Math.max(0, lit)) - 1);
+/** How bright the moon is at a place on it, from -1 to 1, or nothing beside it. `fine` is its size in cells: craters too small for them are left out. */
+const moon = (x, y, lit, fine) => {
+  const q = x * x + y * y; if (q > 1) return null;
+  const a = turn(lit), lx = -Math.sin(a), lz = Math.cos(a), z = Math.sqrt(1 - q), l = x * lx + z * lz; if (l <= 0) return 0;
+  // As on the panel, the light also comes a little from above on the left.
+  const gx = lx * .7 - .45, gy = -.5; let v = .4 + .36 * l ** .7 + .1 * (-x * .5 - y * .6);
+  v -= .2 * Math.max(0, Math.sin(x * 3.1 + 1) * Math.cos(y * 3.7 - x * 1.9)); v = Math.min(.78, v);
+  for (const [cx, cy, r] of CRATERS) { if (r * fine < 2.2) continue; const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) / r; if (d < 1.25) { const s = (dx * gx + dy * gy) / (r * d + .001); v += d < 1 ? -.16 - .6 * s * d * d : 2 * Math.max(0, s) * (1.25 - d); } }
+  return Math.min(.9, l < .1 ? v * l / .1 : v);
+};
+const red = (v, t) => v > .8 && (v - .8) / .2 > t ? GLINT : v / .72 > t ? RED : GROUND;
+const bone = (v, t) => Math.min(1, v * 1.35) > t ? BONE : GROUND;
+const inside = (px, py, pts) => { let on = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if (yi > py !== yj > py && px < (xj - xi) * (py - yi) / (yj - yi) + xi) on = !on; } return on; };
+/** Leaves that hang over the top of the fruit, none like the other, and a stalk that leans. */
+const LEAF = (() => { const out = [], tips = [[-14, .235], [32, .2], [78, .185], [126, .205], [168, .19], [203, .225]]; tips.forEach(([deg, r], k) => { const a = deg * Math.PI / 180, b = ((deg + (tips[k + 1]?.[0] ?? deg + 60)) / 2) * Math.PI / 180, at = (g, d, sag) => [.5 + d * Math.cos(g), .272 + d * .66 * Math.sin(g) + sag]; out.push(at(a - .3, r * .55, 0), at(a, r, .024), at(a + .22, r * .55, .008)); if (k < tips.length - 1) out.push(at(b, .062, 0)); }); return out; })();
+const STALK = [[.468, .272], [.489, .205], [.522, .128], [.578, .142], [.545, .21], [.535, .272]];
+const near = (px, py, pts, w) => { for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; if (inside(px + w * Math.cos(a), py + w * Math.sin(a), pts)) return true; } return false; };
+
+// Every icon gives a colour for a place from 0 to 1, with `t` from the pattern and `n` cells from edge to edge.
+const book = [
+  { name: "Blood moon", why: "The thing itself: full, red and in the middle. It is what you see in the menu bar the moment you press start.",
+    but: "Without knowing the app, it could also be Mars.",
+    at: (x, y, t, n) => { const R = .365, v = moon((x - .5) / R, (y - .5) / R, 1, n * R); return v === null ? GROUND : red(v, t); } },
+  { name: "Waning", why: "Cut from the panel: so close that it doesn’t fit, with the shadow already coming. It has the most drama, and it says that something is running out.",
+    but: "In a list it is a red shape, and no longer clearly a moon.",
+    at: (x, y, t, n) => { const R = .6, v = moon((x - .64) / R, (y - .4) / R, .74, n * R); return v === null ? GROUND : red(v, t); } },
+  { name: "Focus and break", why: "The small moon of a preset, large. Red is focus, the bone edge is the break after it. The only one that shows what the app does, and nobody else has it.",
+    but: "You have to know the panel to read it that way.",
+    at: (x, y, t, n) => { const R = .375, u = (x - .5) / R, w = (y - .5) / R, v = moon(u, w, 1, n * R); if (v === null) return GROUND; const a = turn(.79), z = Math.sqrt(Math.max(0, 1 - u * u - w * w)), edge = z * Math.cos(a) - u * Math.sin(a); return Math.abs(edge) < 1.300 / (n * R) + .012 ? GROUND : edge > 0 ? red(v, t) : bone(v + .16, t); } },
+  { name: "Timer", why: "The moon as the face of a clock. What is left of the hour is lit, with a hand at its edge. Nobody has to ask what kind of app this is.",
+    but: "Two ideas in one picture. In the app itself the moon has phases, not a hand.",
+    at: (x, y, t, n) => { const R = .385, dx = x - .5, dy = y - .5, d = Math.hypot(dx, dy) / R, w = Math.max(.011, .8 / n), a = (Math.atan2(dx, -dy) + 2 * Math.PI) % (2 * Math.PI), end = 2 * Math.PI * 40 / 60;
+      const along = dx * Math.sin(end) - dy * Math.cos(end), off = Math.abs(dx * Math.cos(end) + dy * Math.sin(end)); if (d < .105) return d < .05 ? GROUND : BONE; if (off < w && along > 0 && along < R * 1.02) return BONE; if (off < w * 2.300 && along > 0 && along < R) return GROUND;
+      const v = moon(dx / R, dy / R, 1, n * R); if (v === null) return GROUND; return a < end ? red(v, t) : d > .955 || v * .5 > t ? GONE : GROUND; } },
+  { name: "Tomato moon", why: "Pomodoro is Italian for tomato. A few leaves turn the red moon into one, craters and all. It says what the app is, it is the easiest to recognise when small, and it is a little funny.",
+    but: "The least mysterious of the five.",
+    at: (x, y, t, n) => { if (inside(x, y, LEAF) || inside(x, y, STALK)) return BONE; if (near(x, y, LEAF, Math.max(.017, 1 / n))) return GROUND; const u = (x - .5) / .375, w = (y - .56) / .335, v = moon(u, w, 1, n * .35); return v === null ? GROUND : red(v, t); } },
+];
+
+/** An icon `side` points wide. Its cells are whole pixels, and there are at most 116 of them. */
+const icon = (i, side) => `<canvas data-i="${i}" data-side="${side}" style="width:${side}px;height:${side}px;border-radius:${side * .2237}px;box-shadow:0 0 0 ${side > 100 ? 1 : .5}px var(--rim)${side > 100 ? ", 0 18px 40px -18px rgb(0 0 0 / .5)" : ""}" role="img" aria-label="${book[i].name}"></canvas>`;
+const draw = c => {
+  const side = +c.dataset.side, px = side * Math.max(2, Math.round(devicePixelRatio)), cell = Math.max(1, Math.round(px / 116)), n = Math.floor(px / cell), b = book[c.dataset.i], ctx = c.getContext("2d");
+  c.width = c.height = n * cell; const img = ctx.createImageData(c.width, c.width), d = img.data;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const [r, g, l] = b.at((x + .5) / n, (y + .5) / n, BAYER[y & 7][x & 7], n); for (let j = 0; j < cell; j++) for (let k = 0; k < cell; k++) { const p = ((y * cell + j) * c.width + x * cell + k) * 4; d[p] = r; d[p + 1] = g; d[p + 2] = l; d[p + 3] = 255; } }
+  ctx.putImageData(img, 0, 0);
+};
+const $ = q => document.querySelector(q);
+$("#nav").innerHTML = book.map((b, i) => `<a href="#s${i + 1}">${i + 1} ${b.name}</a>`).join("") + `<button id="mode">Light</button>`;
+$("#all").innerHTML = book.map((b, i) => `<a href="#s${i + 1}">${icon(i, 128)}${i + 1} ${b.name}</a>`).join("");
+$("#book").innerHTML = book.map((b, i) => `<section id="s${i + 1}">${icon(i, 256)}<div><h2><span>${i + 1}</span> ${b.name}</h2><p>${b.why}</p><p style="color:var(--quiet)">${b.but}</p></div><div class="desk"><div class="note">${icon(i, 38)}<div><b>Time for a break</b><br>5 min, until 14:14</div><span>now</span></div><div class="dock"><i></i><i></i>${icon(i, 50)}<i></i><i></i></div><div class="small"><div>${icon(i, 32)}Pomodoro</div><div>${icon(i, 16)}Pomodoro</div></div></div></section>`).join("");
+document.querySelectorAll("canvas").forEach(draw);
+const theme = t => { document.documentElement.dataset.theme = t; $("#mode").textContent = t === "dark" ? "Light" : "Dark"; };
+$("#mode").onclick = () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+theme(new URLSearchParams(location.search).get("theme") ?? "dark");
+</script>
+</html>
