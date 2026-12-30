@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pomodoro: five and five</title>
+<style>
+/* OpenMono by Anomaly and Anton by Vernon Adams, both under the SIL Open Font License, in fonts/ */
+@font-face { font-family: "OpenMono Kinky"; src: url("fonts/openmono-kinky-400.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "OpenMono Kinky"; src: url("fonts/openmono-brand-700.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "OpenMono Cond"; src: url("fonts/openmono-cond-500.woff2") format("woff2"); }
+@font-face { font-family: "Anton"; src: url("fonts/anton.woff2") format("woff2"); }
+:root { --ground: #17171a; --panel: #0e0e0e; --raise: #171614; --ink: #e9e7e2; --quiet: #a09a90; --gone: #4b4844; --red: #dc1f3a; --redink: #ff4a60; --bone: #e3e1dd; --sand: #d1bc8c; --edge: #2c2a28; --bar: #26262a; color-scheme: dark;
+  --mono: "OpenMono Kinky", ui-monospace, Menlo, monospace; --cond: "OpenMono Cond", "OpenMono Kinky", ui-monospace, monospace; --poster: Anton, Impact, sans-serif; }
+[data-theme=light] { --ground: #e4e4e6; --panel: #efede7; --raise: #e2dfd7; --ink: #14120f; --quiet: #5f5a52; --gone: #aaa59b; --red: #dc1f3a; --redink: #b8122b; --bone: #14120f; --sand: #7a5a12; --edge: #bab5aa; --bar: #f6f4ef; color-scheme: light; }
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body { background: var(--ground); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; } canvas { display: block; image-rendering: pixelated; }
+
+/* The page around the sketches */
+.top { position: sticky; top: 0; z-index: 9; background: var(--ground); display: flex; align-items: center; gap: 6px 18px; padding: 14px 32px; flex-wrap: wrap; font-size: 14px; }
+.top a { color: var(--quiet); text-decoration: none; } .top a:hover { color: var(--ink); } .top button { color: var(--redink); } .top button:first-of-type { margin-left: auto; }
+.intro, .end { padding: 60px 32px 8px; max-width: 1020px; } .end { padding-bottom: 120px; }
+h1 { font-size: clamp(44px, 6.4vw, 76px); line-height: 1; letter-spacing: -.04em; font-weight: 700; }
+.intro p, .end p { margin-top: 22px; max-width: 74ch; }
+section { padding: 72px 32px 8px; }
+.head { display: grid; grid-template-columns: minmax(220px, 330px) minmax(260px, 720px); gap: 12px 56px; margin-bottom: 26px; }
+h2 { font-size: 38px; line-height: 1.05; letter-spacing: -.03em; font-weight: 700; } h2 span { color: var(--red); }
+dl { display: grid; grid-template-columns: 84px 1fr; gap: 2px 0; margin-top: 12px; } dt, .cap { color: var(--quiet); } dd { margin: 0; }
+.stage { display: grid; grid-template-columns: repeat(auto-fill, 280px); gap: 40px 28px; align-items: start; justify-content: space-between; }
+.cap { font-size: 13.5px; margin-bottom: 8px; }
+.end li { margin-top: 12px; max-width: 74ch; } .end ol { padding-left: 26px; margin-top: 14px; }
+@media (max-width: 760px) { .stage { justify-content: center; } .head { grid-template-columns: 1fr; } section, .intro, .end, .top { padding-inline: 16px; } }
+
+/* The menu bar keeps the system's typeface, like its neighbours */
+.mbar { height: 28px; border-radius: 6px; background: var(--bar); display: flex; align-items: center; font: 500 13px/1 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; margin-bottom: 7px; padding: 0 12px; }
+.mbar > span { white-space: nowrap; } .mbar > span:first-child { margin-left: 74px; height: 23px; padding: 0 8px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 15%, transparent); display: flex; align-items: center; gap: 7px; } .mbar > span:last-child { margin-left: auto; font-weight: 400; } .mbar svg { height: 17px; }
+.mbar .hot { color: var(--redink); } .mbar.pl .hot { color: #ff3a2b; } [data-theme=light] .mbar.pl .hot { color: #e02414; }
+
+/* What every panel shares. Red is focus, bone is rest, hatching is time that is gone. */
+.pn { position: relative; width: 280px; border-radius: 9px; overflow: hidden; background: var(--panel); color: var(--ink); font: 13px/1.4 var(--mono); box-shadow: 0 0 0 1px var(--edge), 0 20px 44px -18px rgb(0 0 0 / .6); user-select: none; -webkit-user-select: none; isolation: isolate; --hot: var(--red); --hotink: var(--redink); --on: #0e0c0b; --hatch: repeating-linear-gradient(135deg, var(--gone) 0 1px, transparent 1px 4.5px); }
+.pn.break { --hot: var(--bone); --hotink: var(--ink); --on: var(--panel); }
+.pn :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.q, .sm { color: var(--quiet); } .hatch { background: var(--hatch); } .an { font-family: var(--poster); font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
+.an s { text-decoration: none; display: inline-block; width: .485em; text-align: center; } .an s.k { width: .25em; }
+.r { display: flex; align-items: center; justify-content: space-between; } .r button { padding: 4px 0; } .r button:hover, .pk:hover { filter: brightness(1.25); }
+.stamp { position: relative; isolation: isolate; color: var(--on); font-weight: 700; text-transform: uppercase; padding: 3px 9px !important; display: inline-block; } .stamp::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--hot); border-radius: 2px; filter: url(#ink1); }
+.pk.on > .u { position: relative; } .pk .u { padding-bottom: 5px; border-bottom: 1px solid var(--gone); } .pk.on .u { border-color: transparent; } .pk.on > .u::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 3px; background: var(--red); filter: url(#ink2); }
+.pk { color: var(--quiet); } .pk.on { color: var(--ink); } .full [data-a=add] { visibility: hidden; }
+
+/* Changing a preset, and settings */
+.ed, .sets { display: flex; flex-direction: column; height: 100%; padding: 16px 18px 13px; } .ed .pic { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; } .ed .an { font-size: 56px; } .ed .an small { font-size: 26px; color: var(--quiet); margin-left: 3px; }
+.st { display: flex; align-items: center; height: 29px; } .st span { flex: 1; color: var(--quiet); } .st b { min-width: 56px; text-align: right; margin-right: 10px; font-weight: 700; } .st button { width: 25px; height: 21px; display: grid; place-items: center; background: var(--raise); box-shadow: inset 0 0 0 1px var(--edge); } .st button + button { margin-left: 3px; } .st button:hover { background: var(--red); color: #0e0c0b; }
+.ed > .r, .sets > .r { padding-top: 9px; margin-top: auto; }
+.o { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 31px; } .sw { font-weight: 700; color: var(--quiet); padding: 0 6px; } [aria-checked=true] > .sw { color: #0e0c0b; background: var(--red); border-radius: 2px; filter: url(#ink2); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }
+
+/* Rows of small pictures that choose a preset */
+.row { display: flex; align-items: flex-end; gap: 14px; margin-top: auto; } .row .pk { display: grid; justify-items: center; align-content: end; gap: 3px; min-width: 30px; } .row .pk:not(.on) canvas { opacity: .62; } .row .pk.on { font-weight: 700; } .row .pk.add { font-size: 19px; min-width: 0; line-height: 1.15; } .row > .stamp, .row > .word { margin-left: auto; } .full .row .add { display: none; }
+.foot { padding-top: 9px; font-size: 12.5px; } .foot button { padding: 2px 0 !important; } .ctl { margin-top: auto; } .word { font-weight: 700; text-transform: uppercase; }
+.x1, .x2, .x4 { display: flex; flex-direction: column; } .x1:has(.row, .ctl), .x2:has(.row, .ctl), .x4:has(.row, .ctl) { padding: 18px 18px 13px; }
+.mid { font-size: 46px; } .under { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 12px; } .under .q { padding-bottom: 5px; font-size: 12.5px; }
+
+.x1.focus, .x1.break, .x2.focus, .x2.break, .x4.focus, .x4.break { height: auto !important; } .focus > .ctl, .break > .ctl { margin-top: 20px; }
+
+/* 1 Drop */
+.x1 { height: 340px; } .x1 .hero { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 4px; } .x1 .stack { font-size: 90px; line-height: .93; } .x1 .hero + .q { margin-top: 10px; }
+/* 2 Moon */
+.x2 { height: 340px; } .x2 .sky { position: absolute; right: -58px; top: -44px; z-index: -1; } .x2 .big { font-size: 74px; margin: 98px 0 4px -3px; text-shadow: 0 0 0 var(--panel); -webkit-text-stroke: 7px var(--panel); paint-order: stroke fill; } .x2 .big + .q { align-self: flex-start; background: var(--panel); padding-right: 6px; }
+/* 3 Pool */
+.x3 { height: 304px; --lv: var(--p); } .x3.break { --lv: calc(1 - var(--p)); } .x3 .c { position: absolute; inset: 0; padding: 16px 18px 13px; display: flex; flex-direction: column; } .x3 .big { font-size: 108px; margin-left: -6px; color: var(--hotink); } .x3 .c p { margin-top: 4px; } .grow { flex: 1; }
+.x3 .fl { position: absolute; inset: 0; pointer-events: none; color: var(--on); font-weight: 700; } .x3 .fl .c { clip-path: inset(calc((1 - var(--lv)) * 100%) 0 0 0); } .x3 .fl .big, .x3 .fl .sm, .x3 .fl .pk { color: var(--on); }
+.glass { display: flex; align-items: flex-end; width: 24px; height: 34px; border: 2px solid currentColor; border-top: 0; padding: 1.5px; } .glass { flex-direction: column; justify-content: flex-end; } .glass i, .glass u { display: block; width: 100%; background: currentColor; flex: none; } .glass u { background: repeating-linear-gradient(0deg, transparent 0 1.5px, currentColor 1.5px 3px); } .glass.lg i { background: var(--red); } .glass.lg u { background: var(--bone); } .glass.lg { width: 54px; height: 78px; color: var(--red); } .x3 .row .pk:not(.on) .glass { opacity: .5; } .x3 .row { gap: 12px; } .x3 .fl .foot { font-weight: 400; }
+/* 4 Watch */
+.x4 { height: 392px; } .x4 .face { position: relative; align-self: center; width: 184px; height: 184px; border-radius: 50%; } .x4 .face svg { position: absolute; inset: 0; }
+/* 10 Bar */
+.x5 .wrap { position: relative; height: 56px; background: var(--hatch); } .x5.ready .wrap { background: none; } .x5 .ln { position: absolute; inset: 0; display: flex; align-items: center; gap: 11px; padding: 0 14px; } .x5 .ln .an { font-size: 33px; } .x5 .rt { margin-left: auto; display: flex; align-items: center; gap: 11px; } .x5 .ln button { min-width: 15px; } .x5 .ln > button { color: var(--hotink); }
+.x5:not(.ready) .ln { text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 2px var(--panel); } .x5 .fl { position: absolute; inset: 0; pointer-events: none; clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0); transition: clip-path 1s linear; color: var(--on); font-weight: 700; } .x5 .fl::before { content: ""; position: absolute; inset: 0; background: var(--hot); } .x5 .fl .ln { text-shadow: none !important; } .x5 .fl .ln > button { color: inherit; }
+.x5, .x10 { width: 320px; } .x5 .pk { display: grid; gap: 6px; line-height: 1; font-size: 12px; } .track { display: flex; height: 9px; } .track i, .track u { display: block; } .track i { background: var(--quiet); } .track u { background: var(--gone); } .on .track i, .track.lg i { background: var(--red); } .on .track u, .track.lg u { background: var(--bone); } .track.lg { height: 26px; } .x5 .pk.on { font-weight: 700; } .x5 .more { border-top: 1px solid var(--edge); padding: 8px 14px 10px; } .x5 .more button { display: block; width: 100%; padding: 4px 0; } .x5 .more button:hover { color: var(--redink); } .x5 .an { white-space: nowrap; } .x5.full.ready .ln .an { display: none; }
+
+/* The page */
+.stage.wide { grid-template-columns: repeat(auto-fill, 320px); } .part { padding: 96px 32px 0; } .part p { margin-top: 12px; max-width: 66ch; }
+
+/* What all ten share */
+.x0 { height: auto; } .note { width: 100%; max-width: 344px; padding: 13px 15px; display: flex; gap: 13px; align-items: center; border-radius: 14px; } .note + .note { margin-top: 12px; } .note > div { flex: 1; } #common { grid-template-columns: repeat(auto-fit, minmax(280px, 344px)); gap: 36px 56px; } .bars { display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; align-items: center; } .bars .mbar { margin: 0; padding: 0 4px; width: 104px; justify-content: center; } .bars .mbar > span { margin: 0 !important; padding: 0; background: none; }
+
+/* 6 to 10: flat, in the system's typeface. Bright red is focus, dark red is rest, grey is gone. */
+.plain { --panel: #0a0a0b; --ink: #f6f6f7; --quiet: #9b9ba2; --gone: #27272b; --red: #ff3a2b; --deep: #8c1c13; --raise: #1c1c1f; --edge: #2a2a2e; --hot: var(--red); --hotink: var(--red); --on: #0a0a0b; font: 13px/1.4 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; border-radius: 14px; }
+[data-theme=light] .plain { --panel: #ffffff; --ink: #0a0a0b; --quiet: #66666d; --gone: #e4e4e8; --red: #f0301f; --deep: #8c1c13; --raise: #f0f0f2; --edge: #d5d5da; }
+.pn.plain.break { --hot: var(--deep); --hotink: var(--ink); --on: #ffffff; }
+.plain .stamp { text-transform: none; font-weight: 650; padding: 4px 12px !important; } .plain .stamp::before { filter: none; border-radius: 7px; } .plain .an { font-family: inherit; font-weight: 700; letter-spacing: -.045em; } .plain .an s, .plain .an s.k { width: auto; } .plain .an small { font-weight: 500; letter-spacing: -.02em; } .plain .st b, .plain .pk.on { font-weight: 650; } .plain .st button { border-radius: 6px; box-shadow: none; } .plain .row { gap: 13px; } .plain .row .pk { gap: 6px; font-size: 12.5px; } .plain .row .pk:not(.on) svg, .plain .pk:not(.on) .track, .plain .pk:not(.on) .glass { filter: grayscale(1); opacity: .6; } .plain svg { stroke: none; overflow: visible; } .x10 button svg { fill: currentColor; }
+.plain .sw { width: 32px; height: 19px; padding: 0; border-radius: 10px; background: var(--gone); font-size: 0; position: relative; } .plain [aria-checked=true] > .sw { background: var(--red); border-radius: 10px; filter: none; } .plain .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 15px; height: 15px; border-radius: 50%; background: var(--ink); } .plain [aria-checked=true] > .sw::after { transform: translateX(13px); background: #fff; }
+.x6:has(.row, .ctl), .x7:has(.row, .ctl), .x9:has(.row, .ctl) { padding: 18px 18px 13px; } .x6, .x7, .x9 { display: flex; flex-direction: column; } .x6.ready { height: 356px; } .x7.ready { height: 394px; } .x9.ready { height: 372px; } .plain .row + .foot { flex: none; } .mid2 { text-align: center; margin-top: 8px; }
+/* 6 Tomato */
+.x6 .fruit { position: relative; width: 206px; height: 190px; align-self: center; } .x6 .fruit > svg { position: absolute; inset: 0; } .x6 .fruit .an { position: absolute; left: 0; right: 0; top: 92px; text-align: center; font-size: 54px; } .x6 .fruit .wet { position: absolute; inset: 0; color: var(--on); clip-path: inset(calc(8.5% + (1 - var(--lv)) * 89%) 0 0 0); transition: clip-path 1s linear; } .x6 { --lv: var(--p); } .x6.break { --lv: calc(1 - var(--p)); }
+/* 7 Moon */
+.x7 .disc { align-self: center; } .x7 .an.thin { font-weight: 250; font-size: 62px; text-align: center; margin-top: 10px; letter-spacing: -.05em; } .x7 .mid2 { margin-top: 4px; }
+/* 8 Level */
+.x8 { height: 300px; --lv: var(--p); } .x8.break { --lv: calc(1 - var(--p)); } .x8 .c { position: absolute; inset: 0; padding: 16px 18px 13px; display: flex; flex-direction: column; } .x8 .big { font-size: 88px; margin-left: -5px; } .x8 .c p { margin-top: 4px; font-size: 14px; } .x8 .fl { position: absolute; inset: 0; pointer-events: none; background: var(--hot); color: var(--on); clip-path: inset(calc((1 - var(--lv)) * 100%) 0 0 0); transition: clip-path 1s linear; } .x8 .fl .foot, .x8 .fl .pk { color: inherit; } .x8 .word { text-transform: none; font-weight: 700; font-size: 15px; } .x8 .glass { border: 0; padding: 0; border-radius: 6px; overflow: hidden; width: 32px; background: rgb(0 0 0 / .2); } .x8 .glass i { background: #0a0a0b; } .x8 .glass u { background: rgb(0 0 0 / .5); } .x8 .glass.lg { width: 54px; height: 78px; background: var(--gone); } .x8 .glass.lg i { background: var(--red); } .x8 .glass.lg u { background: var(--deep); } .plain.x8 .pk:not(.on) .glass { opacity: .5; }
+/* 9 Ring */
+.x9 .ring { position: relative; align-self: center; width: 196px; height: 196px; border-radius: 50%; display: grid; place-items: center; } .x9 .ring > span:first-child { position: absolute; inset: 0; } .x9 .ring > span:last-child { position: relative; text-align: center; } .x9 .ring .an { font-size: 50px; display: block; } .x9 .ring .q { font-size: 12.5px; display: block; margin-top: 5px; } .x9 .row, .x9 .ctl { padding-top: 16px; }
+/* 10 Line */
+.x10 .ln { display: flex; align-items: center; gap: 11px; padding: 0 15px 3px; height: 54px; } .x10 .ln .an { font-size: 27px; letter-spacing: -.04em; white-space: nowrap; } .x10 .rt { margin-left: auto; display: flex; align-items: center; gap: 12px; } .x10 .ln > button { color: var(--red); } .x10 .pk { display: grid; gap: 5px; line-height: 1; font-size: 12px; } .x10 .track { height: 5px; border-radius: 3px; overflow: hidden; } .plain .track i { background: var(--red); } .plain .track u { background: var(--deep); } .x10 .track.lg { height: 12px; border-radius: 6px; } .x10 .under2 { position: absolute; left: 0; right: 0; top: 51px; height: 3px; display: flex; gap: 2px; } .x10 .under2 span { background: var(--gone); position: relative; } .x10 .under2 i { position: absolute; inset: 0; left: auto; transition: width 1s linear; } .x10 .more { border-top: 1px solid var(--edge); padding: 8px 15px 10px; } .x10 .more button { display: block; width: 100%; padding: 4px 0; } .x10 .more button:hover { color: var(--red); } .x10.full.ready .ln .an { display: none; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="ink1" x="-12%" y="-25%" width="124%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".055 .085" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="ink2" x="-6%" y="-40%" width="112%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".06 .09" numOctaves="2" seed="19" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.600" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
+<nav class="top" id="nav"></nav>
+<div class="intro">
+  <h1>Five and five</h1>
+  <p>First the five you kept. Then the same five ideas again with nothing of blood in them, only black and red. Every preset is now a pair, such as 25/5, in its name and in its picture. The panels work, and “Faster” makes a minute last a second.</p>
+</div>
+<main id="book"></main>
+<section id="shared"><div class="head"><h2>Around it</h2><p>Settings and notifications in both styles, and all ten icons next to each other.</p></div><div class="stage" id="common"></div></section>
+<div class="end">
+  <h2>How to answer</h2>
+  <p>One number, or a mix, such as “the ring of 9 with the type of 1”.</p>
+  <ol id="asks"></ol>
+</div>
+
+<script>
+
+// The timer behind every panel. Lengths are in minutes, what is left is in seconds.
+const PRESETS = [{ f: 25, b: 5, l: 15, n: 4 }, { f: 50, b: 10, l: 20, n: 3 }, { f: 40, b: 20, l: 30, n: 3 }];
+let clock = +new Date(2026, 11, 30, 14, 20), speed = 1;
+const PREFS = [["bar", "time in the menu bar"], ["rest", "start breaks by themselves"], ["work", "start focus by itself"], ["ding", "sound at the end"], ["login", "open at login"]];
+const fresh = (phase = "ready", left, extra = {}) => { const s = { sets: PRESETS.map(p => ({ ...p })), p: 0, phase, done: 0, run: phase !== "ready", view: "main", prefs: { bar: true, rest: true, work: false, ding: true, login: true }, ...extra }; s.total = lengthOf(s); s.left = left ?? s.total; return s; };
+const cur = s => s.sets[s.p], isBreak = s => s.phase === "break" || s.phase === "long", ready = s => s.phase === "ready";
+const lengthOf = s => 60 * ({ break: cur(s).b, long: cur(s).l }[s.phase] ?? cur(s).f);
+const enter = (s, phase, run = true) => { s.phase = phase; s.total = s.left = lengthOf(s); s.run = run && phase !== "ready"; };
+const next = s => { if (s.phase === "focus") { s.done++; enter(s, s.done >= cur(s).n ? "long" : "break"); } else { if (s.phase === "long") s.done = 0; enter(s, "focus"); } };
+const part = s => s.left / s.total;
+/** How full the picture is: focus runs it empty, a break fills it again. */
+const full = s => isBreak(s) ? 1 - part(s) : part(s);
+
+// Words
+const two = n => String(n).padStart(2, "0");
+const mmss = s => { const x = Math.ceil(s.left); return `${two(Math.floor(x / 60))}:${two(x % 60)}`; };
+const mins = s => Math.ceil(s.left / 60);
+const at = ms => { const d = new Date(ms); return `${d.getHours()}:${two(d.getMinutes())}`; };
+const setMin = p => p.n * p.f + (p.n - 1) * p.b + p.l;
+const hm = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${two(m % 60)}` : ""}`;
+const fixed = t => [...t].map(c => `<s${c === ":" ? ' class="k"' : ""}>${c}</s>`).join("");
+const TEXT = { mmss, big: s => fixed(mmss(s)), mm: s => fixed(mmss(s).slice(0, 2)), ss: s => fixed(mmss(s).slice(3)), until: s => at(clock + s.left * 1000), clock: () => `Wed ${at(clock)}` };
+const T = (k, s) => `<span data-t="${k}">${TEXT[k](s)}</span>`;
+const pair = p => `${p.f}/${p.b}`;
+/** Small letters in the first five, ordinary words in the plain ones. */
+const W = (s, t) => book[s.i].plain ? t[0].toUpperCase() + t.slice(1) : t;
+const say = s => ready(s) ? W(s, `then ${cur(s).b} min of rest`) : `${W(s, isBreak(s) ? "rest" : "focus")} until ${T("until", s)}`;
+/** The break that follows this round. The last one of a set is long. */
+const restOf = s => s.phase === "long" || (s.phase === "focus" && s.done + 1 >= cur(s).n) ? cur(s).l : cur(s).b;
+
+// Parts
+const B = (a, label, cls = "", more = "") => `<button data-a="${a}" class="${cls}" ${more}>${label}</button>`;
+const goWord = s => s.run ? "pause" : s.left === s.total ? "start" : "resume";
+const controls = s => `<div class="r ctl">${B("pause", W(s, goWord(s)), "stamp")}${B("skip", W(s, "skip"))}${B("stop", W(s, "stop"))}</div>`;
+const foot = s => `<div class="r foot sm">${B("edit", W(s, "change ") + pair(cur(s)))}${B("prefs", W(s, "settings"))}${B("none", W(s, "quit"))}</div>`;
+const picks = (s, f, add = "+") => s.sets.map((p, i) => `<button data-a="pick" data-k="${i}" class="pk ${i === s.p ? "on" : ""}" aria-pressed="${i === s.p}" aria-label="${p.f} minutes, then ${p.b}">${f(p, i)}</button>`).join("") + (add ? `<button data-a="add" class="pk add" aria-label="new preset">${add}</button>` : "");
+const FIELDS = [["f", "focus", " min", 60], ["b", "break", " min", 30], ["l", "long break", " min", 60], ["n", "rounds", "", 8]];
+const editor = (s, pic) => `<div class="ed"><div class="pic">${pic}</div><div class="fields">${FIELDS.map(([k, n, u]) => `<div class="st"><span>${W(s, n)}</span><b>${cur(s)[k]}${u}</b><button data-a="less" data-k="${k}" aria-label="${n}: less">−</button><button data-a="more" data-k="${k}" aria-label="${n}: more">+</button></div>`).join("")}</div><div class="r">${s.sets.length > 1 ? B("del", W(s, "delete"), "sm") : "<span></span>"}${B("back", W(s, "done"), "stamp")}</div></div>`;
+const pairBig = p => `<span class="an">${p.f}<small>/${p.b}</small></span>`;
+const settings = s => `<div class="sets"><div class="o"><span>${W(s, "start or pause anywhere")}</span><span class="q">⌃⌥P</span></div>${PREFS.map(([k, n]) => `<button class="o" role="switch" data-a="flip" data-k="${k}" aria-checked="${s.prefs[k]}"><span>${W(s, n)}</span><span class="sw">${s.prefs[k] ? "ON" : "OFF"}</span></button>`).join("")}<div class="r">${B("none", W(s, "quit"), "sm")}${B("back", W(s, "done"), "stamp")}</div></div>`;
+const cv = (what, w, h, data = "", style = "") => `<canvas data-draw="${what}" data-w="${w}" data-h="${h}" ${data} style="width:${w}px;height:${h}px;${style}" aria-hidden="true"></canvas>`;
+const glyph = (inner, w = 20, hot = 0) => `<svg viewBox="0 0 ${w} 20" style="width:${w * .85}px" ${hot ? 'class="hot"' : ""} aria-hidden="true">${inner}</svg>`;
+const hot = s => s.phase === "focus";
+const wedge = (cx, cy, r, f, attr = "") => { if (f <= .001) return ""; if (f >= .999) return `<circle cx="${cx}" cy="${cy}" r="${r}" ${attr}/>`; const a = f * 2 * Math.PI; return `<path d="M${cx} ${cy}V${cy - r}A${r} ${r} 0 ${f > .5 ? 1 : 0} 1 ${(cx + r * Math.sin(a)).toFixed(2)} ${(cy - r * Math.cos(a)).toFixed(2)}Z" ${attr}/>`; };
+
+// Everything engraved is drawn here: a brightness for each cell, turned into two or three flat colours by an 8 × 8 pattern.
+const BAYER = (() => { let m = [[0]]; while (m.length < 8) { const n = m.length; m = Array.from({ length: n * 2 }, (_, y) => Array.from({ length: n * 2 }, (_, x) => 4 * m[y % n][x % n] + [[0, 2], [3, 1]][y < n ? 0 : 1][x < n ? 0 : 1])); } return m.map(r => r.map(v => (v + .5) / 64)); })();
+const INKS = { dark: { red: [220, 31, 58], hi: [255, 226, 218], bone: [227, 225, 221], gone: [84, 80, 75], ink: [14, 12, 11] }, light: { red: [220, 31, 58], hi: [255, 236, 230], bone: [20, 18, 15], gone: [176, 171, 160], ink: [20, 18, 15] } };
+const CELL = 1.5;
+/** How high a drop is filled when `v` of it is full, by area. */
+const dropLevel = (() => { const N = 200, R = .5, H = 1.42, cy = H - R, D = cy, ty = cy - R * R / D, tw = R * Math.sqrt(1 - (R / D) ** 2), sum = [0]; for (let i = 0; i < N; i++) { const y = H * (1 - (i + .5) / N); sum.push(sum[i] + (y > ty ? Math.sqrt(Math.max(0, R * R - (y - cy) ** 2)) : tw * y / ty)); } return v => { const at = sum.findIndex(x => x >= Math.min(1, Math.max(0, v)) * sum[N] - 1e-9); return at / N; }; })();
+/** `at(x, y)` gives [brightness, kind] or nothing. Kinds: r is lit red, b is lit bone, s is a solid of the resting colour, g is gone. */
+const dither = (c, W, H, shade) => {
+  const w = Math.round(W / CELL), h = Math.round(H / CELL), ctx = c.getContext("2d"), dark = document.documentElement.dataset.theme !== "light", I = INKS[dark ? "dark" : "light"];
+  if (c.width !== w) { c.width = w; c.height = h; }
+  const img = ctx.createImageData(w, h), d = img.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = shade((x + .5) * CELL, (y + .5) * CELL); if (!o) continue;
+    const [v, k] = o, t = BAYER[y & 7][x & 7]; let ink = null;
+    if (k === "r") ink = v > .8 && (v - .8) / .2 > t ? I.hi : dark ? (v / .72 > t ? I.red : null) : (v / .45 > t ? I.red : I.ink);
+    else if (k === "b") ink = dark ? (v > t ? I.bone : null) : (v > t ? null : I.ink);
+    else if (k === "s") ink = v > .8 && (v - .8) / .2 > t ? (dark ? I.bone : null) : (v / .8 > t ? I.bone : null);
+    else ink = v > t ? I.gone : null;
+    if (ink) { const p = (y * w + x) * 4; d[p] = ink[0]; d[p + 1] = ink[1]; d[p + 2] = ink[2]; d[p + 3] = 255; }
+  }
+  ctx.putImageData(img, 0, 0);
+};
+const hatched = (x, y) => (x + y) % 6 < 1.5 ? [1, "g"] : null;
+const CRATERS = [[-.45, -.34, .16], [.1, -.55, .09], [.42, -.18, .12], [-.12, -.05, .065], [-.58, .2, .085], [.02, .4, .15], [.5, .36, .08], [-.3, .6, .07], [.66, .06, .05], [.24, .1, .045], [-.76, -.06, .05], [.3, -.72, .05], [-.18, -.72, .06], [.36, .7, .06], [-.28, .2, .04], [-.14, -.4, .035], [.18, -.26, .05], [-.4, .02, .035], [.28, .52, .035], [-.02, .74, .05], [.7, -.3, .06], [-.62, .46, .05], [.5, -.5, .04], [-.02, .14, .03]];
+const DRAW = {
+  /** A drop, filled up to `f`, and with rest up to `g`. What is gone is hatched. */
+  drop(c, W, H, { f, g, k, k2 }) {
+    const R = W / 2 - 1.5, cx = W / 2, cy = H - R - 1.5, D = cy - 2, ty = cy - R * R / D, tw = R * Math.sqrt(1 - (R / D) ** 2), y0 = v => H - 1.5 - dropLevel(v) * (H - 3.5), top = y0(f), over = g ? y0(g) : 1e9;
+    dither(c, W, H, (x, y) => {
+      const w = y > ty ? Math.sqrt(Math.max(0, R * R - (y - cy) ** 2)) : tw * Math.max(0, (y - 2) / (ty - 2)), u = (x - cx) / (w || 1); if (Math.abs(u) > 1 || w < .7) return;
+      const lvl = top + Math.sin(x / 8) * (R > 25 ? 1.6 : 0);
+      const band = y < lvl && y >= over; if (y < lvl && !band) return (1 - Math.abs(u)) * w < 1.6 ? [1, "g"] : hatched(x, y);
+      if (!band && y - lvl < 1.8 && f < .985) return [1, k];
+      const nz = Math.sqrt(1 - u * u), ex = x - cx + R * .4, ey = y - cy + R * .16, dx = (ex + ey * .35) / (R * .24), dy = (ey - ex * .35) / (R * .52), glint = Math.max(0, 1 - Math.hypot(dx, dy));
+      return [Math.min(1, .16 + .52 * nz - .22 * u + .9 * glint + (u > .72 ? .16 : 0)), band ? k2 : k];
+    });
+  },
+  /** A moon with `f` of its face lit, and rest up to `g`. */
+  moon(c, W, H, { f, g, k, k2 }) {
+    const R = W / 2 - 1, turn = v => Math.acos(2 * Math.min(1, Math.max(0, v)) - 1), a = turn(f), a2 = turn(g || 0), lx = -Math.sin(a), lz = Math.cos(a), big = R > 30;
+    dither(c, W, H, (px, py) => {
+      const x = (px - W / 2) / R, y = (py - H / 2) / R, q = x * x + y * y; if (q > 1) return;
+      const z = Math.sqrt(1 - q); if (g) return x * lx + z * lz > 0 ? [.62, k] : z * Math.cos(a2) - x * Math.sin(a2) > 0 ? [.9, k2] : q > .86 ? [.8, "g"] : null; const l = x * lx + z * lz, gx = lx * .7 - .45, gy = -.5; let v = l > 0 ? .4 + .36 * Math.pow(l, .7) : 0;
+      v -= .2 * Math.max(0, Math.sin(x * 3.1 + 1) * Math.cos(y * 3.7 - x * 1.9));
+      if (big) for (const [ax, ay, r] of CRATERS) { const dx = x - ax, dy = y - ay, d = Math.hypot(dx, dy) / r; if (d < 1.25) { const s = (dx * gx + dy * gy) / (r * d + .001); v += d < 1 ? -.16 - .6 * s * d * d : .5 * Math.max(0, s) * (1.25 - d) * 4; } }
+      if (l <= 0) v = Math.min(.05, .05 + l); if (l > 0 && l < .1) v *= l / .1;
+      return [Math.max(q > .975 ? .16 : 0, Math.min(k === "r" ? .9 : 1, v)), l > -.02 || k === "b" ? k : "g"];
+    });
+  },
+  /** The face of a watch with a wedge of `m` minutes, then one of rest up to `g`. */
+  watch(c, W, H, { m, g, k, k2 }) {
+    const R = W / 2 - 1; dither(c, W, H, (px, py) => {
+      const x = px - W / 2, y = py - H / 2, d = Math.hypot(x, y) / R; if (d > 1) return;
+      const a = (Math.atan2(x, -y) + 2 * Math.PI) % (2 * Math.PI);
+      if (d > .86) { const e = (d - .93) / .07, s = .5 + .5 * Math.cos(2 * (a + .7)); return [Math.max(0, .5 + .5 * s - .55 * e * e), "b"]; }
+      if (d > .835) return null;
+      const min = a / (2 * Math.PI) * 60; if (g && min >= m && min < g && d < .8) return [.9, k2];
+      return min < m && d < .8 ? (k === "r" ? [.74 - .16 * d, "r"] : [.86, "s"]) : null;
+    });
+  },
+  /** A field of colour with a surface, `f` of the height full. */
+  pool(c, W, H, { f, k }) {
+    const top = H * (1 - f), drops = [[.94, .34, 6], [.905, .62, 3.5]]; dither(c, W, H, (x, y) => {
+      const l = f > .985 ? -9 : top + 2.4 * Math.sin(x / 21) + 1.3 * Math.sin(x / 8.5 + 2); if (y >= l) return y - l < 2 && f < .985 ? [1, k] : [y - l < 9 && f < .985 ? .8 + .1 * (1 - (y - l) / 9) : .8, k];
+      if (top > 60) for (const [u, v, r] of drops) { const dx = x - u * W, dy = y - v * top, q = Math.hypot(dx, dy) / r; if (q < 1) return [.25 + .75 * Math.max(0, 1 - Math.hypot(dx + r * .35, dy + r * .35) / r), k]; }
+    });
+  },
+};
+const paint = (el, s) => el.querySelectorAll("canvas[data-draw]").forEach(c => {
+  const o = c.dataset, own = o.f !== undefined || o.m !== undefined, rest = !own && isBreak(s), p = cur(s), kind = o.kind ?? (rest ? { moon: "b" }[o.draw] ?? "s" : "r");
+  DRAW[o.draw](c, +o.w, +o.h, { f: own ? +(o.f ?? 1) : full(s), g: +(o.g ?? 0), k2: kind === "r" ? "s" : "g", m: +(o.m ?? (o.draw === "watch" ? s.left / 60 : p.f)), k: kind });
+});
+
+const DROP = (cx, y, r) => { const D = r * 1.62, cy = y + D, ty = cy - r * r / D, tw = r * Math.sqrt(1 - (r / D) ** 2); return `M${cx} ${y}L${(cx + tw).toFixed(2)} ${ty.toFixed(2)}A${r} ${r} 0 1 1 ${(cx - tw).toFixed(2)} ${ty.toFixed(2)}Z`; };
+/** The minutes a full picture stands for: an hour, or more if the preset is longer. */
+const hour = p => Math.max(60, p.f + p.b);
+const glass = (p, cls = "") => `<span class="glass ${cls}"><u style="height:${100 * p.b / hour(p)}%"></u><i style="height:${100 * p.f / hour(p)}%"></i></span>`;
+const track = (p, w = 36, cls = "") => `<span class="track ${cls}" style="width:${w}px"><i style="width:${100 * p.f / hour(p)}%"></i><u style="width:${100 * p.b / hour(p)}%"></u></span>`;
+function hand(s) { const a = s.left / 3600 * 360; return `<svg viewBox="0 0 184 184" width="184" height="184">${Array.from({ length: 60 }, (_, i) => `<path d="M92 ${i % 5 ? 21 : 19}V${i % 5 ? 24 : i % 15 ? 28 : 32}" stroke="var(--ink)" stroke-width="${i % 5 ? 1 : 2.4}" transform="rotate(${i * 6} 92 92)"/>`).join("")}<path d="M92 102V26" stroke="var(--ink)" stroke-width="2.4" transform="rotate(${a} 92 92)"/><circle cx="92" cy="92" r="6" fill="var(--panel)" stroke="var(--hot)" stroke-width="3.500"/></svg>`; }
+
+const book = [
+  { name: "Drop",     why: "The drop from Blood’s logo, full of 25 minutes. It drains while you focus, and a break fills it up again, in bone instead of red.",
+    dl: ["how full the drop is", "drops in two layers, red for focus and bone for the break"],
+    menu: s => glyph(`<clipPath id="d${s.id}"><rect y="${(19 - 17.5 * dropLevel(full(s))).toFixed(2)}" width="16" height="20"/></clipPath><path d="${DROP(8, 1.5, 6.4)}" stroke-width="1.4"/><path d="${DROP(8, 1.5, 6.4)}" fill="currentColor" stroke="none" clip-path="url(#d${s.id})"/>`, 16, hot(s)),
+    view: s => `<div class="hero">${cv("drop", 112, 162)}<div class="an stack">${T("mm", s)}<br>${T("ss", s)}</div></div><p class="q">${say(s)}</p>${ready(s) ? `<div class="row">${picks(s, p => { const w = Math.round(4.6 * Math.sqrt(p.f + p.b)), all = p.f + p.b; return `${cv("drop", w, Math.round(w * 1.42), `data-f="${p.f / all}" data-g="1" data-kind="${p === cur(s) ? "r" : "s"}"`)}<span>${pair(p)}</span>`; })}${B("start", "start", "stamp")}</div>${foot(s)}` : controls(s)}`,
+    pic: s => { const p = cur(s), all = p.f + p.b, w = Math.round(8 * Math.sqrt(Math.min(all, 70))); return `${pairBig(p)}${cv("drop", w, Math.round(w * 1.42), `data-f="${p.f / all}" data-g="1"`)}`; } },
+
+  { name: "Blood moon",     why: "A full moon wanes to nothing while you work. In the break it comes back, white. Engraved like the moons on Blood’s site, and too large for its panel on purpose.",
+    dl: ["the phase of the moon", "small moons. The hour is a full one, red for focus, then bone for the break"],
+    menu: s => { const f = full(s), k = Math.abs(2 * f - 1) * 7; return glyph(`<circle cx="10" cy="10" r="7.6" stroke-width="1.3"/>${f > .985 ? `<circle cx="10" cy="10" r="7" fill="currentColor" stroke="none"/>` : f < .015 ? "" : `<path d="M10 3A7 7 0 0 0 10 17A${k.toFixed(2)} 7 0 0 ${f > .5 ? 0 : 1} 10 3Z" fill="currentColor" stroke="none"/>`}`, 20, hot(s)); },
+    view: s => `<div class="sky">${cv("moon", 236, 236)}</div><div class="an big">${T("big", s)}</div><p class="q">${say(s)}</p>${ready(s) ? `<div class="row">${picks(s, p => `${cv("moon", 34, 34, `data-f="${p.f / hour(p)}" data-g="${(p.f + p.b) / hour(p)}" data-kind="${p === cur(s) ? "r" : "b"}"`)}<span>${pair(p)}</span>`)}${B("start", "start", "stamp")}</div>${foot(s)}` : controls(s)}`,
+    pic: s => `${pairBig(cur(s))}${cv("moon", 78, 78, (p => `data-f="${p.f / hour(p)}" data-g="${(p.f + p.b) / hour(p)}"`)(cur(s)))}` },
+
+  { name: "Pool",     why: "Level from the first book, now with something in it. The panel is full to the top, and the surface sinks past the digits. The simplest of the large ones, and the loudest.",
+    dl: ["the height of the surface", "glasses with two layers, the break on top"],
+    menu: s => { const y = 17.5 - 14 * full(s); return glyph(`<path d="M3 3v12.500a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3" stroke-width="1.5"/><path d="M4.500 ${y.toFixed(2)}H15.500V16H4.500z" fill="currentColor" stroke="none"/>`, 20, hot(s)); },
+    view: s => { const c = `<div class="c"><div class="an big">${T("big", s)}</div><p>${say(s)}</p><div class="grow"></div>${ready(s) ? `<div class="row">${picks(s, p => `${glass(p)}<span>${pair(p)}</span>`)}${B("start", "start", "word")}</div>${foot(s)}` : `<div class="r ctl">${B("pause", goWord(s), "word")}${B("skip", "skip")}${B("stop", "stop")}</div>`}</div>`; return `${c}<div class="fl" aria-hidden="true" inert>${cv("pool", 280, 304)}${c}</div>`; },
+    pic: s => `${pairBig(cur(s))}${glass(cur(s), "lg")}` },
+
+  { name: "Watch",     why: "The system clock from Blood’s site, turned into a stopwatch. The face is an hour, as in Disc, so 25 minutes are always the same wedge. Press the watch to start or pause it.",
+    dl: ["a wedge on the face of an hour, with a hand at its edge", "watches with two wedges, the break after the focus"],
+    menu: s => glyph(`<path d="M8 1.500h4" stroke-width="2"/><circle cx="10" cy="11" r="7" stroke-width="1.5"/>${wedge(10, 11, 5, s.left / 3600, 'fill="currentColor" stroke="none"')}`, 20, hot(s)),
+    live: { hand: s => hand(s) },
+    view: s => `<button class="face" data-a="${ready(s) ? "start" : "pause"}" aria-label="${goWord(s)}">${cv("watch", 184, 184)}<span data-live="hand">${hand(s)}</span></button><div class="under"><span class="an mid">${T("big", s)}</span><span class="q">${say(s)}</span></div>${ready(s) ? `<div class="row">${picks(s, p => `${cv("watch", 38, 38, `data-m="${60 * p.f / hour(p)}" data-g="${60 * (p.f + p.b) / hour(p)}" data-kind="${p === cur(s) ? "r" : "s"}"`)}<span>${pair(p)}</span>`)}${B("start", "start", "stamp")}</div>${foot(s)}` : controls(s)}`,
+    pic: s => `${pairBig(cur(s))}${cv("watch", 84, 84, (p => `data-m="${60 * p.f / hour(p)}" data-g="${60 * (p.f + p.b) / hour(p)}"`)(cur(s)))}` },
+
+  { name: "Bar",     why: "Line from the first book, stamped. One row, and the ink dries from right to left. Wide enough now for both numbers of every preset.",
+    dl: ["the length of the ink, hatched where it is gone", "short lines to scale, focus and then break"],
+    menu: s => { const w = (22 * part(s)).toFixed(1); return glyph(`<rect x="1" y="5" width="24" height="10" stroke-width="1.3" opacity=".75"/><rect x="2" y="6" width="${w}" height="8" fill="currentColor" stroke="none"/>`, 26, hot(s)); },
+    view: s => { const c = `<span class="an">${T("big", s)}</span>`, i = (a, l, d) => `<button data-a="${a}" aria-label="${l}" title="${l}"><svg viewBox="0 0 16 16" width="15" height="15" style="fill:currentColor;stroke:none">${d}</svg></button>`, P = { play: `<path d="M3 1.500v13L14.500 8z"/>`, pause: `<path d="M3 2h3.600v12H3zM9.400 2H13v12H9.400z"/>`, skip: `<path d="M2 2v12l8.500-6zM11.500 2H14v12h-2.500z"/>` }; const line = `<div class="ln">${i(ready(s) ? "start" : "pause", goWord(s), s.run ? P.pause : P.play)}${c}<span class="rt">${ready(s) ? picks(s, p => `${track(p)}<span>${pair(p)}</span>`, "") : `<span>${T("until", s)}</span>${i("skip", "skip", P.skip)}`}<button data-a="open" aria-label="more" aria-expanded="${!!s.open}">···</button></span></div>`; return `<div class="wrap">${line}${ready(s) ? "" : `<div class="fl" aria-hidden="true" inert>${line}</div>`}</div>${s.open ? `<div class="more">${ready(s) ? `<button data-a="edit">change ${pair(cur(s))}</button><button data-a="add">new preset</button>` : `<button data-a="stop">stop</button>`}<button data-a="prefs">settings</button><button data-a="none">quit</button></div>` : ""}`; },
+    pic: s => `${pairBig(cur(s))}${track(cur(s), 96, "lg")}` },
+
+  { name: "Tomato", plain: 1,
+    why: "Drop without the blood: what the technique is named after. The tomato empties behind the time, and fills up again in the break.",
+    dl: ["how full the tomato is, with the digits on it", "tomatoes in two layers, with the break at the bottom"],
+    menu: s => glyph(tomato(full(s), 0, `t${s.id}`, "currentColor", "", "currentColor", .28), 20, hot(s)),
+    live: { fruit: s => tomatoBig(s) },
+    view: s => `<div class="fruit"><span data-live="fruit">${tomatoBig(s)}</span><div class="an">${T("big", s)}</div><div class="wet" aria-hidden="true"><div class="an">${T("big", s)}</div></div></div><p class="q mid2">${say(s)}</p>${ready(s) ? `<div class="row">${picks(s, (p, i) => { const w = Math.round(4.7 * Math.sqrt(p.f + p.b)); return `<svg viewBox="0 0 20 20" width="${w}" height="${w}">${tomato(1, p.b / (p.f + p.b), `q${s.id}${i}`)}</svg><span>${pair(p)}</span>`; })}${B("start", "Start", "stamp")}</div>${foot(s)}` : controls(s)}`,
+    pic: s => { const p = cur(s), w = Math.round(10 * Math.sqrt(Math.min(70, p.f + p.b))); return `${pairBig(p)}<svg viewBox="0 0 20 20" width="${w}" height="${w}">${tomato(1, p.b / (p.f + p.b), `e${s.id}`)}</svg>`; } },
+
+  { name: "Moon", plain: 1,
+    why: "The moon without the craters. Two flat shapes and thin digits, everything in the middle. The quietest of the ten.",
+    dl: ["the phase of the moon", "moons. The hour is a full one, red for focus, then dark red for the break"],
+    menu: s => glyph(`<circle cx="10" cy="10" r="7.6" fill="currentColor" stroke="none" opacity=".28"/>${lit(10, 10, 7.6, full(s), "currentColor")}`, 20, hot(s)),
+    live: { moon: s => moonBig(s) },
+    view: s => `<span class="disc" data-live="moon">${moonBig(s)}</span><div class="an thin">${T("big", s)}</div><p class="q mid2">${say(s)}</p>${ready(s) ? `<div class="row">${picks(s, p => `<svg viewBox="0 0 34 34" width="34" height="34">${moonTwo(p)}</svg><span>${pair(p)}</span>`)}${B("start", "Start", "stamp")}</div>${foot(s)}` : controls(s)}`,
+    pic: s => `${pairBig(cur(s))}<svg viewBox="0 0 34 34" width="80" height="80">${moonTwo(cur(s))}</svg>` },
+
+  { name: "Level", plain: 1,
+    why: "Pool without the waves, and Level from the first book in two colours. The panel is red and empties to black, with one straight edge.",
+    dl: ["the height of the red", "tiles filled in two layers, the break on top"],
+    menu: s => { const h = 15 * full(s); return glyph(`<clipPath id="l${s.id}"><rect x="2.500" y="2.500" width="15" height="15" rx="4"/></clipPath><g clip-path="url(#l${s.id})" fill="currentColor" stroke="none"><rect x="2.500" y="2.500" width="15" height="15" opacity=".28"/><rect x="2.500" y="${(17.5 - h).toFixed(2)}" width="15" height="${h.toFixed(2)}"/></g>`, 20, hot(s)); },
+    view: s => { const c = `<div class="c"><div class="an big">${T("big", s)}</div><p>${say(s)}</p><div class="grow"></div>${ready(s) ? `<div class="row">${picks(s, p => `${glass(p)}<span>${pair(p)}</span>`)}${B("start", "Start", "word")}</div>${foot(s)}` : `<div class="r ctl">${B("pause", W(s, goWord(s)), "word")}${B("skip", "Skip")}${B("stop", "Stop")}</div>`}</div>`; return `${c}<div class="fl" aria-hidden="true" inert>${c}</div>`; },
+    pic: s => `${pairBig(cur(s))}${glass(cur(s), "lg")}` },
+
+  { name: "Ring", plain: 1,
+    why: "Watch without the watch. The ring is an hour, and it shows the whole round: the focus in red and the break after it in dark red. What is over turns grey, clockwise.",
+    dl: ["the ring, with the digits inside. Press it to start or pause", "rings with the same two parts"],
+    menu: s => glyph(`<circle cx="10" cy="10" r="7" stroke-width="3" opacity=".28"/><circle cx="10" cy="10" r="7" stroke-width="3" pathLength="100" stroke-dasharray="${(100 * part(s)).toFixed(2)} 100" stroke-dashoffset="${(-100 * (1 - part(s))).toFixed(2)}" transform="rotate(-90 10 10)"/>`, 20, hot(s)),
+    live: { ring: s => ringBig(s) },
+    view: s => `<button class="ring" data-a="${ready(s) ? "start" : "pause"}" aria-label="${W(s, goWord(s))}"><span data-live="ring">${ringBig(s)}</span><span><span class="an">${T("big", s)}</span><span class="q">${say(s)}</span></span></button>${ready(s) ? `<div class="row">${picks(s, p => `${ring(36, 6, p.f, p.b, hour(p), 0)}<span>${pair(p)}</span>`)}${B("start", "Start", "stamp")}</div>${foot(s)}` : controls(s)}`,
+    pic: s => `${pairBig(cur(s))}${ring(82, 12, cur(s).f, cur(s).b, hour(cur(s)), 0)}` },
+
+  { name: "Line", plain: 1, wide: 1,
+    why: "Bar without the ink. Almost everything is black, and only a thin red line at the bottom runs. It shows the break that comes next, too.",
+    dl: ["the line at the bottom, focus and then break", "short lines to scale, in the same two reds"],
+    menu: s => glyph(`<g fill="currentColor" stroke="none"><rect x="1" y="7" width="24" height="6" rx="3" opacity=".28"/><rect x="${(1 + 24 * (1 - part(s))).toFixed(2)}" y="7" width="${(24 * part(s)).toFixed(2)}" height="6" rx="${Math.min(3, 12 * part(s)).toFixed(2)}"/></g>`, 26, hot(s)),
+    view: s => { const i = (a, l, d) => `<button data-a="${a}" aria-label="${l}" title="${l}"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor">${d}</svg></button>`, f = cur(s).f, b = restOf(s), rest = isBreak(s); return `<div class="ln">${i(ready(s) ? "start" : "pause", W(s, goWord(s)), s.run ? `<rect x="2.500" y="2" width="4" height="12" rx="1.2"/><rect x="9.500" y="2" width="4" height="12" rx="1.200"/>` : `<path d="M3 2.600v10.800a1 1 0 0 0 1.500.9l9-5.400a1 1 0 0 0 0-1.800l-9-5.400a1 1 0 0 0-1.500.9z"/>`)}<span class="an">${T("big", s)}</span><span class="rt">${ready(s) ? picks(s, p => `${track(p)}<span>${pair(p)}</span>`, "") : `<span class="q">${say(s)}</span>${i("skip", "Skip", `<path d="M2 3v10l7.500-5zM11 3h2.500v10H11z"/>`)}`}<button data-a="open" aria-label="More" aria-expanded="${!!s.open}">···</button></span></div>${ready(s) ? "" : `<div class="under2"><span style="flex:${f}"><i style="background:var(--red);width:${rest ? 0 : "calc(var(--p) * 100%)"}"></i></span><span style="flex:${b}"><i style="background:var(--deep);width:${rest ? "calc(var(--p) * 100%)" : "100%"}"></i></span></div>`}${s.open ? `<div class="more">${ready(s) ? `<button data-a="edit">Change ${pair(cur(s))}</button><button data-a="add">New preset</button>` : `<button data-a="stop">Stop</button>`}<button data-a="prefs">Settings</button><button data-a="none">Quit</button></div>` : ""}`; },
+    pic: s => `${pairBig(cur(s))}${track(cur(s), 110, "lg")}` },
+];
+book[4].wide = 1;
+
+// The flat pictures of the plain five
+const BODY = "M10 4.700C12.600 2.700 19.200 3.500 19.200 10.800 19.200 16.300 14.800 19.200 10 19.200 5.200 19.200.8 16.300.8 10.800.8 3.500 7.400 2.700 10 4.700Z", LEAF = "M10 5.600 6.700 7.300 7.400 4.900 4.600 4 7.800 3.200 9.400.700 10.500.700 10.700 2.900 12.200 3.200 15.400 4 12.600 4.900 13.300 7.300Z";
+/** Filled up to `f`. The lowest `g` of it is rest, since that comes last. */
+function tomato(f, g, id, on = "var(--red)", rest = "var(--deep)", leaf = "var(--ink)", dim = 1) {
+  const y = v => (1.7 + 17.5 * (1 - v)).toFixed(3);
+  return `<clipPath id="${id}"><path d="${BODY}"/></clipPath><g clip-path="url(#${id})" stroke="none"><rect width="20" height="20" fill="${dim < 1 ? "currentColor" : "var(--gone)"}" opacity="${dim}"/><rect y="${y(f)}" width="20" height="20" fill="${on}"/>${g ? `<rect y="${y(g)}" width="20" height="20" fill="${rest}"/>` : ""}</g><path d="${LEAF}" fill="${leaf}" stroke="${dim < 1 ? "none" : "var(--panel)"}" stroke-width=".55" stroke-linejoin="round"/>`;
+}
+function tomatoBig(s) { return `<svg viewBox="0 0 20 20" width="206" height="206" style="margin-top:-8px">${tomato(full(s), 0, `b${s.id}`, "var(--hot)")}</svg>`; }
+/** The lit part of a flat moon. */
+function lit(cx, cy, r, f, fill) { if (f <= .002) return ""; if (f >= .998) return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="none"/>`; return `<path d="M${cx} ${cy - r}A${r} ${r} 0 0 0 ${cx} ${cy + r}A${(Math.abs(2 * f - 1) * r).toFixed(2)} ${r} 0 0 ${f > .5 ? 0 : 1} ${cx} ${cy - r}Z" fill="${fill}" stroke="none"/>`; }
+function moonBig(s) { return `<svg viewBox="0 0 160 160" width="160" height="160"><circle cx="80" cy="80" r="79" fill="var(--gone)"/>${lit(80, 80, 79, full(s), "var(--hot)")}</svg>`; }
+function moonTwo(p) { return `<circle cx="17" cy="17" r="16.500" fill="var(--gone)"/>${lit(17, 17, 16.5, (p.f + p.b) / hour(p), "var(--deep)")}${lit(17, 17, 16.5, p.f / hour(p), "var(--red)")}`; }
+/** `f` minutes of focus and `b` of rest on a ring of `all`, with the first `gone` of them over. */
+function ring(size, w, f, b, all, gone) {
+  const r = (size - w) / 2, c = size / 2, arc = (from, to, col) => to <= from ? "" : `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" pathLength="${all}" stroke-dasharray="${(to - from).toFixed(3)} ${all}" stroke-dashoffset="${(-from).toFixed(3)}" transform="rotate(-90 ${c} ${c})"/>`;
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--gone)" stroke-width="${w}"/>${arc(Math.max(f, gone), f + b, "var(--deep)")}${arc(gone, f, "var(--red)")}</svg>`;
+}
+function ringBig(s) { const f = cur(s).f, b = restOf(s), over = (s.total - s.left) / 60; return ring(196, 15, f, b, Math.max(60, f + b), isBreak(s) ? f + over : over); }
+
+// Four panels for each idea, each with a timer of its own
+const STAGES = [["Before you start", () => fresh()], ["While you focus", () => fresh("focus", 16 * 60 + 24, { done: 1 })], ["In the break", () => fresh("break", 3 * 60 + 12, { done: 2 })], ["Changing a preset", () => fresh("ready", undefined, { view: "edit", p: 1 })]];
+const timers = [], big = t => t[0].toUpperCase() + t.slice(1);
+const vars = (s, i) => `--p:${part(s).toFixed(5)};${book[i].css?.(s) ?? ""}`;
+const klass = (s, i) => `pn x${i + 1} ${book[i].plain ? "plain" : ""} ${isBreak(s) ? "break" : s.phase} h${s.p} ${s.sets.length > 3 ? "full" : ""}`;
+const inner = (s, i) => s.view === "edit" ? editor(s, book[i].pic(s)) : s.view === "prefs" ? settings(s) : book[i].view(s);
+const $ = q => document.querySelector(q);
+
+/** What the menu bar shows: the icon runs empty, the time stands next to it. */
+const inBar = s => `${book[s.i].menu(s)}${ready(s) || !s.prefs.bar ? "" : `<span>${mmss(s)}</span>`}`;
+$("#nav").innerHTML = book.map((b, i) => `<a href="#s${i + 1}">${i + 1} ${b.name}</a>`).join("") + `<button id="fast">Faster</button><button id="mode">Light</button>`;
+const PARTS = { 0: ["As they were", "Red is focus, bone white is rest, and hatching is time that is gone."], 5: ["Only black and red", "The system’s typeface, flat shapes and ordinary words. Bright red is focus, dark red is rest, and grey is gone."] };
+$("#book").innerHTML = book.map((b, i) => `${PARTS[i] ? `<div class="part"><h1>${PARTS[i][0]}</h1><p>${PARTS[i][1]}</p></div>` : ""}<section id="s${i + 1}"><div class="head"><h2><span>${i + 1}</span> ${b.name}</h2><div><p>${b.why}</p><dl><dt>Time</dt><dd>${big(b.dl[0])}</dd><dt>Presets</dt><dd>${big(b.dl[1])}</dd></dl></div></div><div class="stage ${b.wide ? "wide" : ""}">${STAGES.map(([name, make]) => { const s = make(); s.id = timers.length; s.i = i; timers.push(s); return `<div><p class="cap">${name}</p><div class="mbar ${b.plain ? "pl" : ""}"><span data-menu="${s.id}">${inBar(s)}</span><span data-clock>${TEXT.clock()}</span></div><div class="${klass(s, i)}" data-id="${s.id}" style="${vars(s, i)}">${inner(s, i)}</div></div>`; }).join("")}</div></section>`).join("");
+
+const panel = s => $(`[data-id="${s.id}"]`);
+/** After you did something: the whole panel again, with the focus where it was. */
+const redraw = s => {
+  const el = panel(s), had = document.activeElement, key = el.contains(had) && `[data-a="${had.dataset.a}"]${had.dataset.k !== undefined ? `[data-k="${had.dataset.k}"]` : ""}`;
+  el.className = klass(s, s.i); el.setAttribute("style", vars(s, s.i)); el.innerHTML = inner(s, s.i); paint(el, s); menu(s);
+  if (key) (el.querySelector(key) ?? el.querySelector(".go, button"))?.focus({ focusVisible: false });
+};
+const menu = s => { $(`[data-menu="${s.id}"]`).innerHTML = inBar(s); };
+/** After a second: only what time changes. */
+const tick = s => {
+  const el = panel(s); el.style.setProperty("--p", part(s).toFixed(5));
+  el.querySelectorAll("[data-t]").forEach(n => { n.innerHTML = TEXT[n.dataset.t](s); });
+  el.querySelectorAll("[data-live]").forEach(n => { n.innerHTML = book[s.i].live[n.dataset.live](s); });
+  if (s.run) paint(el, s);
+  menu(s);
+};
+setInterval(() => {
+  clock += speed * 1000;
+  for (const s of timers) {
+    if (s.run) { s.left -= speed; if (s.left <= 0) { const rested = isBreak(s); next(s); s.run = rested ? s.prefs.work : s.prefs.rest; redraw(s); continue; } }
+    tick(s);
+  }
+  document.querySelectorAll("[data-clock]").forEach(n => { n.innerHTML = TEXT.clock(); });
+}, 1000);
+
+const ACT = {
+  start: s => enter(s, "focus"), pause: s => { s.run = !s.run; }, skip: next,
+  stop: s => { s.done = 0; s.open = 0; enter(s, "ready"); },
+  // In a running interval a new preset counts from the next one on.
+  pick: (s, k) => { s.p = +k; if (s.phase === "ready") enter(s, "ready"); else s.done = Math.min(s.done, cur(s).n - 1); },
+  go: (s, k) => { s.p = +k; enter(s, "focus"); },
+  edit: (s, k) => { if (k !== undefined) s.p = +k; s.view = "edit"; s.open = 0; },
+  add: s => { if (s.sets.length < 4) s.sets.push({ f: 15, b: 5, l: 15, n: 4 }); s.p = s.sets.length - 1; s.view = "edit"; s.open = 0; },
+  del: s => { s.sets.splice(s.p, 1); s.p = 0; s.view = "main"; enter(s, "ready"); },
+  back: s => { s.view = "main"; if (s.phase === "ready") enter(s, "ready"); },
+  prefs: s => { s.view = "prefs"; s.open = 0; }, flip: (s, k) => { s.prefs[k] = !s.prefs[k]; },
+  open: s => { s.open = !s.open; }, none: () => {},
+  less: (s, k) => step(s, k, -1), more: (s, k) => step(s, k, 1),
+};
+const step = (s, k, d) => { const by = k === "n" || cur(s)[k] + (d < 0 ? d : 0) < 5 ? 1 : 5, max = FIELDS.find(f => f[0] === k)[3]; cur(s)[k] = Math.max(1, Math.min(max, cur(s)[k] + d * by)); enter(s, "ready"); };
+$("#book").addEventListener("click", e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const s = timers[b.closest("[data-id]").dataset.id]; ACT[b.dataset.a](s, b.dataset.k); redraw(s);
+});
+// What all ten share
+const note = (title, text, act, rest) => `<div class="pn x0 note ${rest ? "break" : ""}">${cv("drop", 30, 43, `data-f="${rest ? .35 : 1}" data-kind="${rest ? "s" : "r"}"`)}<div><b>${title}</b><br><span class="q">${text}</span></div><button class="stamp">${act}</button></div>`;
+const note2 = (title, text, act, rest) => `<div class="pn plain x0 note ${rest ? "break" : ""}"><svg viewBox="0 0 20 20" width="38" height="38">${tomato(rest ? .35 : 1, 0, `n${rest}`, "var(--hot)")}</svg><div><b>${title}</b><br><span class="q">${text}</span></div><button class="stamp">${act}</button></div>`;
+const both = [fresh("ready", undefined, { i: 0 }), fresh("ready", undefined, { i: 5 })], sample = i => { const s = fresh("focus", 16 * 60 + 24, { done: 1 }); s.id = `m${i}`; s.i = i; return s; };
+$("#common").innerHTML = `${both.map((s, n) => `<div><p class="cap">${n ? "6 to 10" : "1 to 5"}</p><div class="pn x0 ${n ? "plain" : ""}" data-n="${n}" style="margin-bottom:12px">${settings(s)}</div>${n ? note2("Time for a break", "5 min, until 14:50", "Skip", 1) + note2("The break is over", "Next: 25/5", "Start", 0) : note("time for a break", "5 min, until 14:50", "skip", 1) + note("the break is over", "next: 25/5", "start", 0)}</div>`).join("")}<div><p class="cap">In the menu bar, with 16:24 left</p><div class="bars">${book.map((b, i) => `<div class="mbar ${b.plain ? "pl" : ""}"><span>${inBar(sample(i))}</span></div><p>${i + 1} ${b.name}</p>`).join("")}</div></div>`;
+$("#common").addEventListener("click", e => { const b = e.target.closest("[role=switch]"); if (b) { const p = both[b.closest("[data-n]").dataset.n].prefs, on = p[b.dataset.k] = !p[b.dataset.k]; b.setAttribute("aria-checked", on); b.lastElementChild.textContent = on ? "ON" : "OFF"; } });
+$("#asks").innerHTML = ["<b>A red icon?</b> It is red while you focus, and the menu bar’s own colour otherwise. It can stay plain.", "<b>Always black?</b> “Light” at the top shows the other side. The app can follow the system or stay black."].map(x => `<li>${x}</li>`).join("");
+
+const root = document.documentElement, mode = $("#mode"), fast = $("#fast");
+const paintAll = () => { timers.forEach(s => paint(panel(s), s)); paint($("#common"), both[0]); };
+fast.onclick = () => { speed = speed === 1 ? 60 : 1; fast.textContent = speed === 1 ? "Faster" : "Real time"; };
+const theme = t => { root.dataset.theme = t; mode.textContent = t === "dark" ? "Light" : "Dark"; paintAll(); };
+mode.onclick = () => theme(root.dataset.theme === "dark" ? "light" : "dark");
+theme(new URLSearchParams(location.search).get("theme") ?? "dark");
+</script>
+</html>
