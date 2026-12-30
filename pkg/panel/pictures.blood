@@ -8,7 +8,7 @@ priv enum Subject {
     Moon { lit: u64, is_red: bool, dark: bool }
     Small { preset: pomodoro.Preset, is_chosen: bool, cells: u64, dark: bool }
     /// For so many letters.
-    Stamp { letters: u64, high: u64, is_red: bool, dark: bool }
+    Stamp { letters: u64, is_red: bool, dark: bool }
 }
 
 priv struct Print { subject: Option<Subject> = .None, image: ui.ImageId = ui.ImageId.none() }
@@ -21,24 +21,23 @@ priv enum Slot {
     Moon
     /// The preset being changed.
     Edited
-    Preset { at: u64, is_chosen: bool }
+    /// Goes by its tag, so that it keeps its picture wherever you drag it.
+    Preset { tag: u64, is_chosen: bool }
     Stamp { word: Word, is_red: bool }
 }
 
 /// What stands on a stamp, by its number of letters.
 @derive(Copy)
-priv enum Word { On, Done, Start, Resume }
+priv enum Word { Done, Start, Resume }
 
 /// How many cells wide the small moons are.
 priv const EDITED: u64 = 52
 priv const PRESET: u64 = 23
-/// How high a stamp for a button is, and one in the settings.
+/// How high a stamp is.
 priv const BUTTON: u64 = 24
-priv const LABEL: u64 = 18
 
 priv fn letters(w: Word) -> u64 {
     match w {
-        .On => 2
         .Done => 4
         .Start => 5
         .Resume => 6
@@ -50,7 +49,7 @@ priv fn place(slot: Slot) -> u64 {
     match slot {
         .Moon => 0
         .Edited => 1
-        .Preset { at, is_chosen } => 2 + 2 * at + (if is_chosen { 1 } else { 0 })
+        .Preset { tag, is_chosen } => 2 + 2 * tag + (if is_chosen { 1 } else { 0 })
         .Stamp { word, is_red } => 2 + 2 * pomodoro.MOST_PRESETS + 2 * letters(word) + (if is_red { 1 } else { 0 })
     }
 }
@@ -61,13 +60,13 @@ priv fn picture(s: State, slot: Slot) -> ui.ImageId {
     if at < prints.len() { prints[at].image } else { ui.ImageId.none() }
 }
 
-priv fn width_of_stamp(letters: u64, high: u64) -> f32 { letters.to_f32() * TEXT * LETTER + (if high == LABEL { 12.0 } else { 18.0 }) }
+priv fn width_of_stamp(letters: u64) -> f32 { letters.to_f32() * TEXT * LETTER + 18.0 }
 
 priv fn Subject.engrave(subject: Subject) -> Picture {
     match subject {
         .Moon { lit, is_red, dark } => moon(lit.to_f32() / 500.0, if is_red { .Red } else { .Bone }, dark)
         .Small { preset, is_chosen, cells, dark } => small_moon(preset, is_chosen, cells, dark)
-        .Stamp { letters, high, is_red, dark } => stamp(width_of_stamp(letters, high), high.to_f32(), is_red, dark)
+        .Stamp { letters, is_red, dark } => stamp(width_of_stamp(letters), BUTTON.to_f32(), is_red, dark)
     }
 }
 
@@ -78,15 +77,14 @@ priv fn subjects(s: State) -> Vec<(Slot, Subject)> {
     let wanted: Vec<(Slot, Subject)> = [
         (.Moon, .Moon { lit: (lit(s) * 500.0).round().to_u64(), is_red, dark })
         (.Edited, .Small { preset: s.settings.preset(), is_chosen: true, cells: EDITED, dark })
-        (.Stamp { word: .On, is_red: true }, .Stamp { letters: 2, high: LABEL, is_red: true, dark })
     ]
     let at: u64 = 0
     for preset in s.settings.presets() {
-        for is_chosen in [false, true] { wanted.push((.Preset { at, is_chosen }, .Small { preset, is_chosen, cells: PRESET, dark })) }
+        for is_chosen in [false, true] { wanted.push((.Preset { tag: s.tags[at], is_chosen }, .Small { preset, is_chosen, cells: PRESET, dark })) }
         at += 1
     }
     for word in [Word.Done, .Start, .Resume] {
-        for red in [false, true] { wanted.push((.Stamp { word, is_red: red }, .Stamp { letters: letters(word), high: BUTTON, is_red: red, dark })) }
+        for red in [false, true] { wanted.push((.Stamp { word, is_red: red }, .Stamp { letters: letters(word), is_red: red, dark })) }
     }
     wanted
 }

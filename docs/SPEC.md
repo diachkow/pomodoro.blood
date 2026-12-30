@@ -15,6 +15,8 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 ## Presets
 
 - At first there are 25/5, 50/10 and 40/20. You can change and delete each of them, and have up to four. One always stays.
+- Drag them into the order you like, or move the one the keyboard is on with ⌥← and ⌥→.
+- Type a number, or press − and + for one more or less. Holding them goes on until you let go, and gets faster. ↑ and ↓ do the same in the field. Too much becomes the most there can be.
 - Focus and the long break take 1 to 60 minutes, a break 1 to 30, and a set 1 to 8 rounds.
 - The one you used last is chosen the next time.
 
@@ -28,8 +30,8 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 | | At first |
 |---|---|
 | Time in the menu bar | on |
-| Start breaks by themselves | on |
-| Start focus by itself | off |
+| Auto-start breaks | on |
+| Auto-start focus | off |
 | Sound at the end | on |
 | Open at login | off |
 

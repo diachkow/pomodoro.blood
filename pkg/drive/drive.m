@@ -216,6 +216,11 @@ static void drive(NSString *line) {
             [NSApp postEvent:[NSEvent mouseEventWithType:up ? NSEventTypeLeftMouseUp : NSEventTypeLeftMouseDown location:at
                                  modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
                                  windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1] atStart:NO];
+    } else if (([what isEqual:@"down"] || [what isEqual:@"drag"] || [what isEqual:@"up"]) && words.count == 3) { // <x> <y>, as for click
+        NSPoint at = NSMakePoint(words[1].doubleValue, window.contentView.bounds.size.height - words[2].doubleValue);
+        NSEventType type = [what isEqual:@"down"] ? NSEventTypeLeftMouseDown : [what isEqual:@"up"] ? NSEventTypeLeftMouseUp : NSEventTypeLeftMouseDragged;
+        [NSApp postEvent:[NSEvent mouseEventWithType:type location:at modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
+                             windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1] atStart:NO];
     } else if ([what isEqual:@"leave"]) { // as if another app got the keyboard
         lose_key(window);
     } else if ([what isEqual:@"look"] && words.count >= 2) { // look light|dark [less-motion]

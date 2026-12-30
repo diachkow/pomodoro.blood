@@ -19,6 +19,9 @@ priv struct Palette {
     /// Words that can wait. Still easy to read.
     quiet: ui.Color
     edge: ui.Color
+    /// What you type into, and the line around everything in the settings that you can use. It stands out by at least 3 to 1.
+    field: ui.Color
+    control: ui.Color
     /// Focus, as a word. On a stamp it is a little darker, and the same by day and by night.
     red: ui.Color
 }
@@ -30,9 +33,15 @@ priv fn rgb(hex: u32) -> ui.Color { ui.Color.from_rgb(hex, 1.0) }
 
 priv fn palette(dark: bool) -> Palette {
     if dark {
-        Palette { ground: rgb(0x0e0e0e), raised: rgb(0x171614), ink: rgb(0xe9e7e2), quiet: rgb(0xa09a90), edge: rgb(edge_of(dark)), red: rgb(0xff4a60) }
+        Palette {
+            ground: rgb(0x0e0e0e), raised: rgb(0x171614), ink: rgb(0xe9e7e2), quiet: rgb(0xa09a90), edge: rgb(edge_of(dark))
+            field: rgb(0x1c1a18), control: rgb(0x7f7971), red: rgb(0xff4a60)
+        }
     } else {
-        Palette { ground: rgb(0xefede7), raised: rgb(0xe2dfd7), ink: rgb(0x14120f), quiet: rgb(0x5f5a52), edge: rgb(edge_of(dark)), red: rgb(0xb8122b) }
+        Palette {
+            ground: rgb(0xefede7), raised: rgb(0xe2dfd7), ink: rgb(0x14120f), quiet: rgb(0x5f5a52), edge: rgb(edge_of(dark))
+            field: rgb(0xffffff), control: rgb(0x7d776d), red: rgb(0xb8122b)
+        }
     }
 }
 
@@ -55,6 +64,10 @@ priv fn inks_of(dark: bool) -> Inks {
         Inks { red: [220, 31, 58], glint: [255, 236, 230], bone: [20, 18, 15], gone: [176, 171, 160], dark: [20, 18, 15] }
     }
 }
+
+/// The red of the moon, by day and by night. White is readable on it.
+priv const BLOOD: u32 = 0xdc1f3a
+priv const WHITE: u32 = 0xffffff
 
 priv fn font(size: f32, face: u8) -> ui.Font { ui.Font { size_pt: size, face, explicit_face: true } }
 

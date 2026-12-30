@@ -30,13 +30,30 @@ pub struct State {
     /// Where the keyboard is, if that is worth a ring.
     pub ring: ui.Id = ui.Id.none()
     pub pictures: Pictures = Pictures {}
+    /// A name for every preset that it keeps wherever you drag it. Below `MOST_PRESETS`.
+    pub tags: Vec<u64>
+    pub drag: Option<Drag> = .None
+    /// The numbers on the page of a preset, as typed, in the order of `PARTS`.
+    pub fields: Vec<ui.TextField> = []
+    /// The one the keyboard is in.
+    pub typing: Option<pomodoro.Part> = .None
+    /// The button you hold.
+    priv hold: Option<Hold> = .None
+    /// Counts what you pressed, to tell a hold from the one before it.
+    priv presses: u64 = 0
     /// When the panel lost the keyboard, which a click on its own icon may do a moment before it counts as one.
     priv left: u64 = 0
     /// The panel had the keyboard since it opened, so losing it means you left.
     priv had_keyboard: bool = false
 }
 
+/// A preset on its way to another place. Until `is_held`, it may still be a click.
 @derive(Copy)
+pub struct Drag { pub from_: u64, pub to: u64, pub dx: f32 = 0.0, pub is_held: bool = false }
+
+@derive(Copy)
+priv struct Hold { part: pomodoro.Part, more: bool, count: u64 = 0 }
+
 pub enum Msg {
     /// Something happened outside the panel.
     Wake
@@ -53,6 +70,23 @@ pub enum Msg {
     Pick(u64)
     Add
     Step { part: pomodoro.Part, more: bool }
+    /// The same, over and over, until `LetGo`.
+    Hold { part: pomodoro.Part, more: bool }
+    /// Whatever began with this press is still held.
+    StillHeld(u64)
+    /// Ends a hold, and gives up a drag.
+    LetGo
+    Type { part: pomodoro.Part, change: ui.FieldChange }
+    /// The keyboard came into this number, or left it.
+    Typing(pomodoro.Part)
+    Settle(pomodoro.Part)
+    /// You pressed Return in it.
+    Accept(pomodoro.Part)
+    Grab(u64)
+    Drag { dx: f32 }
+    Drop
+    /// Puts the preset at this place one further.
+    Shift { at: u64, right: bool }
     Remove
     Show(Page)
     Flip(Switch)
@@ -63,7 +97,8 @@ pub enum Msg {
 priv const MOMENT: u64 = 300_000_000
 
 pub fn State.new(looks: pomodoro.mac.Looks, move settings: pomodoro.Settings) -> State needs { pomodoro.mac.AtLogin, std.sys.Clock } {
-    State { looks, settings: move settings, now: std.sys.Clock.wall(), opens_at_login: pomodoro.mac.AtLogin.is_on() }
+    let tags = [at for at in 0..settings.presets().len]
+    State { looks, settings: move settings, tags, now: std.sys.Clock.wall(), opens_at_login: pomodoro.mac.AtLogin.is_on() }
 }
 
 pub fn State.is_on(s: State, which: Switch) -> bool {
@@ -96,35 +131,168 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
                 s.is_open = false
             }
         }
-        .Close => if s.page is .Timer { s.is_open = false } else { s.page = .Timer }
+        .Close => if s.page is .Timer { s.is_open = false } else { show(mut s, .Timer) }
         .Toggle => toggle(mut s)
         .Skip => skip(mut s)
         .Stop => {
             s.timer = .Idle
             pomodoro.Notices.clear()
         }
-        .Pick(at) => {
-            s.settings.choose(at)
-            save(mut s)
-        }
+        .Pick(at) => pick(mut s, at)
         .Add => {
-            s.settings.add(pomodoro.Preset.new(15, 5, 15, 4))
-            s.page = .Preset
+            for tag in 0..pomodoro.MOST_PRESETS { if !s.tags.contains(tag) && s.settings.has_room() {
+                s.tags.push(tag)
+                s.settings.add(pomodoro.Preset.new(15, 5, 15, 4))
+                break
+            } }
+            show(mut s, .Preset)
             save(mut s)
         }
         .Step { part, more } => {
-            s.settings.change(s.settings.preset().step(part, more))
+            step(mut s, part, more)
             save(mut s)
         }
+        .Hold { part, more } => {
+            step(mut s, part, more)
+            s.presses += 1
+            s.hold = .Some(Hold { part, more })
+            cmds.after(std.time.millis(400), .StillHeld(s.presses))
+        }
+        .StillHeld(press) => if press == s.presses {
+            if s.hold is .Some(hold) {
+                let before = s.settings.preset()
+                step(mut s, hold.part, hold.more)
+                // At the end its button is disabled, and wouldn't hear that you let go.
+                if s.settings.preset() == before {
+                    let_go(mut s)
+                    return
+                }
+                s.hold = .Some(Hold { count: hold.count + 1, ..hold })
+                // Faster once it is clear that you want to go far.
+                cmds.after(std.time.millis(if hold.count < 8 { 110 } else { 45 }), .StillHeld(press))
+            } else if s.drag is .Some(drag) { s.drag = .Some(Drag { is_held: true, ..drag }) }
+        }
+        .LetGo => let_go(mut s)
+        .Type { part, change } => {
+            let _ = s.fields[place_of(part)].apply_change(change)
+            // Only digits, and no more than there can be.
+            let digits = ""
+            for ch in s.fields[place_of(part)].value.chars() { if ch >= 48 && ch <= 57 && digits.len() < 2 { digits.push(std.text.from_scalar(ch)) } }
+            if digits != s.fields[place_of(part)].value { s.fields[place_of(part)].set(digits) }
+            if typed(s.fields[place_of(part)], part) is .Some(count) {
+                s.settings.change(s.settings.preset().with(part, count))
+                save(mut s)
+            }
+        }
+        .Typing(part) => {
+            s.typing = .Some(part)
+            // So that you can type over it.
+            s.fields[place_of(part)].select_all()
+        }
+        .Settle(part) => {
+            // Too much becomes the most there can be. Nothing at all changes nothing.
+            let text = s.fields[place_of(part)].value.clone()
+            if typed(s.fields[place_of(part)], part) is .None && !text.is_empty() {
+                s.settings.change(s.settings.preset().with(part, std.num.parse_u64(text) ?? 1))
+                save(mut s)
+            }
+            fill(mut s, part)
+            if s.typing == .Some(part) { s.typing = .None }
+        }
+        .Accept(part) => {
+            on(mut s, .Settle(part), mut cmds)
+            on(mut s, .Typing(part), mut cmds)
+        }
+        .Grab(at) => {
+            s.presses += 1
+            s.drag = .Some(Drag { from_: at, to: at })
+            cmds.after(std.time.millis(220), .StillHeld(s.presses))
+        }
+        .Drag { dx } => if s.drag is .Some(drag) {
+            let last = (s.settings.presets().len - 1).to_f32()
+            let to = std.f32.clamp((drag.from_.to_f32() + dx / pitch(s)).round(), 0.0, last).to_u64()
+            s.drag = .Some(Drag { dx, to, is_held: drag.is_held || dx.abs() > 4.0, ..drag })
+        }
+        .Drop => {
+            if s.drag is .Some(drag) { if drag.is_held { reorder(mut s, drag.from_, drag.to) } else { pick(mut s, drag.from_) } }
+            s.drag = .None
+            s.presses += 1
+        }
+        .Shift { at, right } => {
+            let last = s.settings.presets().len - 1
+            reorder(mut s, at, if right { std.num.min(at + 1, last) } else { at.saturating_sub(1) })
+        }
         .Remove => {
+            let gone = s.settings.chosen()
+            s.tags = [s.tags[at] for at in 0..s.tags.len() if at != gone]
             s.settings.remove()
             s.page = .Timer
             save(mut s)
         }
-        .Show(page) => s.page = page
+        .Show(page) => show(mut s, page)
         .Flip(which) => flip(mut s, which)
         .Quit => cmds.quit()
     }
+    // Whoever left can't be holding anything.
+    if !s.is_open { let_go(mut s) }
+}
+
+/// Where the number of `part` is in `fields`.
+priv fn place_of(part: pomodoro.Part) -> u64 {
+    match part {
+        .Focus => 0
+        .Rest => 1
+        .LongRest => 2
+        .Rounds => 3
+    }
+}
+
+/// The number in a field, if it is one that `part` can have.
+priv fn typed(field: ui.TextField, part: pomodoro.Part) -> Option<u64> {
+    // Anything else isn't a number, and that is the answer.
+    let count = std.num.parse_u64(field.value) ?? 0
+    if count >= 1 && count <= part.most() { .Some(count) } else { .None }
+}
+
+/// Writes the number that counts into its field.
+priv fn fill(mut s: State, part: pomodoro.Part) {
+    let text = "${s.settings.preset().get(part)}"
+    if s.fields[place_of(part)].value != text { s.fields[place_of(part)].set(text) }
+    // So that you can type over it.
+    if s.typing == .Some(part) { s.fields[place_of(part)].select_all() }
+}
+
+priv fn show(mut s: State, page: Page) {
+    s.page = page
+    s.typing = .None
+    if page is .Preset { s.fields = [ui.TextField { value: "${s.settings.preset().get(part)}" } for part in pomodoro.PARTS] }
+}
+
+priv fn step(mut s: State, part: pomodoro.Part, more: bool) {
+    let preset = s.settings.preset()
+    let count = preset.get(part)
+    s.settings.change(preset.with(part, if more { count + 1 } else { count - 1 }))
+    fill(mut s, part)
+}
+
+priv fn pick(mut s: State, at: u64) needs { pomodoro.Storage } {
+    s.settings.choose(at)
+    save(mut s)
+}
+
+priv fn reorder(mut s: State, from_: u64, to: u64) needs { pomodoro.Storage } {
+    if from_ == to { return }
+    s.tags = pomodoro.moved(s.tags, from_, to)
+    s.settings.reorder(from_, to)
+    save(mut s)
+}
+
+priv fn let_go(mut s: State) needs { pomodoro.Storage } {
+    s.drag = .None
+    s.presses += 1
+    if s.hold is .None { return }
+    s.hold = .None
+    save(mut s)
 }
 
 /// Looks at the clock, and tells you if that ended an interval.

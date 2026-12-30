@@ -3,8 +3,8 @@ namespace pomodoro.panel
 
 priv fn draw_preset(s: State, p: Palette, mut v: ui.View<Msg>) {
     let preset = s.settings.preset()
-    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, ARROW + 16.0, 0.0, 13.0) }) { mut v =>
-        v.row("head", ui.Box { h: .Fixed { pt: 162.0 }, align: .Center, pad: sides(EDGE, 0.0, EDGE, 0.0) }) { mut v =>
+    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, ARROW + 12.0, 0.0, 13.0) }) { mut v =>
+        v.row("head", ui.Box { h: .Fixed { pt: 132.0 }, align: .Center, pad: sides(EDGE, 0.0, EDGE, 0.0) }) { mut v =>
             let focus = "${preset.get(.Focus)}"
             v.row("name", ui.Box { w: .Fixed { pt: 150.0 }, h: .Fixed { pt: 56.0 } }) { mut v =>
                 v.describe_label("${preset.get(.Focus)} minutes, then ${preset.get(.Rest)}")
@@ -26,35 +26,62 @@ priv fn draw_preset(s: State, p: Palette, mut v: ui.View<Msg>) {
     }
 }
 
+/// A number you can type, with less and more next to it.
 priv fn amount(s: State, p: Palette, preset: pomodoro.Preset, part: pomodoro.Part, mut v: ui.View<Msg>) {
-    let (label, unit) = match part {
-        .Focus => ("focus", " min")
-        .Rest => ("break", " min")
-        .LongRest => ("long break", " min")
-        .Rounds => ("rounds", "")
+    let (label, is_time) = match part {
+        .Focus => ("focus", true)
+        .Rest => ("break", true)
+        .LongRest => ("long break", true)
+        .Rounds => ("rounds", false)
     }
-    let value = "${preset.get(part)}$unit"
-    v.row(label, ui.Box { h: .Fixed { pt: 29.0 }, align: .Center, pad: sides(EDGE, 0.0, EDGE, 0.0) }) { mut v =>
-        text(mut v, "label", label, TEXT, PLAIN, p.quiet)
+    v.row(label, ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: sides(EDGE, 0.0, EDGE, 0.0) }) { mut v =>
+        text(mut v, "label", label, TEXT, PLAIN, p.ink)
+        v.decorative()
         v.space()
-        text(mut v, "value", value, TEXT, BOLD, p.ink)
-        v.spacer("before", .Fixed { pt: 10.0 }, .Fixed { pt: 1.0 })
-        stepper(s, p, "−", "$label: less", .Step { part, more: false }, mut v)
-        v.spacer("between", .Fixed { pt: 3.0 }, .Fixed { pt: 1.0 })
-        stepper(s, p, "+", "$label: more", .Step { part, more: true }, mut v)
+        let at = place_of(part)
+        let is_right = typed(s.fields[at], part) is .Some(_)
+        let look = v.style(ui.Style {
+            font: ui.Font { align: .Center, ..font(14.0, BOLD) }, color: .Some(p.ink), caret_ink: .Some(p.red), bg: .Some(p.field), radius: 6.0
+            border_w: if s.typing == .Some(part) || !is_right { 2.0 } else { 1.0 }
+            border: .Some(if !is_right { p.red } else if s.typing == .Some(part) { p.ink } else { p.control })
+        })
+        let spec = ui.FieldSpec { w: .Fixed { pt: 46.0 }, h: .Fixed { pt: SIDE }, style: look }
+        let spoken = if is_time { "$label, minutes" } else { "$label" }
+        // pkg/ui would write the label into an empty field.
+        v.text_field("field", " ", s.fields[at], spec) { move change => .Type { part, change } }
+        v.describe_label(spoken)
+        v.on_key(.Up, ui.Mods {}, .Step { part, more: true })
+        v.on_key(.Down, ui.Mods {}, .Step { part, more: false })
+        v.on_key(.Enter, ui.Mods {}, .Accept(part))
+        v.on_input_masked(ui.InputMask.focus_change(), { move e =>
+            match e.kind {
+                .Focus => .Send(.Typing(part))
+                .Blur => .Send(.Settle(part))
+                _ => .Pass
+            }
+        })
+        // What is allowed takes the place of the unit when it matters.
+        let beside = if !is_right { "1–${part.most()}" } else if is_time { "min" } else { "" }
+        v.row("unit", ui.Box { w: .Fixed { pt: 42.0 }, h: .Fixed { pt: SIDE }, align: .Center, pad: sides(6.0, 0.0, 0.0, 0.0) }) { mut v =>
+            text(mut v, "words", beside, TEXT, PLAIN, if is_right { p.quiet } else { p.red })
+        }
+        let count = preset.get(part)
+        stepper(s, p, part, false, "$label: less", count <= 1, mut v)
+        v.spacer("between", .Fixed { pt: 5.0 }, .Fixed { pt: 1.0 })
+        stepper(s, p, part, true, "$label: more", count >= part.most(), mut v)
     }
 }
 
 priv fn draw_settings(s: State, p: Palette, mut v: ui.View<Msg>) {
-    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, ARROW + 16.0, 0.0, 13.0) }) { mut v =>
-        v.row("shortcut", ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: sides(EDGE, 0.0, EDGE, 0.0) }) { mut v =>
-            text(mut v, "words", "start or pause anywhere", TEXT, PLAIN, p.ink)
+    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, ARROW + 14.0, 0.0, 13.0) }) { mut v =>
+        v.row("shortcut", ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: sides(EDGE, 0.0, EDGE, 0.0), gap: 3.0 }) { mut v =>
+            text(mut v, "words", "start/pause anywhere", TEXT, PLAIN, p.ink)
             v.space()
-            v.text("keys", if s.has_shortcut { "⌃⌥P" } else { "⌃⌥P is taken" }, v.style(ui.Style { font: ui.Font.sized(TEXT, 0), color: .Some(p.quiet) }))
+            if s.has_shortcut { for key in ["⌃", "⌥", "P"] { key_cap(p, key, mut v) } } else { text(mut v, "taken", "taken", TEXT, PLAIN, p.red) }
         }
         switch(s, p, "time in the menu bar", .ShowsTime, mut v)
-        switch(s, p, "start breaks by themselves", .StartsRest, mut v)
-        switch(s, p, "start focus by itself", .StartsFocus, mut v)
+        switch(s, p, "auto-start breaks", .StartsRest, mut v)
+        switch(s, p, "auto-start focus", .StartsFocus, mut v)
         switch(s, p, "sound at the end", .Rings, mut v)
         switch(s, p, "open at login", .AtLogin, mut v)
         v.space()
@@ -63,5 +90,13 @@ priv fn draw_settings(s: State, p: Palette, mut v: ui.View<Msg>) {
             v.space()
             stamped(s, p, "done", .Done, true, .Show(.Timer), mut v)
         }
+    }
+}
+
+/// A key of the keyboard. No line of its own, so that it doesn't look like something to press.
+priv fn key_cap(p: Palette, key: str, mut v: ui.View<Msg>) {
+    let look = v.style(ui.Style { bg: .Some(p.raised.mix_srgb(p.ink, 0.1)), radius: 5.0 })
+    v.row(key, ui.Box { style: look, w: .Fixed { pt: 21.0 }, h: .Fixed { pt: 21.0 }, align: .Center, justify: .Center }) { mut v =>
+        v.text("key", key, v.style(ui.Style { font: ui.Font.sized(TEXT, 0), color: .Some(p.ink) }))
     }
 }

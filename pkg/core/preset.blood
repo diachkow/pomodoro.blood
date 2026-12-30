@@ -43,16 +43,13 @@ pub fn Preset.get(p: Preset, part: Part) -> u64 {
     }
 }
 
-/// A little more or less of `part`: five minutes, or one where that is a lot.
-pub fn Preset.step(p: Preset, part: Part, more: bool) -> Preset {
-    let now = p.get(part)
-    let by: u64 = if part is .Rounds || now < 5 || (!more && now < 10) { 1 } else { 5 }
-    let then = if more { now + by } else { now - std.num.min(by, now) }
+/// The nearest preset with this much of `part`.
+pub fn Preset.with(p: Preset, part: Part, count: u64) -> Preset {
     match part {
-        .Focus => Preset.new(then, p.rest, p.long_rest, p.rounds)
-        .Rest => Preset.new(p.focus, then, p.long_rest, p.rounds)
-        .LongRest => Preset.new(p.focus, p.rest, then, p.rounds)
-        .Rounds => Preset.new(p.focus, p.rest, p.long_rest, then)
+        .Focus => Preset.new(count, p.rest, p.long_rest, p.rounds)
+        .Rest => Preset.new(p.focus, count, p.long_rest, p.rounds)
+        .LongRest => Preset.new(p.focus, p.rest, count, p.rounds)
+        .Rounds => Preset.new(p.focus, p.rest, p.long_rest, count)
     }
 }
 

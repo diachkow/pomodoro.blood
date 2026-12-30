@@ -132,5 +132,6 @@ Those marked ✓ were seen on Blood 0.0.26. The others come from the user's earl
 | ✓ `no method` for a method that is there | a `priv fn T.f` is only for its own file | a private function: `priv fn f(t: T)` |
 | ✓ a time measured with `std.sys.Clock.now()` is too short | it stands still while the Mac sleeps | `std.sys.Clock.wall()` |
 | ✓ `v.key` never gets the space bar | it is `.Space`, not a `Char` | `v.key(.Space, ..)` |
+| ✓ a button that was held never gets its `.Up` | it was disabled or removed meanwhile | end the hold yourself when that happens |
 | ✓ a picture in a window looks blurred | it stands between two pixels | a size and a place in half points |
 | ✓ `std.sys.Host is the whole machine, and only a program root grants it` | another package lists this app in its `deps` | put what they share in a package of its own, as `pkg/panel` |

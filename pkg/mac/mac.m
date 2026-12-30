@@ -248,42 +248,56 @@ static CGPathRef panel_shape(CGSize size, CGFloat high, CGFloat tip) CF_RETURNS_
     return path;
 }
 
-// Cuts the window called `title` into a panel with an arrow `high` that points at the icon, with a line of the colour `edge`
-// around it. pkg/ui makes its panels rectangles. Call it as often as you like: it does nothing if nothing changed.
-void pomodoro_mac_dress(const uint8_t *title, size_t length, float high, uint32_t edge) {
-    static __weak NSWindow *panel;
-    static CAShapeLayer *line;
+static __weak NSWindow *g_panel;
+static CAShapeLayer *g_edge;
+static CGFloat g_arrow;
+static uint32_t g_edge_color;
+
+// Cuts the panel to its shape, if that changed.
+static void shape_panel(void) {
     static CGSize size;
     static CGFloat tip;
     static uint32_t drawn;
-    if (!panel) {
-        NSString *wanted = [[NSString alloc] initWithBytes:title length:length encoding:NSUTF8StringEncoding];
-        for (NSWindow *window in NSApp.windows) if ([window.title isEqual:wanted]) panel = window;
-        if (!panel) return;
-        panel.animationBehavior = NSWindowAnimationBehaviorUtilityWindow;
-        panel.contentView.layer.mask = [CAShapeLayer layer];
-        line = [CAShapeLayer layer];
-        line.fillColor = NULL;
-        line.lineWidth = 2; // the outer half is cut off
-        line.zPosition = 1000;
-        [panel.contentView.layer addSublayer:line];
-    }
-    CGSize now = panel.contentView.bounds.size;
+    if (!g_panel) return;
+    CGSize now = g_panel.contentView.bounds.size;
     // The icon moves when the time appears next to it, and at the edge of the screen the panel isn't centred under it.
     NSWindow *bar = g_icon.button.window;
-    CGFloat at = bar ? NSMidX(bar.frame) - NSMinX(panel.frame) : now.width / 2;
+    CGFloat at = bar ? NSMidX(bar.frame) - NSMinX(g_panel.frame) : now.width / 2;
     at = round(fmax(26, fmin(at, now.width - 26)));
-    if (CGSizeEqualToSize(now, size) && at == tip && edge == drawn) return;
-    size = now; tip = at; drawn = edge;
-    CGPathRef path = panel_shape(size, high, tip);
+    if (CGSizeEqualToSize(now, size) && at == tip && g_edge_color == drawn) return;
+    size = now; tip = at; drawn = g_edge_color;
+    CGPathRef path = panel_shape(size, g_arrow, tip);
     [CATransaction begin];
     CATransaction.disableActions = YES;
-    ((CAShapeLayer *)panel.contentView.layer.mask).path = path;
-    line.path = path;
-    line.strokeColor = color(edge).CGColor;
+    ((CAShapeLayer *)g_panel.contentView.layer.mask).path = path;
+    g_edge.path = path;
+    g_edge.strokeColor = color(g_edge_color).CGColor;
     [CATransaction commit];
     CGPathRelease(path);
-    [panel invalidateShadow];
+    [g_panel invalidateShadow];
+}
+
+// Turns the window called `title` into a panel with an arrow `high` that points at the icon, with a line of the colour `edge`
+// around it. pkg/ui makes its panels rectangles. Call it as often as you like.
+void pomodoro_mac_dress(const uint8_t *title, size_t length, float high, uint32_t edge) {
+    g_arrow = high;
+    g_edge_color = edge;
+    if (!g_panel) {
+        NSString *wanted = [[NSString alloc] initWithBytes:title length:length encoding:NSUTF8StringEncoding];
+        for (NSWindow *window in NSApp.windows) if ([window.title isEqual:wanted]) g_panel = window;
+        if (!g_panel) return;
+        g_panel.animationBehavior = NSWindowAnimationBehaviorUtilityWindow;
+        g_panel.contentView.layer.mask = [CAShapeLayer layer];
+        g_edge = [CAShapeLayer layer];
+        g_edge.fillColor = NULL;
+        g_edge.lineWidth = 2; // the outer half is cut off
+        g_edge.zPosition = 1000;
+        [g_panel.contentView.layer addSublayer:g_edge];
+        // At once, or it would keep the shape of its old size until something else happens.
+        [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidResizeNotification object:g_panel queue:nil
+            usingBlock:^(NSNotification *note) { (void)note; shape_panel(); }];
+    }
+    shape_panel();
 }
 
 bool pomodoro_mac_opens_at_login(void) { return SMAppService.mainAppService.status == SMAppServiceStatusEnabled; }

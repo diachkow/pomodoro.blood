@@ -6,7 +6,9 @@ priv const WIDTH: f32 = 280.0
 priv const EDGE: f32 = 18.0
 /// Between the edges.
 priv const ROOM: f32 = WIDTH - 2.0 * EDGE
-priv const LINE: f32 = 31.0
+/// How high a line in the settings is, and what stands in it to press.
+priv const LINE: f32 = 38.0
+priv const SIDE: f32 = 28.0
 /// The arrow at the top. Six cells of the moon, which reaches into it.
 priv const ARROW: f32 = 9.0
 
@@ -90,15 +92,16 @@ priv fn poster(words: str, x: f32, y: f32, size: f32, color: ui.Color, mut v: ui
 
 /// The presets, and everything else you can do before you start.
 priv fn choices(s: State, p: Palette, mut v: ui.View<Msg>) {
-    let dense = !s.settings.has_room()
-    let row = ui.Box { h: .Fixed { pt: 58.0 }, gap: if dense { 5.0 } else { 9.0 }, align: .End, pad: sides(EDGE, 0.0, EDGE - ROUGH, 0.0) }
-    v.row("presets", row) { mut v =>
-        let at: u64 = 0
-        for preset in s.settings.presets() {
-            choice(s, p, preset, at, mut v)
-            at += 1
+    let has_room = s.settings.has_room()
+    let presets = s.settings.presets()
+    v.row("presets", ui.Box { h: .Fixed { pt: 58.0 }, align: .End, pad: sides(EDGE, 0.0, EDGE - ROUGH, 0.0) }) { mut v =>
+        v.stack("shelf", ui.Box { w: .Fixed { pt: presets.len.to_f32() * pitch(s) }, h: .Fixed { pt: 56.0 } }) { mut v =>
+            // The one you drag comes last, or it would go behind the others.
+            for is_last in [false, true] {
+                for at in 0..presets.len { if is_dragged(s, at) == is_last { choice(s, p, presets[at], at, mut v) } }
+            }
         }
-        if !dense { word(s, p, "+", "new preset", 19.0, p.quiet, .Add, mut v) }
+        if has_room { word(s, p, "+", "new preset", 19.0, p.quiet, .Add, mut v) }
         v.space()
         stamped(s, p, "start", .Start, true, .Toggle, mut v)
     }
@@ -111,24 +114,54 @@ priv fn choices(s: State, p: Palette, mut v: ui.View<Msg>) {
     }
 }
 
+/// From one preset to the next. Narrower when there is no `+` but one more of them.
+priv fn pitch(s: State) -> f32 { if s.settings.has_room() { 48.5 } else { 41.5 } }
+
+priv fn is_dragged(s: State, at: u64) -> bool { if s.drag is .Some(drag) { drag.is_held && drag.from_ == at } else { false } }
+
 priv fn choice(s: State, p: Palette, preset: pomodoro.Preset, at: u64, mut v: ui.View<Msg>) {
+    let tag = s.tags[at]
     let is_chosen = at == s.settings.chosen()
     let name = preset.name()
     let side = PRESET.to_f32() * CELL
     // Room for `50/10`, and for the moon to stand exactly on the pixels.
     let wide: f32 = if s.settings.has_room() { 39.5 } else { 36.5 }
     let size: f32 = if s.settings.has_room() { TEXT } else { 12.0 }
-    v.col_ix(at, ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: 56.0 }, align: .Center }) { mut v =>
-        v.on_click(.Pick(at))
-        v.describe_label("${preset.get(.Focus)} minutes, then ${preset.get(.Rest)}")
-        v.describe(ui.SELECTABLE | (if is_chosen { ui.SELECTED } else { 0u8 }), "")
-        ring(s, p, wide, 56.0, mut v)
-        let look = v.style(ui.Style { opacity: if is_chosen { 1.0 } else { 0.62 }, hover_opacity: .Some(1.0), inherit_hover: true })
-        v.image_styled("moon", ui.Size { w: side, h: side }, picture(s, .Preset { at, is_chosen }), look)
-        v.decorative()
-        v.row("under", ui.Box { h: .Fixed { pt: 22.0 }, align: .Center, justify: .Center }) { mut v =>
-            text(mut v, "name", name, size, if is_chosen { BOLD } else { PLAIN }, if is_chosen { p.ink } else { p.quiet })
+    // The others make room while you drag one over them.
+    let place = if s.drag is .Some(drag) && drag.is_held { pomodoro.moved_to(at, drag.from_, drag.to) } else { at }
+    let last = (s.settings.presets().len - 1).to_f32() * pitch(s)
+    let x = v.spring("x$tag", place.to_f32() * pitch(s), motion.REFLOW)
+    if s.drag is .Some(drag) && is_dragged(s, at) { x = std.f32.clamp(at.to_f32() * pitch(s) + drag.dx, 0.0, last) }
+    // On half points, or the moon would blur.
+    let left = (2.0 * x).round() / 2.0
+    v.row("place$tag", ui.Box { w: .Hug, h: .Fixed { pt: 56.0 }, pad: sides(left, 0.0, 0.0, 0.0) }) { mut v =>
+        v.col("preset", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: 56.0 }, align: .Center }) { mut v =>
+            v.on_click(.Pick(at))
+            v.on_drag { e =>
+                match e.kind {
+                    .Start => .Some(.Grab(at))
+                    .Move => .Some(.Drag { dx: e.dx })
+                    .End => .Some(.Drop)
+                    .Cancel => .Some(.LetGo)
+                }
+            }
+            v.on_key(.Left, ui.Mods { opt: true }, .Shift { at, right: false })
+            v.on_key(.Right, ui.Mods { opt: true }, .Shift { at, right: true })
+            v.describe_label("${preset.get(.Focus)} minutes, then ${preset.get(.Rest)}")
+            v.describe(ui.SELECTABLE | (if is_chosen { ui.SELECTED } else { 0u8 }), "")
+            if is_dragged(s, at) {
+                let under = ui.Rect.new(-3.0, -3.0, wide + 6.0, 62.0)
+                let _ = v.paint_rect(ui.PaintRect { at: under, fill: p.raised, radius: 7.0, border_w: 1.0, border_color: p.control })
+            }
+            ring(s, p, wide, 56.0, mut v)
+            let is_bright = is_chosen || is_dragged(s, at)
+            let look = v.style(ui.Style { opacity: if is_bright { 1.0 } else { 0.62 }, hover_opacity: .Some(1.0), inherit_hover: true })
+            v.image_styled("moon", ui.Size { w: side, h: side }, picture(s, .Preset { tag, is_chosen }), look)
             v.decorative()
+            v.row("under", ui.Box { h: .Fixed { pt: 22.0 }, align: .Center, justify: .Center }) { mut v =>
+                text(mut v, "name", name, size, if is_chosen { BOLD } else { PLAIN }, if is_bright { p.ink } else { p.quiet })
+                v.decorative()
+            }
         }
     }
 }

@@ -6,6 +6,7 @@
 #   mise run desktop shot <name>      save build/desktop/shots/<name>.png and print its path
 #   mise run desktop tree             print what VoiceOver sees, with the middle of each thing, for `click`
 #   mise run desktop click <x> <y>    click a point of the panel, from its top left corner
+#   mise run desktop down <x> <y>     press the mouse there and hold it. Then drag <x> <y>, as often as you like, and up <x> <y>
 #   mise run desktop press <key...>   press keys in order: l  ?  tab  space  enter  escape  shift+tab  cmd+q
 #   mise run desktop type <text>      type text exactly
 #   mise run desktop paste <text>     paste text, from a clipboard of its own
@@ -65,7 +66,7 @@ case $command in
     text=$*
     while [ -n "$text" ]; do tell type "${text:0:16}"; text=${text:16}; done
     ;;
-  paste | click | look | leave) tell "$command" "$@" ;;
+  paste | click | down | drag | up | look | leave) tell "$command" "$@" ;;
   tree) need_app; "$(tool tree)" "$(cat "$run/pid")" ;;
   shot)
     need_app

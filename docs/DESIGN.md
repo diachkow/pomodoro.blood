@@ -17,14 +17,15 @@ The colours are in `pkg/panel/look.blood`, by role. Light and dark follow the sy
 
 - **Type:** Anton for the time, 74 in the panel. OpenMono Kinky for words, 13. Both come with the app, under the SIL Open Font License. The menu bar and the notifications use the system's typeface and ordinary capitals, like their neighbours.
 - **The pictures** are computed in `engraving.blood`: a brightness for every cell of 1.5 points, turned into flat ink by a pattern of 8 × 8. They must stand exactly on the pixels of the screen, or they blur.
-- **The main button is a stamp.** There is one on every page, and the other commands are plain words.
+- **The main button is a stamp,** white on red. There is one on every page, and the other commands are plain words.
+- **Controls look like controls.** In the settings and on the page of a preset, being usable comes before the style: switches as macOS has them, fields with a line around them, buttons of 28 points. Whatever you can use stands out from the ground by 3 to 1, and words by 4.5 to 1. Keys that are only shown have no line, so they don't look like something to press.
 - **The time** has a rim in the colour of the ground, which cuts it out of the moon. Every digit has a column of its own, so nothing trembles.
 - **The panel** is 280 points wide, and 340 high. While the timer runs it is 271, since there is less to choose from. The arrow on top adds 9, and always points at the icon.
 - **The app's icon** is the full moon with the leaves of a tomato, number 5 in [sketches/4-icons.html](sketches/4-icons.html). `tools/icon.swift` draws it, every size with cells of its own. It is the only tomato: the menu bar keeps its moon, which has to show the time.
 
 ## How it responds
 
-- **Calm.** Nothing asks for attention, except the end of an interval. Nothing moves, apart from the seconds and the moon.
+- **Calm.** Nothing asks for attention, except the end of an interval. Nothing moves, apart from the seconds, the moon, and what you move yourself.
 - **It lives in the menu bar.** An icon and a panel under it. No window, and nothing in the Dock.
 - **Everything works from the keyboard,** with a ring around what it acts on, and with VoiceOver. Return and Space start and pause as long as the keyboard is on nothing else.
 - Esc leaves the settings or the preset, and then closes the panel. So does a click elsewhere, or another one on the icon.

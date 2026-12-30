@@ -32,6 +32,7 @@ mise run desktop stop
 
 - `icon` opens and closes the panel. So do `press escape` and `leave` for closing. Not sure which it is? `tree` fails when it is closed.
 - `click` counts in points from the top left corner of the panel. `tree` prints the numbers to use. In a screenshot it is `x / 2 - 24` and `y / 2 - 24` on a Retina display.
+- `down`, `drag` and `up` are the parts of a click, for holding a button and for dragging. Always end with `up`.
 - `press` takes a key by its place on a US keyboard. A sequence is separate keys: `press tab space`. `type` writes into the focused field only.
 - `tree` prints what VoiceOver sees. It says what exists, the screenshot says whether it looks right. You need both.
 - `look` lasts until the next `start`. `less-motion` after it turns on Reduce Motion.

@@ -5,7 +5,7 @@ namespace pomodoro.panel
 priv fn ring(s: State, p: Palette, wide: f32, high: f32, mut v: ui.View<Msg>) {
     if s.ring != v.scope_id() { return }
     let at = ui.Rect.new(-3.0, -3.0, wide + 6.0, high + 6.0)
-    let _ = v.paint_rect(ui.PaintRect { at, fill: ui.Color.clear(), radius: 3.0, border_w: 2.0, border_color: p.ink })
+    let _ = v.paint_rect(ui.PaintRect { at, fill: ui.Color.clear(), radius: 7.0, border_w: 2.0, border_color: p.ink })
 }
 
 /// A command as a plain word. `label` is what VoiceOver says.
@@ -23,7 +23,7 @@ priv fn word(s: State, p: Palette, words: str, label: str, size: f32, color: ui.
 
 /// The main button: a stamp, red or in the colour of rest. It has `ROUGH` around it that isn't part of it.
 priv fn stamped(s: State, p: Palette, words: str, kind: Word, is_red: bool, move msg: Msg, mut v: ui.View<Msg>) {
-    let wide = width_of_stamp(letters(kind), BUTTON) + 2.0 * ROUGH
+    let wide = width_of_stamp(letters(kind)) + 2.0 * ROUGH
     let high = BUTTON.to_f32() + 2.0 * ROUGH
     v.stack("stamp", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high } }) { mut v =>
         v.on_click(move msg)
@@ -33,55 +33,56 @@ priv fn stamped(s: State, p: Palette, words: str, kind: Word, is_red: bool, move
         v.image_styled("ink", ui.Size { w: wide, h: high }, picture(s, .Stamp { word: kind, is_red }), look)
         v.decorative()
         v.row("over", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high }, align: .Center, justify: .Center }) { mut v =>
-            text(mut v, "word", std.text.ascii_upper_str(words), TEXT, BOLD, if is_red { rgb(0x0e0c0b) } else { p.ground })
+            text(mut v, "word", std.text.ascii_upper_str(words), TEXT, BOLD, if is_red { rgb(WHITE) } else { p.ground })
             v.decorative()
         }
     }
 }
 
-/// Less or more of something.
-priv fn stepper(s: State, p: Palette, sign: str, label: str, move msg: Msg, mut v: ui.View<Msg>) {
-    let red = rgb(0xdc1f3a)
-    let look = v.style(ui.Style { bg: .Some(p.raised), hover_bg: .Some(red), pressed_bg: .Some(red), border_w: 1.0, border: .Some(p.edge) })
-    v.row(label, ui.Box { style: look, w: .Fixed { pt: 25.0 }, h: .Fixed { pt: 21.0 }, align: .Center, justify: .Center }) { mut v =>
-        v.on_click(move msg)
+/// Less or more of `part`. A click is one, and holding it goes on until you let go. The keyboard can only click.
+priv fn stepper(s: State, p: Palette, part: pomodoro.Part, more: bool, label: str, is_at_end: bool, mut v: ui.View<Msg>) {
+    let key = if more { "more" } else { "less" }
+    let look = v.style(ui.Style {
+        bg: .Some(p.raised), hover_bg: .Some(p.raised.mix_srgb(p.ink, 0.14)), pressed_bg: .Some(p.raised.mix_srgb(p.ink, 0.26))
+        border_w: 1.0, border: .Some(p.control), radius: 6.0, opacity: if is_at_end { 0.4 } else { 1.0 }
+    })
+    v.row(key, ui.Box { style: look, w: .Fixed { pt: SIDE }, h: .Fixed { pt: SIDE }, align: .Center, justify: .Center }) { mut v =>
+        v.on_click(.Step { part, more })
         v.describe_label(label)
-        ring(s, p, 25.0, 21.0, mut v)
-        let ink = ui.Style { font: font(TEXT, PLAIN), color: .Some(p.ink), hover_color: .Some(rgb(0x0e0c0b)), inherit_hover: true }
-        v.text("sign", sign, v.style(ink))
+        if is_at_end { v.describe(ui.DISABLED, "") }
+        ring(s, p, SIDE, SIDE, mut v)
+        text(mut v, "sign", if more { "+" } else { "−" }, 16.0, BOLD, p.ink)
         v.decorative()
     }
+    let mask = ui.InputMask.of(.Down).with(.Up).with(.Cancel)
+    v.on_input_masked(mask, { move e =>
+        match e.kind {
+            .Down { button, .. } if button is .Left => .Send(.Hold { part, more })
+            .Up { .. } | .Cancel => .Send(.LetGo)
+            _ => .Pass
+        }
+    })
 }
 
-/// A line in the settings, on or off.
+/// On or off, as in the settings of the Mac. The whole line can be pressed.
 priv fn switch(s: State, p: Palette, words: str, which: Switch, mut v: ui.View<Msg>) {
-    v.row(words, ui.Box { h: .Fixed { pt: LINE }, pad: sides(EDGE, 0.0, EDGE - ROUGH, 0.0) }) { mut v =>
-        let wide = ROOM + ROUGH
-        v.row("switch", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: LINE }, align: .Center }) { mut v =>
+    let on = s.is_on(which)
+    v.row(words, ui.Box { h: .Fixed { pt: LINE }, pad: sides(EDGE - 8.0, 0.0, EDGE - 8.0, 0.0) }) { mut v =>
+        let look = v.style(ui.Style { hover_bg: .Some(p.raised), pressed_bg: .Some(p.raised), radius: 7.0, bg: .Some(p.ground) })
+        v.row("switch", ui.Box { style: look, h: .Fixed { pt: LINE - 2.0 }, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
             v.on_click(.Flip(which))
             v.describe_label(words)
-            v.describe_switch(s.is_on(which))
-            ring(s, p, wide, LINE, mut v)
+            v.describe_switch(on)
+            ring(s, p, ROOM + 16.0, LINE - 2.0, mut v)
             text(mut v, "words", words, TEXT, PLAIN, p.ink)
             v.decorative()
             v.space()
-            if s.is_on(which) { label_on(s, mut v) } else {
-                text(mut v, "off", "OFF", TEXT, BOLD, p.quiet)
-                v.decorative()
-                v.spacer("after", .Fixed { pt: 6.0 + ROUGH }, .Fixed { pt: 1.0 })
+            v.row("track", ui.Box { w: .Fixed { pt: 38.0 }, h: .Fixed { pt: 22.0 } }) { mut v =>
+                let moved = v.spring("on", if on { 1.0 } else { 0.0 }, motion.REFLOW)
+                let track = p.control.mix_srgb(rgb(BLOOD), moved)
+                let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(0.0, 0.0, 38.0, 22.0), fill: track, radius: 11.0 })
+                let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(2.0 + 16.0 * moved, 2.0, 18.0, 18.0), fill: rgb(WHITE), radius: 9.0 })
             }
-        }
-    }
-}
-
-priv fn label_on(s: State, mut v: ui.View<Msg>) {
-    let wide = width_of_stamp(2, LABEL) + 2.0 * ROUGH
-    let high = LABEL.to_f32() + 2.0 * ROUGH
-    v.stack("on", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high } }) { mut v =>
-        v.image("ink", ui.Size { w: wide, h: high }, picture(s, .Stamp { word: .On, is_red: true }))
-        v.decorative()
-        v.row("over", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high }, align: .Center, justify: .Center }) { mut v =>
-            text(mut v, "word", "ON", TEXT, BOLD, rgb(0x0e0c0b))
             v.decorative()
         }
     }

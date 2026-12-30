@@ -44,6 +44,24 @@ pub fn Settings.add(mut s: Settings, preset: Preset) {
     s.chosen = s.presets.len() - 1
 }
 
+/// Puts the preset at `from` to the place `to`. The chosen one stays chosen.
+pub fn Settings.reorder(mut s: Settings, from_: u64, to: u64) {
+    if from_ >= s.presets.len() || to >= s.presets.len() { return }
+    s.chosen = moved_to(s.chosen, from_, to)
+    s.presets = moved(s.presets, from_, to)
+}
+
+/// Where the item at `at` is once the one at `from_` was put at `to`.
+pub fn moved_to(at: u64, from_: u64, to: u64) -> u64 {
+    if at == from_ { to } else if from_ < at && at <= to { at - 1 } else if to <= at && at < from_ { at + 1 } else { at }
+}
+
+/// The items with the one at `from_` put at `to`. Both have to be places of an item.
+pub fn moved<T: std.Copy>(items: [T], from_: u64, to: u64) -> Vec<T> {
+    // Backwards: the way from `to` to `from_` leads to where an item was.
+    [items[moved_to(at, to, from_)].clone() for at in 0..items.len]
+}
+
 /// Removes the chosen one, unless it is the last.
 pub fn Settings.remove(mut s: Settings) {
     if s.presets.len() < 2 { return }
