@@ -9,10 +9,9 @@ permissions:
 
 jobs:
   mac:
-    runs-on: xcode-27 # Apple silicon
+    runs-on: macos-26 # Apple silicon
     timeout-minutes: 30
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.3.app # what the app was tried out with
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }} # mise asks GitHub for Blood
       TAG: ${{ github.ref_name }}
