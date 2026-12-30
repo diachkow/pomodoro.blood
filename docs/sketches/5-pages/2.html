@@ -2,63 +2,59 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>2 Poster</title>
+<title>2 Horizon</title>
 <link rel="icon" href="../../../site/images/icon.png">
 <link rel="stylesheet" href="base.css">
 <style>
-/* The name lies across one huge moon, like the time in the app. */
-.hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--side) 88px; overflow: hidden; }
-.hero canvas { position: absolute; inset: 0; }
-.hero > :not(canvas) { position: relative; }
-.name { font-size: 13.95vw; line-height: 1; white-space: nowrap; margin-left: -.01em; }
-.name span { display: block; } .name span:first-child { position: absolute; inset: 0; color: var(--ground); -webkit-text-stroke: .07em var(--ground); } .name span:last-child { position: relative; }
-.under { display: flex; align-items: center; justify-content: space-between; gap: 24px 48px; margin-top: 28px; font-size: 20px; } .actions { display: flex; gap: 14px; flex: none; }
-section { padding: 72px var(--side); } section > h2 { font-size: clamp(44px, 6.6vw, 104px); } section > p { max-width: 58ch; margin-top: 16px; font-size: 20px; }
-.moons { display: flex; justify-content: space-between; gap: 2.4vw; margin-top: 48px; } .moons li { flex: 1; text-align: center; font-size: clamp(15px, 1.7vw, 26px); } .moons svg { display: block; margin-bottom: .7em; }
-.row { display: grid; grid-template-columns: repeat(4, 280px); justify-content: space-between; gap: 40px 20px; margin-top: 48px; }
-.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px var(--side); margin-top: 0; } .facts b { display: block; font: 400 30px/1.2 Anton, Impact, sans-serif; margin-bottom: 8px; }
-.install { background: var(--page); margin-top: 48px; padding-bottom: 130px; }
-.ways { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0 calc(1.5 * var(--side)); } .install .stamp { margin-top: 48px; }
-@media (max-width: 1310px) { .row { grid-template-columns: repeat(2, 280px); justify-content: space-evenly; } }
-@media (max-width: 760px) { .hero { padding-bottom: 80px; } .under { flex-direction: column; align-items: flex-start; font-size: 18px; } .name { font-size: 14vw; } .facts, .ways { grid-template-columns: 1fr; } section { padding-block: 56px; } section > p { font-size: 18px; } }
-@media (max-width: 620px) { .row { grid-template-columns: 280px; } }
+/* The page starts on the red moon and ends on the white one. Between them is only the sky. */
+header { position: relative; min-height: 100svh; padding: 0 var(--side); overflow: hidden; }
+.land { position: absolute; left: 0; bottom: 0; } header > :not(.land), .end > :not(.land) { position: relative; }
+.top { display: grid; grid-template-columns: 1fr 280px; gap: 40px calc(1.5 * var(--side)); padding-top: clamp(28px, 8vh, 84px); align-items: start; }
+h1 { font-size: clamp(46px, 7.2vw, 124px); line-height: 1.04; } .top p { margin-top: 20px; font-size: 20px; max-width: 44ch; } .actions { display: flex; gap: 14px; margin-top: 30px; }
+.hang { width: 280px; } .strip { display: flex; align-items: center; justify-content: center; gap: 7px; height: 34px; margin-bottom: 7px; background: var(--bar); border-radius: 8px; font-size: 16px; } .strip svg { display: block; width: 21px; }
+.shots { display: flex; gap: 32px; flex-wrap: wrap; } 
+section { padding: 72px var(--side); } h2 { font-size: clamp(40px, 5vw, 80px); } section p { font-size: 20px; max-width: 40ch; margin-top: 16px; }
+.pair { display: grid; grid-template-columns: 1fr auto; gap: 40px calc(1.5 * var(--side)); align-items: center; } .pair.turned { grid-template-columns: auto 1fr; }
+.facts { columns: 2; column-gap: calc(1.5 * var(--side)); font-size: 20px; margin-top: 28px; } .facts li { break-inside: avoid; padding: 9px 0; }
+.end { position: relative; overflow: hidden; padding-bottom: 46vh; } .ways { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0 calc(1.5 * var(--side)); } .install .ways p { font-size: 17px; max-width: 60ch; } .end .stamp { margin-top: 36px; }
+@media (max-width: 1080px) { .pair, .pair.turned { grid-template-columns: 1fr; } .pair .shots { justify-content: center; } .pair.turned .shots { order: 2; } }
+@media (max-width: 860px) { header { padding-bottom: 60px; } .top { grid-template-columns: 1fr; } .hang { margin: 0 auto; } .top p, section p, .facts { font-size: 18px; } .facts { columns: 1; } .ways { grid-template-columns: 1fr; } section { padding-block: 52px; } .end { padding-bottom: 50vh; } }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough" x="-12%" y="-25%" width="124%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".055 .085" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
-<header class="hero">
-  <canvas aria-hidden="true"></canvas>
-  <h1 class="name" aria-label="pomodoro.blood"><span aria-hidden="true">pomodoro.blood</span><span aria-hidden="true">pomodoro.blood</span></h1>
-  <div class="under">
-    <p>A pomodoro timer in the menu bar of your Mac.</p>
-    <div class="actions"><a class="stamp" href="#install">Install</a><a class="stamp plain" href="https://github.com/diachkow/pomodoro.blood">GitHub</a></div>
+<header>
+  <canvas class="land" data-kind="red" aria-hidden="true"></canvas>
+  <div class="top">
+    <div>
+      <h1>A pomodoro timer in&nbsp;your menu bar</h1>
+      <p>A red moon to focus, a white one to rest.</p>
+      <div class="actions"><a class="stamp" href="#install">Install</a><a class="stamp plain" href="https://github.com/diachkow/pomodoro.blood">GitHub</a></div>
+    </div>
+    <div class="hang"><div class="strip system"><span data-icon=".745"></span>18:37</div><picture><source srcset="../../../site/images/focus-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/focus-light.png" width="280" height="280" alt="The panel while you focus: a red moon, the time that is left, and pause, skip and stop."></picture></div>
   </div>
 </header>
-
 <main>
-  <section>
-    <h2>Watch the red go</h2>
-    <p>The icon in the menu bar is all red when you start. Once the red is gone, it is time for a break.</p>
-    <ul class="moons system"><li data-at="1">25:00</li><li data-at=".75">18:45</li><li data-at=".5">12:30</li><li data-at=".25">06:15</li><li data-at="0">00:00</li></ul>
+  <section class="pair">
+    <div><h2>Then a break</h2><p>One sound and a notification tell you that time is up. The break starts by itself, and the next focus waits until you are back.</p></div>
+    <div class="shots"><picture><source srcset="../../../site/images/rest-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/rest-light.png" width="280" height="280" alt="The panel in a break: the same moon in white."></picture></div>
   </section>
-
-  <section>
-    <h2>One click away</h2>
-    <p>The panel opens under the icon. Pick a preset or make your own, and start.</p>
-    <div class="row"><picture><source srcset="../../../site/images/pick-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/pick-light.png" width="280" height="367" alt="The panel before you start, with three presets and a menu to edit or delete one."></picture><picture><source srcset="../../../site/images/edit-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/edit-light.png" width="280" height="367" alt="The page of a preset: minutes of focus, break and long break, and the number of rounds."></picture><picture><source srcset="../../../site/images/focus-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/focus-light.png" width="280" height="280" alt="The panel while you focus: a red moon, the time that is left, and pause, skip and stop."></picture><picture><source srcset="../../../site/images/rest-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/rest-light.png" width="280" height="280" alt="The panel in a break: the same moon in white."></picture></div>
+  <section class="pair turned">
+    <div class="shots"><picture><source srcset="../../../site/images/pick-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/pick-light.png" width="280" height="367" alt="The panel before you start, with three presets and a menu to edit or delete one."></picture><picture><source srcset="../../../site/images/edit-dark.png" media="(prefers-color-scheme: dark)"><img src="../../../site/images/edit-light.png" width="280" height="367" alt="The page of a preset: minutes of focus, break and long break, and the number of rounds."></picture></div>
+    <div><h2>Your own rhythm</h2><p>25/5, 50/10 and 40/20 are there from the start. Change them, or add your own, up to four.</p></div>
   </section>
-
   <section>
+    <h2>Quiet by nature</h2>
     <ul class="facts">
-      <li><b>From any app</b>⌃⌥P starts and pauses.</li>
-      <li><b>One sound</b>And a notification when time is up. Nothing ticks.</li>
-      <li><b>Breaks start by themselves</b>Focus waits for you. You can change both.</li>
-      <li><b>Light and dark</b>As your Mac is.</li>
-      <li><b>Without a mouse</b>Works with the keyboard and VoiceOver.</li>
-      <li><b>No account</b>Your settings stay on your Mac.</li>
+      <li>⌃⌥P starts and pauses from any app.</li>
+      <li>The icon shows how much is left.</li>
+      <li>Nothing ticks while you focus.</li>
+      <li>Light and dark, as your Mac is.</li>
+      <li>Works with the keyboard and VoiceOver.</li>
+      <li>No account. Your settings stay on your Mac.</li>
     </ul>
   </section>
-
-  <section class="install" id="install">
+  <section class="end install" id="install">
+    <canvas class="land" data-kind="bone" aria-hidden="true"></canvas>
     <h2>Install</h2>
     <p>For macOS 15 or later, on Apple silicon.</p>
     <div class="ways">
@@ -71,10 +67,29 @@ section { padding: 72px var(--side); } section > h2 { font-size: clamp(44px, 6.6
 
 <script src="moon.js"></script>
 <script>
-document.querySelectorAll("[data-at]").forEach((moon) => moon.insertAdjacentHTML("afterbegin", iconOf(+moon.dataset.at)));
-draw(() => {
-  const hero = document.querySelector(".hero"), w = hero.clientWidth, h = hero.clientHeight, r = Math.min(w * .46, h * .43);
-  drawMoon(hero.querySelector("canvas"), { w, h, cell: w < 760 ? 2 : 4, cx: w / 2, cy: w < 760 ? h * .4 : h * .38, r }, () => ["red"]);
-});
+// Craters on the ground, seen from the side: how far right (0 to 1), how far down (0 is the horizon, 1 the end of the picture), and how wide.
+const HOLES = [[.09, .2, .05], [.2, .52, .085], [.33, .16, .035], [.4, .36, .06], [.52, .7, .12], [.6, .2, .05], [.7, .44, .075], [.8, .14, .03], [.9, .3, .06], [.96, .66, .1], [.05, .74, .09], [.27, .3, .025], [.47, .2, .02], [.75, .24, .02], [.31, .78, .06], [.84, .56, .035], [.14, .38, .02], [.64, .34, .018], [.56, .4, .025]];
+function drawLand(canvas) {
+  const place = canvas.parentElement, w = place.clientWidth, cell = w < 760 ? 2 : 3, h = Math.min(innerHeight * .42, place.clientHeight), kind = canvas.dataset.kind, isRed = kind === "red";
+  const wide = Math.ceil(w / cell), high = Math.ceil(h / cell), r = Math.max(w * 1.5, 1400), size = Math.max(w, 900);
+  Object.assign(canvas.style, { width: `${wide * cell}px`, height: `${high * cell}px` });
+  engrave(canvas, wide, high, (column, row) => {
+    const x = (column + .5) * cell, y = (row + .5) * cell, rim = r - Math.sqrt(r * r - (x - w / 2) ** 2) + 6, down = y - rim;
+    if (down < 0) return null;
+    const t = down / (h - 6);
+    let v = .7 - .12 * Math.sin(x / size * 17 + t * 5) * Math.cos(t * 9 - x / size * 6) + (down < cell * 1.5 ? .16 : 0);
+    for (const [cx, cy, cr] of HOLES) {
+      // Wider than high, and more so near the horizon.
+      const flat = .2 + .28 * cy, dx = (x / w - cx) * w / (cr * size), dy = (t - cy) * h / (cr * size * flat), d = Math.hypot(dx, dy);
+      if (d >= 1.25) continue;
+      const s = (dx * -.45 + dy * -.6) / (d + .001);
+      v += d < 1 ? -.16 - .62 * s * d * d : 1.7 * Math.max(0, s) * (1.25 - d);
+    }
+    // The picture dissolves at its lower end at the top of the page. At the bottom, it is the end.
+    if (isRed && 1 - (t - .4) / .56 < LIMIT[(row & 7) << 3 | (column & 7)]) return null;
+    return [Math.max(.05, Math.min(isRed ? .92 : 1, kind === "bone" && isDark.matches ? v / .74 : v)), kind];
+  });
+}
+draw(() => document.querySelectorAll(".land").forEach(drawLand));
 </script>
 </html>
