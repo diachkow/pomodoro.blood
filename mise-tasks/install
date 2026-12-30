@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#MISE description="Build Pomodoro.app and install it. An agent runs it only when the user asks"
+# Usage: mise run install [folder, to try this script out]   (default: /Applications)
+set -euo pipefail
+# `-` and not `:-`: an empty argument is a mistake, not a wish for the real folder.
+apps=${1-/Applications}
+mkdir -p "$apps"
+app=$(cd "$apps" && pwd -P)/Pomodoro.app
+if pgrep -f "^$app/Contents/MacOS/pomodoro" > /dev/null; then
+  echo "Pomodoro is running, so nothing was replaced. Quit it from its icon in the menu bar and run this again." >&2
+  exit 1
+fi
+staged=$(mise run -q app)
+# Copies first and swaps then, so a failed copy changes nothing.
+rm -rf "$app.new"
+ditto "$staged" "$app.new"
+codesign --verify --strict "$app.new"
+rm -rf "$app"
+mv "$app.new" "$app"
+rm -rf "$staged" # or Spotlight and Raycast would list it twice
+echo "Installed $app."

@@ -1,0 +1,13 @@
+namespace pomodoro.app_tests
+
+/// Otherwise it could change the user's own settings, or open a window in front of them.
+test "a development build refuses to run without its sandbox" {
+    provide { std.sys.Host } {
+        let command = std.sys.command(std.os.env("POMODORO_DESKTOP_DEV")?)
+        command.env = .Some([])
+        command.timeout_ns = 20_000_000_000
+        let ran = std.sys.Process.run_status(command)?
+        assert ran.status == .Code(1)
+        assert ran.stderr.contains("set POMODORO_SANDBOX")
+    }
+}

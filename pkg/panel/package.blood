@@ -1,0 +1,11 @@
+/// The panel under the icon, and what it does. The same for the installed app and the development build.
+Package {
+    name: "pomodoro.panel"
+    deps: [
+        Dep { name: "pomodoro" }
+        Dep { name: "pomodoro.mac", allow_ffi: true }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+        Dep { name: "ui.app", source: .Blood, allow_ffi: true }
+        Dep { name: "ui.tokens", source: .Blood }
+    ]
+}

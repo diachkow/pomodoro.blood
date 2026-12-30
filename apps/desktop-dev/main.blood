@@ -1,0 +1,35 @@
+namespace pomodoro_desktop_dev
+
+/// The same as `pomodoro_desktop.main`, except that everything has to be inside `POMODORO_SANDBOX`, and that nothing reaches
+/// you: no window and no login item.
+pub fn main() -> u8 {
+    provide { std.sys.Host, pomodoro.drive.Drive, pomodoro.mac.Mac, ui.WindowHost } {
+        try {
+            let folder = sandbox()?
+            // Before anything touches AppKit.
+            if !pomodoro.drive.start() { fail refused("start it with `mise run desktop start`") }
+            provide { AtLogin.Pretended(folder) } { pomodoro.panel.run()? }
+        } catch { problem => pomodoro.panel.complain(problem) }
+    }
+}
+
+priv fn refused(reason: str) -> pomodoro.Problem { pomodoro.Problem { kind: .Unavailable(reason.clone()) } }
+
+/// The only folder a development build may use.
+priv fn sandbox() -> str needs { std.sys.Env } fails { pomodoro.Problem } {
+    let folder = std.sys.Env.var("POMODORO_SANDBOX") ?? ""
+    if !std.path.is_abs(folder) { fail refused("this is a development build, set POMODORO_SANDBOX to the full path of a throwaway folder") }
+    folder
+}
+
+/// Remembers the choice as a file in the sandbox, and leaves the Mac's own login items alone.
+priv layer AtLogin.Pretended(folder: str): pomodoro.mac.AtLogin needs { std.sys.Fs, std.sys.Stdio } {
+    // What can't be read is off, as it is before the first choice.
+    fn is_on() -> bool { std.sys.Fs.exists(std.path.join(folder, "data/at-login")) ?? false }
+    fn set(on: bool) {
+        let file = std.path.join(folder, "data/at-login")
+        try { if on { std.sys.write_text(file, "")? } else { std.sys.Fs.remove(file)? } } catch {
+            std.sys.IoError { kind, .. } => std.sys.Stdio.eprintln("could not remember it: ${kind.message()}")
+        }
+    }
+}

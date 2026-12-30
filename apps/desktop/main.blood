@@ -1,0 +1,10 @@
+namespace pomodoro_desktop
+
+/// The installed app. This is the only place that says which implementations it uses.
+pub fn main() -> u8 {
+    provide { std.sys.Host, pomodoro.mac.Mac, ui.WindowHost } {
+        provide { pomodoro.mac.AtLogin.Live } {
+            try { pomodoro.panel.run()? } catch { problem => pomodoro.panel.complain(problem) }
+        }
+    }
+}

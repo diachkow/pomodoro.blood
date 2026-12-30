@@ -1,0 +1,10 @@
+/// The macOS app that gets installed.
+Package {
+    name: "pomodoro-desktop"
+    entry: "pomodoro_desktop.main"
+    deps: [
+        Dep { name: "pomodoro.mac", allow_ffi: true }
+        Dep { name: "pomodoro.panel", allow_ffi: true }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+    ]
+}

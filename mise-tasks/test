@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Build every program and run the tests on them: all, or those you name with `-k <text>`"
+set -euo pipefail
+mkdir -p build
+blood build --dev pomodoro_desktop_dev.main -o build/pomodoro-desktop-dev
+blood build pomodoro_desktop.main -o build/pomodoro-desktop
+POMODORO_DESKTOP_DEV=$PWD/build/pomodoro-desktop-dev exec blood test "$@"

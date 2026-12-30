@@ -1,0 +1,12 @@
+/// The same app on throwaway data, driven by `mise run desktop`. Never installed.
+Package {
+    name: "pomodoro-desktop-dev"
+    entry: "pomodoro_desktop_dev.main"
+    deps: [
+        Dep { name: "pomodoro" }
+        Dep { name: "pomodoro.panel", allow_ffi: true }
+        Dep { name: "pomodoro.drive", allow_ffi: true }
+        Dep { name: "pomodoro.mac", allow_ffi: true }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+    ]
+}

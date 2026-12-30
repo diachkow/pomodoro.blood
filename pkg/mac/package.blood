@@ -1,0 +1,12 @@
+/// What the app needs from macOS and `pkg/ui` doesn't offer.
+Package {
+    name: "pomodoro.mac"
+    ffi: Ffi {
+        symbols: ["pomodoro_mac_*"]
+        macos: Link {
+            c_sources: ["mac.m"]
+            c_flags: ["-fobjc-arc", "-Wall", "-Wextra", "-Werror"]
+            frameworks: ["AppKit", "ServiceManagement"]
+        }
+    }
+}

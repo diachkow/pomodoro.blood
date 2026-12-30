@@ -1,0 +1,10 @@
+# Everything this project needs, apart from Xcode. `mise tasks` lists what it can do.
+
+[tools]
+"github:anomalyco/blood" = "0.0.26" # the same as `toolchain` in workspace.blood
+
+# The other tasks are in mise-tasks/. This one belongs to the skill that explains it.
+[tasks.desktop]
+description = "Drive the app in a window that is never visible"
+file = ".agents/skills/verify-desktop/scripts/desktop"
+raw = true

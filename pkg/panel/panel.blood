@@ -1,0 +1,38 @@
+/// The panel under the icon in the menu bar.
+namespace pomodoro.panel
+
+priv const TITLE: str = "Pomodoro"
+priv const WIDTH: f32 = 240.0
+priv const HEIGHT: f32 = 2.0 * EDGE + 2.0 * ROW
+priv const EDGE: f32 = 6.0
+priv const ROW: f32 = 28.0
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let ground = if s.looks.dark { ui.Color.from_rgb(0x1e1e20, 1.0) } else { ui.Color.from_rgb(0xf6f6f7, 1.0) }
+    let ink = if s.looks.dark { ui.Color.from_rgb(0xf1f2f3, 1.0) } else { ui.Color.from_rgb(0x17181a, 1.0) }
+    let look = v.style(ui.Style { bg: .Some(ground) })
+    v.col("root", ui.Box { style: look, w: .Fill, h: .Fill, pad: ui.Insets.xy(EDGE, EDGE) }) { mut v =>
+        row("Open at login", if s.opens_at_login { "On" } else { "Off" }, ground, ink, .AtLogin(!s.opens_at_login), mut v)
+        row("Quit", "⌘Q", ground, ink, .Quit, mut v)
+    }
+    v.key(.Escape, ui.Mods {}, .Close)
+}
+
+/// A command, with its key or its state on the right.
+priv fn row(label: str, note: str, ground: ui.Color, ink: ui.Color, move msg: Msg, mut v: ui.View<Msg>) {
+    let under = ground.mix_srgb(ink, 0.1)
+    let look = v.style(ui.Style {
+        bg: .Some(ground), hover_bg: .Some(under), radius: 6.0
+        // Also while the keyboard is on it.
+        pressed_bg: .Some(ground.mix_srgb(ink, 0.18))
+    })
+    v.row(label, ui.Box { style: look, h: .Fixed { pt: ROW }, align: .Center, pad: ui.Insets.xy(10.0, 0.0) }) { mut v =>
+        v.on_click(move msg)
+        v.describe(0, "$label, $note")
+        v.text("label", label, v.style(ui.Style { font: ui.Font.sized(13.0, 0), color: .Some(ink) }))
+        v.decorative()
+        v.space()
+        v.text("note", note, v.style(ui.Style { font: ui.Font.sized(13.0, 0), color: .Some(ground.mix_srgb(ink, 0.65)) }))
+        v.decorative()
+    }
+}

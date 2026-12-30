@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Drives the app in a window that is never visible.
+#
+#   mise run desktop start            build and launch on throwaway data. The panel is still closed
+#   mise run desktop icon             press the icon in the menu bar, which opens or closes the panel
+#   mise run desktop shot <name>      save build/desktop/shots/<name>.png and print its path
+#   mise run desktop tree             print what VoiceOver sees, with the middle of each thing, for `click`
+#   mise run desktop click <x> <y>    click a point of the panel, from its top left corner
+#   mise run desktop press <key...>   press keys in order: l  ?  tab  space  enter  escape  shift+tab  cmd+q
+#   mise run desktop type <text>      type text exactly
+#   mise run desktop paste <text>     paste text, from a clipboard of its own
+#   mise run desktop leave            take the keyboard away from the panel, as another app would
+#   mise run desktop look <light|dark> [less-motion]
+#   mise run desktop log              print what the app wrote
+#   mise run desktop stop
+#   mise run desktop reset            stop and wipe the throwaway data
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+cd "$here/../../../.."
+run=$PWD/build/desktop
+app=$PWD/build/pomodoro-desktop-dev
+pipe=$run/drive
+mkdir -p "$run/shots" "$run/data"
+
+die() { echo "desktop: $*" >&2; exit 1; }
+# After a crash, macOS may have given the number to another program.
+running() { [ -f "$run/pid" ] && [ "$(ps -o comm= -p "$(cat "$run/pid")")" = "$app" ]; }
+need_app() { running || die "the app is not running, see $run/log"; }
+tell() {
+  need_app
+  echo "$*" > "$pipe"
+  sleep 0.1
+}
+tool() { # builds <name>.swift once
+  mkdir -p build/tools
+  if [ "$here/$1.swift" -nt "build/tools/$1" ]; then swiftc -O "$here/$1.swift" -o "build/tools/$1" >&2; fi
+  echo "build/tools/$1"
+}
+stop() {
+  if running; then
+    kill "$(cat "$run/pid")"
+    for _ in $(seq 50); do running || break; sleep 0.1; done
+    ! running || die "the app does not end: process $(cat "$run/pid")"
+  fi
+  rm -f "$run/pid" "$pipe"
+}
+
+command=${1:-help}
+[ $# -eq 0 ] || shift
+case $command in
+  start)
+    stop
+    mise exec -- blood build --dev pomodoro_desktop_dev.main -o "$app" > /dev/null
+    mkfifo "$pipe"
+    POMODORO_SANDBOX=$run POMODORO_DRIVE=$pipe nohup "$app" > "$run/log" 2>&1 < /dev/null &
+    echo $! > "$run/pid"
+    sleep 1.5
+    running || { cat "$run/log" >&2; die "the app exited during startup"; }
+    ;;
+  icon) tell icon; sleep 0.2 ;;
+  press) for key in "$@"; do tell press "$key"; done ;; # one a frame, as a person would
+  type) # pkg/ui drops what comes after 16 characters at once
+    text=$*
+    while [ -n "$text" ]; do tell type "${text:0:16}"; text=${text:16}; done
+    ;;
+  paste | click | look | leave) tell "$command" "$@" ;;
+  tree) need_app; "$(tool tree)" "$(cat "$run/pid")" ;;
+  shot)
+    need_app
+    out=$run/shots/${1:?shot needs a name}.png
+    "$(tool capture)" "$(cat "$run/pid")" "$out"
+    echo "$out"
+    ;;
+  log) cat "$run/log" ;;
+  stop) stop ;;
+  reset) stop; rm -rf "$run/data" ;;
+  *) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p;}' "${BASH_SOURCE[0]}" ;;
+esac

@@ -1,0 +1,59 @@
+namespace pomodoro.panel
+
+/// Shows the icon and its panel until you quit, and gives the exit code.
+pub fn run() -> u8
+    needs { pomodoro.mac.AtLogin, pomodoro.mac.Mac, std.sys.Clock, ui.WindowHost }
+    fails { pomodoro.Problem } {
+    let wake = pomodoro.mac.Mac.start()
+    if wake < 0 { fail pomodoro.Problem { kind: .Unavailable("could not listen to macOS") } }
+    let s = State.new(pomodoro.mac.looks())
+    let r = ui.app.Runner.open<Place, Msg>()
+    defer r.close()
+    r.set_quit_policy(.Explicit)
+    let is_new = true
+    while r.next(mut s
+        , { s, sh =>
+            // It always exists, even while it is hidden, or nothing could watch `wake`.
+            sh.window_with(.Panel, TITLE, window(s))
+            sh.on_close(.Close)
+            sh.on_change { info => .Window(info) }
+            sh.on_quit(.Quit)
+            sh.fd(wake, .Wake)
+        }
+        , { _place, s, mut v => draw(s, mut v) }
+        , on
+    ) {
+        if is_new {
+            is_new = false
+            if !r.is_open(.Panel) { fail pomodoro.Problem { kind: .Unavailable("could not open a window") } }
+            pomodoro.mac.dress(TITLE)
+            pomodoro.mac.Mac.show_icon()
+        }
+        for event in pomodoro.mac.events() { let _ = r.send(mut s, .Panel, .Outside(event), on) }
+        let looks = pomodoro.mac.looks()
+        if looks != s.looks {
+            s.looks = looks
+            r.invalidate_all()
+        }
+    }
+    0
+}
+
+priv fn window(s: State) -> ui.app.WindowSpec {
+    ui.app.WindowSpec {
+        kind: .FloatingPanel {
+            size: ui.Size { w: WIDTH, h: HEIGHT }
+            origin: .Some(ui.app.Point.new(s.panel_at.x, s.panel_at.top - HEIGHT))
+            close: .Ask
+            visible: s.is_open
+        }
+        theme: if s.looks.dark { .Dark } else { .Light }
+        motion: if s.looks.less_motion { .Reduced } else { .Full }
+    }
+}
+
+/// For whoever looks into the system's log. There is no window to say it in.
+pub fn complain(problem: pomodoro.Problem) -> u8 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("pomodoro: ${problem.message()}")
+    1
+}

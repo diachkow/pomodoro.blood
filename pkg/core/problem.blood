@@ -1,0 +1,15 @@
+namespace pomodoro
+
+/// Why something could not be done. Every service here fails with it.
+@derive(Eq)
+pub struct Problem { pub kind: Problem.Kind }
+
+@derive(Eq)
+pub enum Problem.Kind {
+    /// What the app needs didn't work, such as the disk.
+    Unavailable(str)
+}
+
+pub fn Problem.message(p: Problem) -> str {
+    match p.kind { .Unavailable(reason) => reason.clone() }
+}

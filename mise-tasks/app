@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Build Pomodoro.app for release into build/bundle, and print where it is. Never opens it"
+set -euo pipefail
+app=$PWD/build/bundle/Pomodoro.app
+rm -rf build/bundle
+mkdir -p "$app/Contents/MacOS"
+blood build pomodoro_desktop.main -o "$app/Contents/MacOS/pomodoro" >&2
+cp apps/desktop/assets/Info.plist "$app/Contents/"
+version=0.1.$(git rev-list --count HEAD)
+for key in CFBundleShortVersionString CFBundleVersion; do
+  plutil -replace "$key" -string "$version" "$app/Contents/Info.plist"
+done
+plutil -lint -s "$app/Contents/Info.plist"
+# After the last file is in.
+codesign --force --sign - "$app"
+codesign --verify --strict "$app"
+echo "$app"

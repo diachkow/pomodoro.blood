@@ -1,0 +1,75 @@
+namespace pomodoro.mac
+
+/// All of this belongs to the main thread.
+pub extern service Mac {
+    /// Call once, before the first window opens. Gives a descriptor that becomes readable when there is an event, or when the
+    /// looks changed.
+    fn start() -> i32 = "pomodoro_mac_start";
+    /// Call once, after the first window opened.
+    fn show_icon() = "pomodoro_mac_show_icon";
+    priv fn next(mut what: u32) -> bool = "pomodoro_mac_next";
+    priv fn looks_bits() -> u32 = "pomodoro_mac_looks";
+    priv fn place_under_icon(width: f32, mut x: f32, mut top: f32) = "pomodoro_mac_place_under_icon";
+    priv fn dress_window(title: [u8]) = "pomodoro_mac_dress";
+    priv fn opens_at_login() -> bool = "pomodoro_mac_opens_at_login";
+    priv fn open_at_login(on: bool) -> bool = "pomodoro_mac_open_at_login";
+}
+
+/// Something you did outside the panel.
+@derive(Copy, Eq)
+pub enum Event {
+    /// You clicked the icon in the menu bar.
+    Icon
+    /// You clicked somewhere in another app.
+    Away
+    /// You opened the app while it was running.
+    Reopen
+}
+
+/// Every event since the last call.
+pub fn events() -> Vec<Event> needs { Mac } {
+    let found: Vec<Event> = []
+    let what: u32 = 0
+    while Mac.next(mut what) {
+        match what {
+            1 => found.push(.Icon)
+            2 => found.push(.Away)
+            3 => found.push(.Reopen)
+            _ => {}
+        }
+    }
+    found
+}
+
+@derive(Copy, Eq)
+pub struct Looks { pub dark: bool, pub less_motion: bool }
+
+pub fn looks() -> Looks needs { Mac } {
+    let bits = Mac.looks_bits()
+    Looks { dark: (bits & 1) != 0, less_motion: (bits & 2) != 0 }
+}
+
+/// The left and the top edge of a panel. macOS counts from the bottom of the screen.
+@derive(Copy, Eq)
+pub struct Corner { pub x: f32 = 0.0, pub top: f32 = 0.0 }
+
+pub fn under_icon(width: f32) -> Corner needs { Mac } {
+    let at = Corner {}
+    Mac.place_under_icon(width, mut at.x, mut at.top)
+    at
+}
+
+/// Gives the panel called `title` round corners. Once is enough.
+pub fn dress(title: str) needs { Mac } { Mac.dress_window(title) }
+
+/// Whether the app opens when you log in to the Mac.
+pub service AtLogin {
+    fn is_on() -> bool;
+    /// macOS can refuse, so ask `is_on` afterwards.
+    fn set(on: bool);
+}
+
+pub layer AtLogin.Live: AtLogin needs { Mac } {
+    fn is_on() -> bool { Mac.opens_at_login() }
+    fn set(on: bool) { let _ = Mac.open_at_login(on) }
+}
