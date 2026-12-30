@@ -23,13 +23,16 @@ priv struct Palette {
     red: ui.Color
 }
 
+/// The line around the panel, and around what only needs to be set apart.
+priv fn edge_of(dark: bool) -> u32 { if dark { 0x3a3734 } else { 0xbab5aa } }
+
 priv fn rgb(hex: u32) -> ui.Color { ui.Color.from_rgb(hex, 1.0) }
 
 priv fn palette(dark: bool) -> Palette {
     if dark {
-        Palette { ground: rgb(0x0e0e0e), raised: rgb(0x171614), ink: rgb(0xe9e7e2), quiet: rgb(0xa09a90), edge: rgb(0x2c2a28), red: rgb(0xff4a60) }
+        Palette { ground: rgb(0x0e0e0e), raised: rgb(0x171614), ink: rgb(0xe9e7e2), quiet: rgb(0xa09a90), edge: rgb(edge_of(dark)), red: rgb(0xff4a60) }
     } else {
-        Palette { ground: rgb(0xefede7), raised: rgb(0xe2dfd7), ink: rgb(0x14120f), quiet: rgb(0x5f5a52), edge: rgb(0xbab5aa), red: rgb(0xb8122b) }
+        Palette { ground: rgb(0xefede7), raised: rgb(0xe2dfd7), ink: rgb(0x14120f), quiet: rgb(0x5f5a52), edge: rgb(edge_of(dark)), red: rgb(0xb8122b) }
     }
 }
 

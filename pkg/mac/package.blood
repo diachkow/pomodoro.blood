@@ -7,7 +7,7 @@ Package {
         macos: Link {
             c_sources: ["mac.m", "notices.m"]
             c_flags: ["-fobjc-arc", "-Wall", "-Wextra", "-Werror"]
-            frameworks: ["AppKit", "Carbon", "ServiceManagement", "UserNotifications"]
+            frameworks: ["AppKit", "Carbon", "QuartzCore", "ServiceManagement", "UserNotifications"]
         }
     }
 }

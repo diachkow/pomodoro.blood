@@ -7,23 +7,20 @@ priv const EDGE: f32 = 18.0
 /// Between the edges.
 priv const ROOM: f32 = WIDTH - 2.0 * EDGE
 priv const LINE: f32 = 31.0
+/// The arrow at the top. Six cells of the moon, which reaches into it.
+priv const ARROW: f32 = 9.0
 
 /// While the timer runs there is less to choose from.
-priv fn height(s: State) -> f32 { if s.page is .Timer && !(s.timer is .Idle) { 271.0 } else { 340.0 } }
+priv fn height(s: State) -> f32 { if s.page is .Timer && !(s.timer is .Idle) { ARROW + 271.0 } else { ARROW + 340.0 } }
 
 pub fn draw(s: State, mut v: ui.View<Msg>) {
     let p = palette(s.looks.dark)
-    let high = height(s)
     v.stack("root", ui.Box { style: v.style(ui.Style { bg: .Some(p.ground) }), w: .Fill, h: .Fill }) { mut v =>
         match s.page {
             .Timer => draw_timer(s, p, mut v)
             .Preset => draw_preset(s, p, mut v)
             .Settings => draw_settings(s, p, mut v)
         }
-        // macOS draws none around a panel like this one.
-        let line = ui.Style { border_w: 1.0, border: .Some(p.edge), radius: 9.0 }
-        v.rect("edge", ui.Box { style: v.style(line), w: .Fixed { pt: WIDTH }, h: .Fixed { pt: high } })
-        v.decorative()
     }
     let held = ui.Mods { cmd: true }
     v.key(.Escape, ui.Mods {}, .Close)
@@ -41,7 +38,7 @@ priv fn draw_timer(s: State, p: Palette, mut v: ui.View<Msg>) {
         v.image("moon", ui.Size { w: MOON_COLUMNS.to_f32() * CELL, h: MOON_ROWS.to_f32() * CELL }, picture(s, .Moon))
         v.decorative()
     }
-    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, 116.0, 0.0, 13.0) }) { mut v =>
+    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, ARROW + 116.0, 0.0, 13.0) }) { mut v =>
         digits(s, p, mut v)
         let line = line(s)
         // Hides the moon behind the words.

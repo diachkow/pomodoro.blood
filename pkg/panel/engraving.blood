@@ -6,9 +6,9 @@ priv const CELL: f32 = 1.5
 
 /// The moon in the panel: how wide it is, and which part of it there is room for.
 priv const MOON: f32 = 236.0
-priv const MOON_ROWS_ABOVE: u64 = 29
+priv const MOON_ROWS_ABOVE: u64 = 23
 priv const MOON_COLUMNS: u64 = 119
-priv const MOON_ROWS: u64 = 128
+priv const MOON_ROWS: u64 = 134
 
 /// What a cell is part of.
 @derive(Copy, Eq)

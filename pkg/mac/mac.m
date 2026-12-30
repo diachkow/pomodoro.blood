@@ -1,6 +1,7 @@
 // The icon in the menu bar, how its panel looks and where it goes, and light or dark.
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
+#import <QuartzCore/QuartzCore.h>
 #import <ServiceManagement/ServiceManagement.h>
 #include <fcntl.h>
 #include <objc/runtime.h>
@@ -227,21 +228,62 @@ void pomodoro_mac_place_under_icon(float width, float *x, float *top) {
     NSRect icon = bar ? bar.frame : NSMakeRect(NSMaxX(room) - 200, NSMaxY(room), 24, 24);
     CGFloat left = NSMidX(icon) - width / 2;
     *x = (float)round(fmax(NSMinX(room) + 8, fmin(left, NSMaxX(room) - width - 8)));
-    *top = (float)round(NSMinY(icon) - 6);
+    // The tip of the arrow is right under the menu bar.
+    *top = (float)round(NSMinY(icon) - 1);
 }
 
-// Gives the window called `title` round corners. pkg/ui makes its panels rectangles.
-void pomodoro_mac_dress(const uint8_t *title, size_t length) {
-    NSString *wanted = [[NSString alloc] initWithBytes:title length:length encoding:NSUTF8StringEncoding];
-    for (NSWindow *window in NSApp.windows) {
-        if (![window.title isEqual:wanted]) continue;
-        CALayer *layer = window.contentView.layer;
-        layer.cornerRadius = 9;
-        layer.cornerCurve = kCACornerCurveContinuous;
-        layer.masksToBounds = YES;
-        window.animationBehavior = NSWindowAnimationBehaviorUtilityWindow;
-        [window invalidateShadow];
+// The outline of a panel of this size: round corners, and at the top an arrow `high` with its tip at `tip`, from the left.
+static CGPathRef panel_shape(CGSize size, CGFloat high, CGFloat tip) CF_RETURNS_RETAINED {
+    const CGFloat r = 10, half = 1.15 * high, top = size.height - high;
+    CGMutablePathRef path = CGPathCreateMutable();
+    CGPathMoveToPoint(path, NULL, r, 0);
+    CGPathAddArcToPoint(path, NULL, size.width, 0, size.width, r, r);
+    CGPathAddArcToPoint(path, NULL, size.width, top, size.width - r, top, r);
+    CGPathAddLineToPoint(path, NULL, tip + half, top);
+    CGPathAddArcToPoint(path, NULL, tip, size.height, tip - half, top, 1.5);
+    CGPathAddLineToPoint(path, NULL, tip - half, top);
+    CGPathAddArcToPoint(path, NULL, 0, top, 0, top - r, r);
+    CGPathAddArcToPoint(path, NULL, 0, 0, r, 0, r);
+    CGPathCloseSubpath(path);
+    return path;
+}
+
+// Cuts the window called `title` into a panel with an arrow `high` that points at the icon, with a line of the colour `edge`
+// around it. pkg/ui makes its panels rectangles. Call it as often as you like: it does nothing if nothing changed.
+void pomodoro_mac_dress(const uint8_t *title, size_t length, float high, uint32_t edge) {
+    static __weak NSWindow *panel;
+    static CAShapeLayer *line;
+    static CGSize size;
+    static CGFloat tip;
+    static uint32_t drawn;
+    if (!panel) {
+        NSString *wanted = [[NSString alloc] initWithBytes:title length:length encoding:NSUTF8StringEncoding];
+        for (NSWindow *window in NSApp.windows) if ([window.title isEqual:wanted]) panel = window;
+        if (!panel) return;
+        panel.animationBehavior = NSWindowAnimationBehaviorUtilityWindow;
+        panel.contentView.layer.mask = [CAShapeLayer layer];
+        line = [CAShapeLayer layer];
+        line.fillColor = NULL;
+        line.lineWidth = 2; // the outer half is cut off
+        line.zPosition = 1000;
+        [panel.contentView.layer addSublayer:line];
     }
+    CGSize now = panel.contentView.bounds.size;
+    // The icon moves when the time appears next to it, and at the edge of the screen the panel isn't centred under it.
+    NSWindow *bar = g_icon.button.window;
+    CGFloat at = bar ? NSMidX(bar.frame) - NSMinX(panel.frame) : now.width / 2;
+    at = round(fmax(26, fmin(at, now.width - 26)));
+    if (CGSizeEqualToSize(now, size) && at == tip && edge == drawn) return;
+    size = now; tip = at; drawn = edge;
+    CGPathRef path = panel_shape(size, high, tip);
+    [CATransaction begin];
+    CATransaction.disableActions = YES;
+    ((CAShapeLayer *)panel.contentView.layer.mask).path = path;
+    line.path = path;
+    line.strokeColor = color(edge).CGColor;
+    [CATransaction commit];
+    CGPathRelease(path);
+    [panel invalidateShadow];
 }
 
 bool pomodoro_mac_opens_at_login(void) { return SMAppService.mainAppService.status == SMAppServiceStatusEnabled; }

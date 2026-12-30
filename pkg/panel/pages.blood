@@ -3,7 +3,7 @@ namespace pomodoro.panel
 
 priv fn draw_preset(s: State, p: Palette, mut v: ui.View<Msg>) {
     let preset = s.settings.preset()
-    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, 16.0, 0.0, 13.0) }) { mut v =>
+    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, ARROW + 16.0, 0.0, 13.0) }) { mut v =>
         v.row("head", ui.Box { h: .Fixed { pt: 162.0 }, align: .Center, pad: sides(EDGE, 0.0, EDGE, 0.0) }) { mut v =>
             let focus = "${preset.get(.Focus)}"
             v.row("name", ui.Box { w: .Fixed { pt: 150.0 }, h: .Fixed { pt: 56.0 } }) { mut v =>
@@ -46,7 +46,7 @@ priv fn amount(s: State, p: Palette, preset: pomodoro.Preset, part: pomodoro.Par
 }
 
 priv fn draw_settings(s: State, p: Palette, mut v: ui.View<Msg>) {
-    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, 16.0, 0.0, 13.0) }) { mut v =>
+    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, ARROW + 16.0, 0.0, 13.0) }) { mut v =>
         v.row("shortcut", ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: sides(EDGE, 0.0, EDGE, 0.0) }) { mut v =>
             text(mut v, "words", "start or pause anywhere", TEXT, PLAIN, p.ink)
             v.space()

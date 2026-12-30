@@ -32,7 +32,6 @@ pub fn run(fonts: str) -> u8
         if is_new {
             is_new = false
             if !r.is_open(.Panel) { fail pomodoro.Problem { kind: .Unavailable("could not open a window") } }
-            pomodoro.mac.dress(TITLE)
             pomodoro.mac.Mac.show_icon()
             s.has_shortcut = pomodoro.mac.Shortcut.listen()
         }
@@ -59,6 +58,7 @@ pub fn run(fonts: str) -> u8
         if s.is_open { let _ = r.with_window(.Panel) { mut w => is_redrawn = prepare(mut s, mut w) } }
         if is_redrawn { r.invalidate(.Panel) }
         find_keyboard(mut s, mut r)
+        if s.is_open { pomodoro.mac.dress(TITLE, ARROW, edge_of(s.looks.dark)) }
     }
     0
 }
