@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pomodoro: ten in blood</title>
+<style>
+/* OpenMono by Anomaly and Anton by Vernon Adams, both under the SIL Open Font License, in fonts/ */
+@font-face { font-family: "OpenMono Kinky"; src: url("fonts/openmono-kinky-400.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "OpenMono Kinky"; src: url("fonts/openmono-brand-700.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "OpenMono Cond"; src: url("fonts/openmono-cond-500.woff2") format("woff2"); }
+@font-face { font-family: "Anton"; src: url("fonts/anton.woff2") format("woff2"); }
+:root { --ground: #0a0a0a; --panel: #0e0e0e; --raise: #171614; --ink: #e9e7e2; --quiet: #a09a90; --gone: #4b4844; --red: #dc1f3a; --redink: #ff4a60; --bone: #e3e1dd; --sand: #d1bc8c; --edge: #2c2a28; --bar: #1a1917; color-scheme: dark;
+  --mono: "OpenMono Kinky", ui-monospace, Menlo, monospace; --cond: "OpenMono Cond", "OpenMono Kinky", ui-monospace, monospace; --poster: Anton, Impact, sans-serif; }
+[data-theme=light] { --ground: #dedbd3; --panel: #efede7; --raise: #e2dfd7; --ink: #14120f; --quiet: #5f5a52; --gone: #aaa59b; --red: #dc1f3a; --redink: #b8122b; --bone: #14120f; --sand: #7a5a12; --edge: #bab5aa; --bar: #f6f4ef; color-scheme: light; }
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body { background: var(--ground); color: var(--ink); font: 15.5px/1.6 var(--mono); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; } canvas { display: block; image-rendering: pixelated; }
+
+/* The page around the sketches */
+.top { position: sticky; top: 0; z-index: 9; background: var(--ground); display: flex; align-items: center; gap: 6px 18px; padding: 14px 32px; flex-wrap: wrap; font-size: 14px; }
+.top a { color: var(--quiet); text-decoration: none; } .top a:hover { color: var(--ink); } .top button { color: var(--redink); } .top button:first-of-type { margin-left: auto; }
+.intro, .end { padding: 60px 32px 8px; max-width: 1020px; } .end { padding-bottom: 120px; }
+h1 { font: 400 clamp(58px, 9vw, 116px)/.95 var(--poster); text-transform: uppercase; color: var(--red); filter: url(#ink0); }
+.intro p, .end p { margin-top: 22px; max-width: 74ch; } .rule { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 8px 44px; margin-top: 26px; } .rule div { display: flex; align-items: center; gap: 12px; } .rule i { width: 74px; height: 18px; display: block; }
+section { padding: 72px 32px 8px; }
+.head { display: grid; grid-template-columns: minmax(220px, 330px) minmax(260px, 720px); gap: 12px 56px; margin-bottom: 26px; }
+h2 { font: 400 54px/1 var(--poster); text-transform: uppercase; } h2 span { color: var(--red); }
+dl { display: grid; grid-template-columns: 84px 1fr; gap: 2px 0; margin-top: 12px; } dt, .cap { color: var(--quiet); } dd { margin: 0; }
+.stage { display: grid; grid-template-columns: repeat(auto-fill, 280px); gap: 40px 28px; align-items: start; justify-content: space-between; }
+.cap { font-size: 13.5px; margin-bottom: 8px; }
+.end li { margin-top: 12px; max-width: 74ch; } .end ol { padding-left: 26px; margin-top: 14px; }
+@media (max-width: 760px) { .stage { justify-content: center; } .head { grid-template-columns: 1fr; } .rule { grid-template-columns: 1fr; } section, .intro, .end, .top { padding-inline: 16px; } }
+
+/* The menu bar keeps the system's typeface, like its neighbours */
+.mbar { height: 28px; border-radius: 6px; background: var(--bar); display: flex; align-items: center; font: 500 13px/1 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; margin-bottom: 7px; padding: 0 12px; }
+.mbar > span { white-space: nowrap; } .mbar > span:first-child { margin-left: 74px; height: 23px; padding: 0 8px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 15%, transparent); display: flex; align-items: center; gap: 7px; } .mbar > span:last-child { margin-left: auto; font-weight: 400; } .mbar svg { height: 17px; }
+.mbar .hot { color: var(--redink); }
+
+/* What every panel shares. Red is focus, bone is rest, hatching is time that is gone. */
+.pn { position: relative; width: 280px; border-radius: 9px; overflow: hidden; background: var(--panel); color: var(--ink); font: 13px/1.4 var(--mono); box-shadow: 0 0 0 1px var(--edge), 0 20px 44px -18px rgb(0 0 0 / .6); user-select: none; -webkit-user-select: none; isolation: isolate; --hot: var(--red); --hotink: var(--redink); --on: #0e0c0b; --hatch: repeating-linear-gradient(135deg, var(--gone) 0 1px, transparent 1px 4.5px); }
+.pn.break { --hot: var(--bone); --hotink: var(--ink); --on: var(--panel); }
+.pn :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.q, .sm { color: var(--quiet); } .hatch { background: var(--hatch); } .an { font-family: var(--poster); font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
+.an s { text-decoration: none; display: inline-block; width: .485em; text-align: center; } .an s.k { width: .25em; }
+.r { display: flex; align-items: center; justify-content: space-between; } .r button { padding: 4px 0; } .r button:hover, .pk:hover { filter: brightness(1.25); }
+.stamp { position: relative; isolation: isolate; color: var(--on); font-weight: 700; text-transform: uppercase; padding: 3px 9px !important; display: inline-block; } .stamp::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--hot); border-radius: 2px; filter: url(#ink1); }
+.pk.on > .u { position: relative; } .pk .u { padding-bottom: 5px; border-bottom: 1px solid var(--gone); } .pk.on .u { border-color: transparent; } .pk.on > .u::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 3px; background: var(--red); filter: url(#ink2); }
+.pk { color: var(--quiet); } .pk.on { color: var(--ink); } .full [data-a=add] { visibility: hidden; }
+
+/* Changing a preset, and settings */
+.ed, .sets { display: flex; flex-direction: column; height: 100%; padding: 16px 18px 13px; } .ed .pic { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; } .ed .an { font-size: 56px; } .ed .an small { font-size: 26px; color: var(--quiet); margin-left: 8px; }
+.st { display: flex; align-items: center; height: 29px; } .st span { flex: 1; color: var(--quiet); } .st b { min-width: 56px; text-align: right; margin-right: 10px; font-weight: 700; } .st button { width: 25px; height: 21px; display: grid; place-items: center; background: var(--raise); box-shadow: inset 0 0 0 1px var(--edge); } .st button + button { margin-left: 3px; } .st button:hover { background: var(--red); color: #0e0c0b; }
+.ed > .r, .sets > .r { padding-top: 9px; margin-top: auto; }
+.o { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 31px; } .sw { font-weight: 700; color: var(--quiet); padding: 0 6px; } [aria-checked=true] > .sw { color: #0e0c0b; background: var(--red); border-radius: 2px; filter: url(#ink2); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }
+
+/* Rows of small pictures that choose a preset */
+.row { display: flex; align-items: flex-end; gap: 14px; margin-top: auto; } .row .pk { display: grid; justify-items: center; align-content: end; gap: 3px; min-width: 30px; } .row .pk:not(.on) canvas { opacity: .62; } .row .pk.on { font-weight: 700; } .row .pk.add { font-size: 19px; min-width: 0; line-height: 1.15; } .row > .stamp, .row > .word { margin-left: auto; } .full .row .add { display: none; }
+.foot { padding-top: 9px; font-size: 12.5px; } .foot button { padding: 2px 0 !important; } .ctl { margin-top: auto; } .word { font-weight: 700; text-transform: uppercase; }
+.x1, .x2, .x4, .x5 { display: flex; flex-direction: column; } .x1:has(.row, .ctl), .x2:has(.row, .ctl), .x4:has(.row, .ctl), .x5:has(.row, .ctl) { padding: 18px 18px 13px; }
+.mid { font-size: 46px; } .under { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 12px; } .under .q { padding-bottom: 5px; font-size: 12.5px; }
+
+.x1.focus, .x1.break, .x2.focus, .x2.break, .x4.focus, .x4.break, .x5.focus, .x5.break { height: auto !important; } .focus > .ctl, .break > .ctl { margin-top: 20px; }
+
+/* 1 Drop */
+.x1 { height: 340px; } .x1 .hero { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 4px; } .x1 .stack { font-size: 90px; line-height: .93; } .x1 .hero + .q { margin-top: 10px; }
+/* 2 Moon */
+.x2 { height: 340px; } .x2 .sky { position: absolute; right: -58px; top: -44px; z-index: -1; } .x2 .big { font-size: 74px; margin: 98px 0 4px -3px; text-shadow: 0 0 0 var(--panel); -webkit-text-stroke: 7px var(--panel); paint-order: stroke fill; } .x2 .big + .q { align-self: flex-start; background: var(--panel); padding-right: 6px; }
+/* 3 Pool */
+.x3 { height: 304px; --lv: var(--p); } .x3.break { --lv: calc(1 - var(--p)); } .x3 .c { position: absolute; inset: 0; padding: 16px 18px 13px; display: flex; flex-direction: column; } .x3 .big { font-size: 108px; margin-left: -6px; color: var(--hotink); } .x3 .c p { margin-top: 4px; } .grow { flex: 1; }
+.x3 .fl { position: absolute; inset: 0; pointer-events: none; color: var(--on); font-weight: 700; } .x3 .fl .c { clip-path: inset(calc((1 - var(--lv)) * 100%) 0 0 0); } .x3 .fl .big, .x3 .fl .sm, .x3 .fl .pk { color: var(--on); }
+.glass { display: flex; align-items: flex-end; width: 24px; height: 34px; border: 2px solid currentColor; border-top: 0; padding: 1.5px; } .glass i { display: block; width: 100%; background: currentColor; } .glass.lg { width: 54px; height: 78px; color: var(--red); } .x3 .row .pk:not(.on) .glass { opacity: .5; } .x3 .row { gap: 12px; } .x3 .fl .foot { font-weight: 400; }
+/* 4 Watch, 5 Record */
+.x4, .x5 { height: 392px; } .x4 .face { position: relative; align-self: center; width: 184px; height: 184px; border-radius: 50%; } .x4 .face svg, .x5 .deck svg { position: absolute; inset: 0; } .x5 .deck { position: relative; height: 196px; flex: none; }
+/* 6 Blocks */
+.x6 { height: 304px; --q: calc(1 - var(--p)); } .x6 .blk { position: absolute; color: #0e0c0b; } .x6 .blk > button:first-child { position: absolute; inset: 0; padding: 6px 10px; display: flex; align-items: flex-start; } .x6 .blk:hover { filter: brightness(1.18); } .x6 .blk .chg { position: absolute; left: 11px; bottom: 7px; font-weight: 700; opacity: 0; } .x6 .blk:hover .chg, .x6 .chg:focus-visible { opacity: 1; } .x6 .foot { position: absolute; left: 18px; right: 18px; bottom: 11px; }
+.x6 .blk:nth-child(n+2) { color: #ffd9d2; } .x6 .c { position: absolute; inset: 0; padding: 16px 18px 13px; display: flex; flex-direction: column; } .x6 .big { font-size: 100px; margin-left: -5px; } .x6 .c p { margin-top: 6px; }
+.x6 .fl { position: absolute; inset: 0; pointer-events: none; background: var(--b); color: #0e0c0b; font-weight: 700; clip-path: inset(calc(var(--q) * var(--it)) calc(var(--q) * var(--ir)) calc(var(--q) * var(--ib)) calc(var(--q) * var(--il))); transition: clip-path 1s linear; animation: grow .32s cubic-bezier(.2, .9, .2, 1); } .x6.h1 .fl, .x6.h2 .fl, .x6.h3 .fl { color: #ffd9d2; } .x6.break .fl { background: var(--bone); color: var(--panel); } @keyframes grow { from { clip-path: inset(var(--it) var(--ir) var(--ib) var(--il)); } }
+/* 7 Pulse */
+.x7:has(.top2) { padding: 14px 18px 13px; } .x7 .top2 { display: flex; align-items: flex-end; justify-content: space-between; } .x7 .top2 .q { padding-bottom: 5px; font-size: 12.5px; } .flat { stroke: var(--gone); stroke-width: 1.4; } .live { stroke: var(--hot); stroke-width: 2; stroke-linejoin: miter; } .x7 .run { stroke-width: 2.4; clip-path: inset(-60px 0 -60px calc((1 - var(--p)) * 100%)); transition: clip-path 1s linear; } .x7 .trace { margin: 8px 0 10px; overflow: visible; }
+.x7 .lines { margin: 8px 0 10px; } .x7 .lines .pk { display: flex; align-items: center; justify-content: space-between; width: 100%; } .x7 .lines .pk:not(.on) .live { stroke: var(--quiet); stroke-width: 1.4; } .x7 .lines .on .n { font-weight: 700; } .x7 .lines .on .n::before { content: "▸"; color: var(--redink); position: absolute; margin-left: -11px; }
+/* 8 Bench */
+.x8:has(.list, .rounds) { padding: 14px 18px 13px; } .x8 .under { margin-top: 0; } .x8 .list .pk { display: block; width: 100%; padding: 6px 0 9px; } .x8 .list .r { margin-bottom: 7px; } .x8 .list .u { padding-bottom: 2px; border: 0; }
+.brow { display: flex; gap: 1.5px; height: 13px; } .brow i { background: var(--gone); display: block; } .brow u { display: block; background: repeating-linear-gradient(135deg, var(--gone) 0 1px, transparent 1px 3.5px); } .pk.on .brow i, .brow.fit i { background: var(--red); } .pk.on .brow u, .brow.fit u { background: var(--bone); } .brow.fit { width: 100% !important; height: 20px; } .pk.on .brow { filter: url(#ink2); }
+.x8 .rounds { margin: 12px 0 14px; display: grid; gap: 7px; } .rd { display: grid; grid-template-columns: 18px 1fr; align-items: center; color: var(--quiet); } .rd.now { color: var(--ink); font-weight: 700; } .bars2 { display: grid; gap: 4px; } .bars2 .hatch { height: 17px; display: block; } .rd.now .hatch { height: 25px; } .bars2 i { display: block; height: 100%; background: var(--red); transition: width 1s linear; filter: url(#ink2); } .bars2 .b i { background: var(--bone); } .rd:not(.now) i { opacity: .55; }
+/* 9 Source */
+.x9:has(.code) { padding: 15px 18px 13px; } .code { font-size: 14px; line-height: 1.75; } .code em { font-style: normal; color: var(--redink); } .code var { font-style: normal; color: var(--sand); } .code u, .cl u { text-decoration: none; color: var(--gone); } .code .arm u, .code p u, .nw u { color: var(--quiet); } .code .pk { display: flex; justify-content: space-between; width: 100%; padding: 0 6px 0 18px; } .code .arm { white-space: nowrap; } .cl { font: 10px/1 Menlo, monospace; letter-spacing: 0; align-self: center; white-space: nowrap; }
+.code .pk.on { position: relative; isolation: isolate; color: #0e0c0b; font-weight: 700; } .code .pk.on::before { content: ""; position: absolute; inset: 1px 0; z-index: -1; background: var(--red); filter: url(#ink1); } .code .pk.on * { color: #0e0c0b; } .code .pk.on .cl u { opacity: .45; } .x9 .ctl { margin-top: 12px; } .low { text-transform: none; } .x9 .code.run p { white-space: nowrap; } .x9 .tm { font-size: 24px; line-height: 1.3; font-weight: 700; color: var(--ink); } .cl.lg { font-size: 13.4px; line-height: 1.5; margin: 2px 0 6px; } .full-c { color: var(--hot); } .gone-c { color: var(--gone); }
+/* 10 Bar */
+.x10 .wrap { position: relative; height: 56px; background: var(--hatch); } .x10.ready .wrap { background: none; } .x10 .ln { position: absolute; inset: 0; display: flex; align-items: center; gap: 11px; padding: 0 14px; } .x10 .ln .an { font-size: 33px; } .x10 .rt { margin-left: auto; display: flex; align-items: center; gap: 11px; } .x10 .ln button { min-width: 15px; } .x10 .ln > button { color: var(--hotink); }
+.x10:not(.ready) .ln { text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 2px var(--panel); } .x10 .fl { position: absolute; inset: 0; pointer-events: none; clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0); transition: clip-path 1s linear; color: var(--on); font-weight: 700; } .x10 .fl::before { content: ""; position: absolute; inset: 0; background: var(--hot); } .x10 .fl .ln { text-shadow: none !important; } .x10 .fl .ln > button { color: inherit; }
+.col { display: flex; align-items: flex-end; width: 9px; height: 30px; background: var(--hatch); } .col i { display: block; width: 100%; background: var(--quiet); } .on .col i, .col.lg i { background: var(--red); } .col.lg { width: 26px; height: 74px; } .x10 .pk { display: flex; align-items: flex-end; gap: 4px; line-height: 1; font-size: 12.5px; } .x10 .pk.on { font-weight: 700; } .x10 .more { border-top: 1px solid var(--edge); padding: 8px 14px 10px; } .x10 .more button { display: block; width: 100%; padding: 4px 0; } .x10 .more button:hover { color: var(--redink); } .x10 .an { white-space: nowrap; } .x10.full .pk:not(.on) > span:last-child { display: none; }
+
+/* What all ten share */
+.x0 { height: auto; } .note { width: 100%; max-width: 344px; padding: 13px 15px; display: flex; gap: 13px; align-items: center; border-radius: 14px; } .note + .note { margin-top: 12px; } .note > div { flex: 1; } #common { grid-template-columns: repeat(auto-fit, minmax(280px, 344px)); gap: 36px 56px; } .bars { display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; align-items: center; } .bars .mbar { margin: 0; padding: 0 4px; width: 104px; justify-content: center; } .bars .mbar > span { margin: 0 !important; padding: 0; background: none; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="ink0" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".03 .04" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="ink1" x="-12%" y="-25%" width="124%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".055 .085" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="ink2" x="-6%" y="-40%" width="112%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".06 .09" numOctaves="2" seed="19" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.600" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
+<nav class="top" id="nav"></nav>
+<div class="intro">
+  <h1>Ten in blood</h1>
+  <p>The second book, in the style of blood-lang.org. What you liked is now in all ten: the icon runs empty in the menu bar next to minutes and seconds, the open panel shows the same thing large, and every preset is a picture. The panels work. “faster” makes a minute last a second.</p>
+  <div class="rule pn" style="width:auto;background:none;box-shadow:none;overflow:visible;font-size:15px"><div><i style="background:var(--red);filter:url(#ink1)"></i>focus</div><div><i style="background:var(--bone);filter:url(#ink1)"></i>rest</div><div><i class="hatch"></i>gone</div></div>
+</div>
+<main id="book"></main>
+<section id="shared"><div class="head"><h2>In all ten</h2><p>Settings open in the panel. The menu bar keeps the system’s typeface, so that the time sits well next to the clock. Everything else is OpenMono and Anton, the typefaces of Blood’s site.</p></div><div class="stage" id="common"></div></section>
+<div class="end">
+  <h2>How to answer</h2>
+  <p>One number, or a mix, such as “the drop of 1 in the row of 10”.</p>
+  <ol id="asks"></ol>
+</div>
+
+<script>
+
+// The timer behind every panel. Lengths are in minutes, what is left is in seconds.
+const PRESETS = [{ f: 25, b: 5, l: 15, n: 4 }, { f: 50, b: 10, l: 20, n: 3 }, { f: 40, b: 8, l: 20, n: 3 }];
+let clock = +new Date(2026, 11, 30, 14, 20), speed = 1;
+const PREFS = [["bar", "time in the menu bar"], ["rest", "start breaks by themselves"], ["work", "start focus by itself"], ["ding", "sound at the end"], ["login", "open at login"]];
+const fresh = (phase = "ready", left, extra = {}) => { const s = { sets: PRESETS.map(p => ({ ...p })), p: 0, phase, done: 0, run: phase !== "ready", view: "main", prefs: { bar: true, rest: true, work: false, ding: true, login: true }, ...extra }; s.total = lengthOf(s); s.left = left ?? s.total; return s; };
+const cur = s => s.sets[s.p], isBreak = s => s.phase === "break" || s.phase === "long", ready = s => s.phase === "ready";
+const lengthOf = s => 60 * ({ break: cur(s).b, long: cur(s).l }[s.phase] ?? cur(s).f);
+const enter = (s, phase, run = true) => { s.phase = phase; s.total = s.left = lengthOf(s); s.run = run && phase !== "ready"; };
+const next = s => { if (s.phase === "focus") { s.done++; enter(s, s.done >= cur(s).n ? "long" : "break"); } else { if (s.phase === "long") s.done = 0; enter(s, "focus"); } };
+const part = s => s.left / s.total;
+/** How full the picture is: focus runs it empty, a break fills it again. */
+const full = s => isBreak(s) ? 1 - part(s) : part(s);
+
+// Words
+const two = n => String(n).padStart(2, "0");
+const mmss = s => { const x = Math.ceil(s.left); return `${two(Math.floor(x / 60))}:${two(x % 60)}`; };
+const mins = s => Math.ceil(s.left / 60);
+const at = ms => { const d = new Date(ms); return `${d.getHours()}:${two(d.getMinutes())}`; };
+const setMin = p => p.n * p.f + (p.n - 1) * p.b + p.l;
+const hm = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${two(m % 60)}` : ""}`;
+const fixed = t => [...t].map(c => `<s${c === ":" ? ' class="k"' : ""}>${c}</s>`).join("");
+const TEXT = { mmss, big: s => fixed(mmss(s)), mm: s => fixed(mmss(s).slice(0, 2)), ss: s => fixed(mmss(s).slice(3)), until: s => at(clock + s.left * 1000), clock: () => `Wed ${at(clock)}` };
+const T = (k, s) => `<span data-t="${k}">${TEXT[k](s)}</span>`;
+const say = s => ready(s) ? `then ${cur(s).b} min of rest` : `${isBreak(s) ? "rest" : "focus"} until ${T("until", s)}`;
+
+// Parts
+const B = (a, label, cls = "", more = "") => `<button data-a="${a}" class="${cls}" ${more}>${label}</button>`;
+const goWord = s => s.run ? "pause" : s.left === s.total ? "start" : "resume";
+const controls = s => `<div class="r ctl">${B("pause", goWord(s), "stamp")}${B("skip", "skip")}${B("stop", "stop")}</div>`;
+const foot = s => `<div class="r foot sm">${B("edit", "change " + cur(s).f)}${B("prefs", "settings")}${B("none", "quit")}</div>`;
+const picks = (s, f, add = "+") => s.sets.map((p, i) => `<button data-a="pick" data-k="${i}" class="pk ${i === s.p ? "on" : ""}" aria-pressed="${i === s.p}" aria-label="${p.f} minutes, then ${p.b}">${f(p, i)}</button>`).join("") + (add ? `<button data-a="add" class="pk add" aria-label="new preset">${add}</button>` : "");
+const FIELDS = [["f", "focus", " min", 60], ["b", "break", " min", 30], ["l", "long break", " min", 60], ["n", "rounds", "", 8]];
+const editor = (s, pic) => `<div class="ed"><div class="pic">${pic}</div><div class="fields">${FIELDS.map(([k, n, u]) => `<div class="st"><span>${n}</span><b>${cur(s)[k]}${u}</b><button data-a="less" data-k="${k}" aria-label="${n}: less">−</button><button data-a="more" data-k="${k}" aria-label="${n}: more">+</button></div>`).join("")}</div><div class="r">${s.sets.length > 1 ? B("del", "delete", "sm") : "<span></span>"}${B("back", "done", "stamp")}</div></div>`;
+const pairBig = p => `<span class="an">${p.f}<small>/ ${p.b}</small></span>`;
+const settings = s => `<div class="sets"><div class="o"><span>start or pause anywhere</span><span class="q">⌃⌥P</span></div>${PREFS.map(([k, n]) => `<button class="o" role="switch" data-a="flip" data-k="${k}" aria-checked="${s.prefs[k]}"><span>${n}</span><span class="sw">${s.prefs[k] ? "ON" : "OFF"}</span></button>`).join("")}<div class="r">${B("none", "quit", "sm")}${B("back", "done", "stamp")}</div></div>`;
+const cv = (what, w, h, data = "", style = "") => `<canvas data-draw="${what}" data-w="${w}" data-h="${h}" ${data} style="width:${w}px;height:${h}px;${style}" aria-hidden="true"></canvas>`;
+const glyph = (inner, w = 20, hot = 0) => `<svg viewBox="0 0 ${w} 20" style="width:${w * .85}px" ${hot ? 'class="hot"' : ""} aria-hidden="true">${inner}</svg>`;
+const hot = s => s.phase === "focus";
+const wedge = (cx, cy, r, f, attr = "") => { if (f <= .001) return ""; if (f >= .999) return `<circle cx="${cx}" cy="${cy}" r="${r}" ${attr}/>`; const a = f * 2 * Math.PI; return `<path d="M${cx} ${cy}V${cy - r}A${r} ${r} 0 ${f > .5 ? 1 : 0} 1 ${(cx + r * Math.sin(a)).toFixed(2)} ${(cy - r * Math.cos(a)).toFixed(2)}Z" ${attr}/>`; };
+
+// Everything engraved is drawn here: a brightness for each cell, turned into two or three flat colours by an 8 × 8 pattern.
+const BAYER = (() => { let m = [[0]]; while (m.length < 8) { const n = m.length; m = Array.from({ length: n * 2 }, (_, y) => Array.from({ length: n * 2 }, (_, x) => 4 * m[y % n][x % n] + [[0, 2], [3, 1]][y < n ? 0 : 1][x < n ? 0 : 1])); } return m.map(r => r.map(v => (v + .5) / 64)); })();
+const INKS = { dark: { red: [220, 31, 58], hi: [255, 226, 218], bone: [227, 225, 221], gone: [84, 80, 75], ink: [14, 12, 11] }, light: { red: [220, 31, 58], hi: [255, 236, 230], bone: [20, 18, 15], gone: [176, 171, 160], ink: [20, 18, 15] } };
+const CELL = 1.5;
+/** `at(x, y)` gives [brightness, kind] or nothing. Kinds: r is lit red, b is lit bone, s is a solid of the resting colour, g is gone. */
+const dither = (c, W, H, shade) => {
+  const w = Math.round(W / CELL), h = Math.round(H / CELL), ctx = c.getContext("2d"), dark = document.documentElement.dataset.theme !== "light", I = INKS[dark ? "dark" : "light"];
+  if (c.width !== w) { c.width = w; c.height = h; }
+  const img = ctx.createImageData(w, h), d = img.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = shade((x + .5) * CELL, (y + .5) * CELL); if (!o) continue;
+    const [v, k] = o, t = BAYER[y & 7][x & 7]; let ink = null;
+    if (k === "r") ink = v > .8 && (v - .8) / .2 > t ? I.hi : dark ? (v / .72 > t ? I.red : null) : (v / .45 > t ? I.red : I.ink);
+    else if (k === "b") ink = dark ? (v > t ? I.bone : null) : (v > t ? null : I.ink);
+    else if (k === "s") ink = v > .8 && (v - .8) / .2 > t ? (dark ? I.bone : null) : (v / .8 > t ? I.bone : null);
+    else ink = v > t ? I.gone : null;
+    if (ink) { const p = (y * w + x) * 4; d[p] = ink[0]; d[p + 1] = ink[1]; d[p + 2] = ink[2]; d[p + 3] = 255; }
+  }
+  ctx.putImageData(img, 0, 0);
+};
+const hatched = (x, y) => (x + y) % 6 < 1.5 ? [1, "g"] : null;
+const CRATERS = [[-.45, -.34, .16], [.1, -.55, .09], [.42, -.18, .12], [-.12, -.05, .065], [-.58, .2, .085], [.02, .4, .15], [.5, .36, .08], [-.3, .6, .07], [.66, .06, .05], [.24, .1, .045], [-.76, -.06, .05], [.3, -.72, .05], [-.18, -.72, .06], [.36, .7, .06], [-.28, .2, .04], [-.14, -.4, .035], [.18, -.26, .05], [-.4, .02, .035], [.28, .52, .035], [-.02, .74, .05], [.7, -.3, .06], [-.62, .46, .05], [.5, -.5, .04], [-.02, .14, .03]];
+const DRAW = {
+  /** A drop, filled up to `f`. What is gone is hatched. */
+  drop(c, W, H, { f, k }) {
+    const R = W / 2 - 1.5, cx = W / 2, cy = H - R - 1.5, D = cy - 2, ty = cy - R * R / D, tw = R * Math.sqrt(1 - (R / D) ** 2), top = H - 1.5 - f * (H - 3.5);
+    dither(c, W, H, (x, y) => {
+      const w = y > ty ? Math.sqrt(Math.max(0, R * R - (y - cy) ** 2)) : tw * Math.max(0, (y - 2) / (ty - 2)), u = (x - cx) / (w || 1); if (Math.abs(u) > 1 || w < .7) return;
+      const lvl = top + Math.sin(x / 8) * (R > 25 ? 1.6 : 0);
+      if (y < lvl) return (1 - Math.abs(u)) * w < 1.6 ? [1, "g"] : hatched(x, y);
+      if (y - lvl < 1.8 && f < .985) return [1, k];
+      const nz = Math.sqrt(1 - u * u), ex = x - cx + R * .4, ey = y - cy + R * .16, dx = (ex + ey * .35) / (R * .24), dy = (ey - ex * .35) / (R * .52), glint = Math.max(0, 1 - Math.hypot(dx, dy));
+      return [Math.min(1, .16 + .52 * nz - .22 * u + .9 * glint + (u > .72 ? .16 : 0)), k];
+    });
+  },
+  /** A moon with `f` of its face lit. */
+  moon(c, W, H, { f, k }) {
+    const R = W / 2 - 1, a = Math.acos(2 * Math.min(1, Math.max(0, f)) - 1), lx = -Math.sin(a), lz = Math.cos(a), big = R > 30;
+    dither(c, W, H, (px, py) => {
+      const x = (px - W / 2) / R, y = (py - H / 2) / R, q = x * x + y * y; if (q > 1) return;
+      const z = Math.sqrt(1 - q); const l = x * lx + z * lz, gx = lx * .7 - .45, gy = -.5; let v = l > 0 ? .4 + .36 * Math.pow(l, .7) : 0;
+      v -= .2 * Math.max(0, Math.sin(x * 3.1 + 1) * Math.cos(y * 3.7 - x * 1.9));
+      if (big) for (const [ax, ay, r] of CRATERS) { const dx = x - ax, dy = y - ay, d = Math.hypot(dx, dy) / r; if (d < 1.25) { const s = (dx * gx + dy * gy) / (r * d + .001); v += d < 1 ? -.16 - .6 * s * d * d : .5 * Math.max(0, s) * (1.25 - d) * 4; } }
+      if (l <= 0) v = Math.min(.05, .05 + l); if (l > 0 && l < .1) v *= l / .1;
+      return [Math.max(q > .975 ? .16 : 0, Math.min(k === "r" ? .9 : 1, v)), l > -.02 || k === "b" ? k : "g"];
+    });
+  },
+  /** The face of a watch with a wedge of `m` minutes. */
+  watch(c, W, H, { m, k }) {
+    const R = W / 2 - 1; dither(c, W, H, (px, py) => {
+      const x = px - W / 2, y = py - H / 2, d = Math.hypot(x, y) / R; if (d > 1) return;
+      const a = (Math.atan2(x, -y) + 2 * Math.PI) % (2 * Math.PI);
+      if (d > .86) { const e = (d - .93) / .07, s = .5 + .5 * Math.cos(2 * (a + .7)); return [Math.max(0, .5 + .5 * s - .55 * e * e), "b"]; }
+      if (d > .835) return null;
+      return a / (2 * Math.PI) * 60 < m && d < .8 ? (k === "r" ? [.74 - .16 * d, "r"] : [.86, "s"]) : null;
+    });
+  },
+  /** A record of `m` minutes, with `f` of its groove still to play. More minutes leave a smaller label. */
+  record(c, W, H, { m, f, k }) {
+    const R = W / 2 - 1, lab = .84 - .62 * m / 60, edge = lab + (0.95 - lab) * f; dither(c, W, H, (px, py) => {
+      const x = px - W / 2, y = py - H / 2, r = Math.hypot(x, y), d = r / R; if (d > 1) return; if (d > .965) return [.45, "b"]; if (r < Math.max(1.6, R * .03)) return;
+      const a = Math.atan2(y, x), shine = Math.pow(Math.abs(Math.cos(a - .75)), 7);
+      if (d < lab - .035) return R > 30 ? (Math.abs(d - (lab - .1)) < .012 ? [0, "b"] : [.94, "b"]) : [.95, "b"]; if (d < lab) return;
+      const groove = R > 30 ? .62 + .38 * Math.sin(r * 1.9) : 1;
+      return d < edge ? [(.42 + .55 * shine) * groove + (Math.abs(d - edge) < .012 ? .4 : 0), k] : [(.08 + .5 * shine) * groove, "g"];
+    });
+  },
+  /** A field of colour with a surface, `f` of the height full. */
+  pool(c, W, H, { f, k }) {
+    const top = H * (1 - f), drops = [[.94, .34, 6], [.905, .62, 3.5]]; dither(c, W, H, (x, y) => {
+      const l = f > .985 ? -9 : top + 2.4 * Math.sin(x / 21) + 1.3 * Math.sin(x / 8.5 + 2); if (y >= l) return y - l < 2 && f < .985 ? [1, k] : [y - l < 9 && f < .985 ? .8 + .1 * (1 - (y - l) / 9) : .8, k];
+      if (top > 60) for (const [u, v, r] of drops) { const dx = x - u * W, dy = y - v * top, q = Math.hypot(dx, dy) / r; if (q < 1) return [.25 + .75 * Math.max(0, 1 - Math.hypot(dx + r * .35, dy + r * .35) / r), k]; }
+    });
+  },
+};
+const paint = (el, s) => el.querySelectorAll("canvas[data-draw]").forEach(c => {
+  const o = c.dataset, own = o.f !== undefined || o.m !== undefined, rest = !own && isBreak(s), p = cur(s), kind = o.kind ?? (rest ? { moon: "b" }[o.draw] ?? "s" : "r");
+  DRAW[o.draw](c, +o.w, +o.h, { f: own ? +(o.f ?? 1) : o.draw === "record" ? part(s) : full(s), m: +(o.m ?? (o.draw === "watch" ? s.left / 60 : p.f)), k: kind });
+});
+
+const mark = inner => `<svg viewBox="0 0 64 64" style="width:54px;height:54px;stroke:none" aria-hidden="true"><rect width="64" height="64" rx="13" fill="#0e0e0e"/>${inner}</svg>`;
+const DROP = (cx, y, r) => { const D = r * 1.62, cy = y + D, ty = cy - r * r / D, tw = r * Math.sqrt(1 - (r / D) ** 2); return `M${cx} ${y}L${(cx + tw).toFixed(2)} ${ty.toFixed(2)}A${r} ${r} 0 1 1 ${(cx - tw).toFixed(2)} ${ty.toFixed(2)}Z`; };
+const beat = (x, w, h) => `L${x + w * .3} 0L${x + w * .38} ${-h * .18}L${x + w * .46} 0L${x + w * .52} ${h * .2}L${x + w * .6} ${-h}L${x + w * .7} ${h * .45}L${x + w * .77} 0L${x + w} 0`;
+const beats = (n, w, h) => `M0 0${Array.from({ length: n }, (_, i) => beat(i * w / n, w / n, h)).join("")}`;
+const waves = (n, w, h) => `M0 0${Array.from({ length: n }, (_, i) => { const u = w / n, x = i * u; return `C${x + u * .3} ${-h} ${x + u * .4} ${-h} ${x + u * .5} 0S${x + u * .8} ${h * .6} ${x + u} 0`; }).join("")}`;
+const count = p => Math.max(1, Math.round(p.f / 5));
+/** The blocks, each as large as its minutes: [left, top, width, height] in points. */
+const blocks = s => {
+  const W = 260, H = 238, G = 5, l = s.sets.map((p, i) => ({ i, m: p.f })).sort((a, b) => b.m - a.m), cols = l.length < 3 ? l.map(x => [x]) : l.length === 3 ? [[l[0]], [l[1], l[2]]] : [[l[0], l[3]], [l[1], l[2]]];
+  const sum = c => c.reduce((n, x) => n + x.m, 0), all = sum(l), out = []; let x = 0;
+  for (const c of cols) { const w = (W - G * (cols.length - 1)) * sum(c) / all; let y = 0; for (const b of c) { const h = (H - G * (c.length - 1)) * b.m / sum(c); out[b.i] = [x, y, w, h].map(Math.round); y += h + G; } x += w + G; }
+  return out;
+};
+const BLOCK = ["#dc1f3a", "#a4152b", "#74101f", "#4c0c16"];
+const row = (s, p, cls = "") => { const w = 244 * setMin(p) / Math.max(...s.sets.map(setMin)); return `<span class="brow ${cls}" style="width:${w.toFixed(1)}px">${Array.from({ length: p.n }, (_, i) => `<i style="flex:${p.f}"></i><u style="flex:${i === p.n - 1 ? p.l : p.b}"></u>`).join("")}</span>`; };
+const cells = (n, of) => `<span class="full-c">${"█".repeat(n)}</span><span class="gone-c">${"░".repeat(Math.max(0, of - n))}</span>`;
+
+const book = [
+  { name: "Drop", mark: mark(`<path d="${DROP(32, 9, 16)}" fill="#dc1f3a"/>`),
+    why: "The drop from Blood’s logo, full of 25 minutes. It drains while you focus, and a break fills it up again, in bone instead of red.",
+    dl: ["how full the drop is", "drops. A bigger one holds more minutes"],
+    menu: s => glyph(`<clipPath id="d${s.id}"><rect y="${(19 - 17.5 * full(s)).toFixed(2)}" width="16" height="20"/></clipPath><path d="${DROP(8, 1.5, 6.4)}" stroke-width="1.4"/><path d="${DROP(8, 1.5, 6.4)}" fill="currentColor" stroke="none" clip-path="url(#d${s.id})"/>`, 16, hot(s)),
+    view: s => `<div class="hero">${cv("drop", 112, 162)}<div class="an stack">${T("mm", s)}<br>${T("ss", s)}</div></div><p class="q">${say(s)}</p>${ready(s) ? `<div class="row">${picks(s, p => { const w = Math.round(15 + p.f * .32); return `${cv("drop", w, Math.round(w * 1.42), `data-f="1" data-kind="${p === cur(s) ? "r" : "s"}"`)}<span>${p.f}</span>`; })}${B("start", "start", "stamp")}</div>${foot(s)}` : controls(s)}`,
+    pic: s => { const w = Math.round(24 + cur(s).f * .5); return `${pairBig(cur(s))}${cv("drop", w, Math.round(w * 1.42), 'data-f="1"')}`; } },
+
+  { name: "Blood moon", mark: mark(`<circle cx="32" cy="32" r="20" fill="#3a0a12"/><path d="M32 12a20 20 0 0 1 0 40 12 20 0 0 0 0-40z" fill="#dc1f3a"/>`),
+    why: "A full moon wanes to nothing while you work. In the break it comes back, white. Engraved like the moons on Blood’s site, and too large for its panel on purpose.",
+    dl: ["the phase of the moon", "small moons. An hour would be a full one"],
+    menu: s => { const f = full(s), k = Math.abs(2 * f - 1) * 7; return glyph(`<circle cx="10" cy="10" r="7.6" stroke-width="1.3"/>${f > .985 ? `<circle cx="10" cy="10" r="7" fill="currentColor" stroke="none"/>` : f < .015 ? "" : `<path d="M10 3A7 7 0 0 0 10 17A${k.toFixed(2)} 7 0 0 ${f > .5 ? 0 : 1} 10 3Z" fill="currentColor" stroke="none"/>`}`, 20, hot(s)); },
+    view: s => `<div class="sky">${cv("moon", 236, 236)}</div><div class="an big">${T("big", s)}</div><p class="q">${say(s)}</p>${ready(s) ? `<div class="row">${picks(s, p => `${cv("moon", 34, 34, `data-f="${p.f / 60}" data-kind="${p === cur(s) ? "r" : "b"}"`)}<span>${p.f}</span>`)}${B("start", "start", "stamp")}</div>${foot(s)}` : controls(s)}`,
+    pic: s => `${pairBig(cur(s))}${cv("moon", 78, 78, `data-f="${cur(s).f / 60}"`)}` },
+
+  { name: "Pool", mark: mark(`<path d="M0 34q8-6 16 0t16 0 16 0 16 0v17a13 13 0 0 1-13 13H13A13 13 0 0 1 0 51z" fill="#dc1f3a"/><circle cx="44" cy="17" r="4" fill="#dc1f3a"/>`),
+    why: "Level from the first book, now with something in it. The panel is full to the top, and the surface sinks past the digits. The simplest of the large ones, and the loudest.",
+    dl: ["the height of the surface", "glasses, filled to 25, 50 and 40 of 60"],
+    menu: s => { const y = 17.5 - 14 * full(s); return glyph(`<path d="M3 3v12.500a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3" stroke-width="1.5"/><path d="M4.500 ${y.toFixed(2)}H15.500V16H4.500z" fill="currentColor" stroke="none"/>`, 20, hot(s)); },
+    view: s => { const c = `<div class="c"><div class="an big">${T("big", s)}</div><p>${say(s)}</p><div class="grow"></div>${ready(s) ? `<div class="row">${picks(s, p => `<span class="glass"><i style="height:${p.f / 60 * 100}%"></i></span><span>${p.f}</span>`)}${B("start", "start", "word")}</div>${foot(s)}` : `<div class="r ctl">${B("pause", goWord(s), "word")}${B("skip", "skip")}${B("stop", "stop")}</div>`}</div>`; return `${c}<div class="fl" aria-hidden="true" inert>${cv("pool", 280, 304)}${c}</div>`; },
+    pic: s => `${pairBig(cur(s))}<span class="glass lg"><i style="height:${cur(s).f / 60 * 100}%"></i></span>` },
+
+  { name: "Watch", mark: mark(`<circle cx="32" cy="34" r="20" fill="#e3e1dd"/><circle cx="32" cy="34" r="16.500" fill="#0e0e0e"/>${wedge(32, 34, 15, 25 / 60, 'fill="#dc1f3a"')}<path d="M28 8h8v6h-8z" fill="#e3e1dd"/>`),
+    why: "The system clock from Blood’s site, turned into a stopwatch. The face is an hour, as in Disc, so 25 minutes are always the same wedge. Press the watch to start or pause it.",
+    dl: ["a wedge on the face of an hour, with a hand at its edge", "watches, each with its own wedge"],
+    menu: s => glyph(`<path d="M8 1.500h4" stroke-width="2"/><circle cx="10" cy="11" r="7" stroke-width="1.5"/>${wedge(10, 11, 5, s.left / 3600, 'fill="currentColor" stroke="none"')}`, 20, hot(s)),
+    live: { hand: s => hand(s) },
+    view: s => `<button class="face" data-a="${ready(s) ? "start" : "pause"}" aria-label="${goWord(s)}">${cv("watch", 184, 184)}<span data-live="hand">${hand(s)}</span></button><div class="under"><span class="an mid">${T("big", s)}</span><span class="q">${say(s)}</span></div>${ready(s) ? `<div class="row">${picks(s, p => `${cv("watch", 38, 38, `data-m="${p.f}" data-kind="${p === cur(s) ? "r" : "s"}"`)}<span>${p.f}</span>`)}${B("start", "start", "stamp")}</div>${foot(s)}` : controls(s)}`,
+    pic: s => `${pairBig(cur(s))}${cv("watch", 84, 84, `data-m="${cur(s).f}"`)}` },
+
+  { name: "Record", mark: mark(`<circle cx="32" cy="32" r="22" fill="#dc1f3a"/><circle cx="32" cy="32" r="9" fill="#e3e1dd"/><circle cx="32" cy="32" r="2" fill="#0e0e0e"/><path d="M52 8 45 29" stroke="#e3e1dd" stroke-width="3"/>`),
+    why: "Put on a side and work until it is over. The needle moves inwards, and the groove still to be played is red. 25 minutes are a single with a big label, 50 are a long player.",
+    dl: ["how far the needle has come", "records. Longer ones have more groove and less label"],
+    menu: s => { const r = 3 + 5 * part(s); return glyph(`<circle cx="10" cy="10" r="8.2" stroke-width="1.2" opacity=".55"/><circle cx="10" cy="10" r="${((r + 2.6) / 2).toFixed(2)}" stroke-width="${(r - 2.4).toFixed(2)}"/>`, 20, hot(s)); },
+    live: { arm: s => arm(s) },
+    view: s => `<div class="deck">${cv("record", 196, 196)}<span data-live="arm">${arm(s)}</span></div><div class="under"><span class="an mid">${T("big", s)}</span><span class="q">${say(s)}</span></div>${ready(s) ? `<div class="row">${picks(s, p => `${cv("record", 38, 38, `data-m="${p.f}" data-f="1" data-kind="${p === cur(s) ? "r" : "s"}"`)}<span>${p.f}</span>`)}${B("start", "start", "stamp")}</div>${foot(s)}` : controls(s)}`,
+    pic: s => `${pairBig(cur(s))}${cv("record", 84, 84, `data-m="${cur(s).f}" data-f="1"`)}` },
+
+  { name: "Blocks", mark: mark(`<rect x="9" y="9" width="25" height="46" fill="#a4152b"/><rect x="37" y="9" width="18" height="27" fill="#74101f"/><rect x="37" y="39" width="18" height="16" fill="#dc1f3a"/>`),
+    why: "Tiles from the first book, but each is as large as its minutes: 50 is twice the size of 25. One press starts. The block fills the panel, then shrinks back into its place.",
+    dl: ["the size of the block", "the blocks themselves. “change” appears under the pointer"],
+    css: s => { const [x, y, w, h] = blocks(s)[s.p]; return `--it:${10 + y}px;--il:${10 + x}px;--ir:${270 - x - w}px;--ib:${294 - y - h}px;--b:${BLOCK[s.p]}`; },
+    menu: s => { const k = 15 * Math.sqrt(part(s)); return glyph(`<rect x="2.500" y="2.500" width="15" height="15" stroke-width="1.3" opacity=".7"/><rect x="2.500" y="${(17.5 - k).toFixed(2)}" width="${k.toFixed(2)}" height="${k.toFixed(2)}" fill="currentColor" stroke="none"/>`, 20, hot(s)); },
+    view: s => { if (ready(s)) return `${blocks(s).map(([x, y, w, h], i) => `<div class="blk" style="left:${10 + x}px;top:${10 + y}px;width:${w}px;height:${h}px;background:${BLOCK[i]}"><button data-a="go" data-k="${i}" aria-label="start ${s.sets[i].f} minutes"><span class="an" style="font-size:${Math.round(Math.min(h * .62, w * .72, 118))}px">${s.sets[i].f}</span></button><button class="chg" data-a="edit" data-k="${i}">change</button></div>`).join("")}<div class="r foot sm">${B("add", "new")}${B("prefs", "settings")}${B("none", "quit")}</div>`; const c = `<div class="c"><div class="an big">${T("big", s)}</div><p>${say(s)}</p><div class="grow"></div><div class="r ctl">${B("pause", goWord(s), "word")}${B("skip", "skip")}${B("stop", "stop")}</div></div>`; return `${c}<div class="fl" aria-hidden="true" inert>${c}</div>`; },
+    pic: s => `${pairBig(cur(s))}<span style="display:block;background:${BLOCK[s.p]};width:${Math.round(11 * Math.sqrt(cur(s).f))}px;height:${Math.round(11 * Math.sqrt(cur(s).f))}px"></span>` },
+
+  { name: "Pulse", mark: mark(`<path d="M4 36h12l4-5 4 5 3 5 6-28 7 34 4-11h16" fill="none" stroke="#dc1f3a" stroke-width="4"/>`),
+    why: "One heartbeat for every five minutes. The line goes flat behind you, and when it is flat to the end, time is up. A break breathes slowly instead. Low, like Line.",
+    dl: ["the beats that are left", "lines with 5, 10 and 8 beats"],
+    menu: s => { const x = (24 * (1 - part(s))).toFixed(2); return glyph(`<clipPath id="p${s.id}"><rect x="${x}" width="26" height="20"/></clipPath><path d="M1 11H${x}" stroke-width="1.3" opacity=".6"/><g transform="translate(1 11)" clip-path="none"><path d="${isBreak(s) ? waves(3, 24, 9) : beats(2, 24, 10)}" stroke-width="1.6" style="clip-path:inset(-20px 0 -20px ${100 * (1 - part(s))}%)"/></g>`, 26, hot(s)); },
+    view: s => { const w = 244; return `<div class="top2"><span class="an mid">${T("big", s)}</span><span class="q">${say(s)}</span></div>${ready(s) ? `<div class="lines">${picks(s, p => `<span class="n">${p.f}</span><svg viewBox="-1 -24 212 36" width="212" height="36"><path d="M0 0H210" class="flat"/><path d="${beats(count(p), 210 * p.f / 60, 20)}" class="live"/></svg>`, "")}</div><div class="r ctl">${B("start", "start", "stamp")}${B("edit", "change")}${B("add", "new")}${B("prefs", "···", "", 'aria-label="settings"')}</div>` : `<svg class="trace" viewBox="0 -46 ${w} 70" width="${w}" height="70"><path d="M0 0H${w}" class="flat"/><path class="live run" d="${isBreak(s) ? waves(Math.max(2, Math.round(s.total / 60)), w, 26) : beats(count(cur(s)), w, 42)}"/></svg>${controls(s)}`}`; },
+    pic: s => `${pairBig(cur(s))}<svg viewBox="0 -34 120 54" width="120" height="54"><path d="M0 0H120" class="flat"/><path d="${beats(count(cur(s)), 2 * cur(s).f, 30)}" class="live"/></svg>` },
+
+  { name: "Bench", mark: mark(`<g fill="#dc1f3a"><path d="M9 14h40v8H9zM9 28h24v8H9z"/><path d="M9 42h13v8H9z"/></g><path d="M36 28h19v8H36zM25 42h30v8H25z" fill="#3a3734"/>`),
+    why: "Blood’s benchmark chart, for your afternoon. Every round of the set is a bar, and the rest after it is a small one. The only one of the ten that also shows the rounds behind and ahead of you.",
+    dl: ["the bar of this round, hatched where it is gone", "sets to scale, with how long they take"],
+    menu: s => { const w = (17 * part(s)).toFixed(1); return glyph([3, 8.300, 13.600].map((y, i) => `<rect x="1.500" y="${y}" width="${i === 1 && !ready(s) ? w : [17, 12, 15][i]}" height="3.400" fill="currentColor" stroke="none" opacity="${i === 1 || ready(s) ? 1 : .42}"/>`).join(""), 20, hot(s)); },
+    view: s => ready(s) ? `<div class="list">${picks(s, p => `<span class="r"><b class="u">${p.f} / ${p.b}</b><span class="q">${hm(setMin(p))}</span></span>${row(s, p)}`, "")}</div><div class="r ctl">${B("start", "start", "stamp")}${B("edit", "change")}${B("add", "new")}</div><div class="r foot sm">${B("prefs", "settings")}${B("none", "quit")}</div>` : `<div class="under"><span class="an mid">${T("big", s)}</span><span class="q">${say(s)}</span></div><div class="rounds">${Array.from({ length: cur(s).n }, (_, i) => { const here = isBreak(s) ? s.done - 1 : s.done, r = i === cur(s).n - 1 ? cur(s).l : cur(s).b, fl = i < here || (i === here && isBreak(s)) ? 0 : i === here ? "p" : 1, bl = i < here ? 0 : i === here && isBreak(s) ? "p" : 1, bar = (l, c) => `<span class="hatch ${c}"><i style="width:${l === "p" ? "calc(var(--p) * 100%)" : l * 100 + "%"}"></i></span>`; return `<div class="rd ${i === here ? "now" : ""}"><span>${i + 1}</span><span class="bars2" style="grid-template-columns:${cur(s).f}fr ${Math.max(cur(s).f * .1, r)}fr ${Math.max(0, cur(s).l - r)}fr">${bar(fl, "f")}${bar(bl, "b")}</span></div>`; }).join("")}</div>${controls(s)}`,
+    pic: s => `${pairBig(cur(s))}<span style="width:110px;display:block">${row({ sets: [cur(s)] }, cur(s), "fit")}<span class="q" style="display:block;text-align:right;margin-top:6px">${hm(setMin(cur(s)))}</span></span>` },
+
+  { name: "Source", mark: mark(`<path d="M22 20 10 32l12 12M42 20l12 12-12 12" fill="none" stroke="#e3e1dd" stroke-width="4"/><path d="M36 14 28 50" stroke="#dc1f3a" stroke-width="5"/>`),
+    why: "The panel is a line of Blood. Keywords are red, numbers are sand, and what you chose is stamped. A joke, but a readable one: everything is text, so it is also the lightest to build.",
+    dl: ["█ and ░, thirty to an interval", "arms of a match, one █ for five minutes"],
+    menu: s => { const n = ready(s) ? 5 : Math.ceil(5 * part(s)); return glyph(`<path d="M4.500 3h-3v14h3M27.500 3h3v14h-3" stroke-width="1.5"/>${Array.from({ length: 5 }, (_, i) => `<rect x="${6 + i * 4.2}" y="6" width="3" height="8" fill="currentColor" stroke="none" opacity="${i < n ? 1 : .28}"/>`).join("")}`, 32, hot(s)); },
+    live: { cells: s => cells(Math.ceil(30 * part(s)), 30) },
+    view: s => ready(s) ? `<div class="code"><p><em>match</em> today {</p>${picks(s, (p, i) => `<span class="arm"><var>${p.f}</var> <u>=&gt;</u> <span>rest(<var>${p.b}</var>)</span></span><span class="cl">${"█".repeat(count(p))}<u>${"░".repeat(12 - count(p))}</u></span>`, "")}<button class="pk nw" data-a="add"><u>_&nbsp; =&gt; new()</u></button><p>}</p></div><div class="r ctl">${B("start", "start()", "stamp low")}${B("edit", "change()")}${B("prefs", "···", "", 'aria-label="settings"')}</div>` : `<div class="code run"><p><em>let</em> ${isBreak(s) ? "rest" : "focus"} <u>=</u> <var class="tm">${T("mmss", s)}</var></p><p class="cl lg" data-live="cells">${cells(Math.ceil(30 * part(s)), 30)}</p><p>ends &nbsp;<u>=</u> <var>${T("until", s)}</var></p><p>round <u>=</u> <var>${Math.min(cur(s).n, s.done + (isBreak(s) ? 0 : 1))}</var> <u>of</u> <var>${cur(s).n}</var></p></div><div class="r ctl">${B("pause", goWord(s) + "()", "stamp low")}${B("skip", "skip()")}${B("stop", "stop()")}</div>`,
+    pic: s => `${pairBig(cur(s))}<span class="cl" style="color:var(--redink)">${"█".repeat(count(cur(s)))}<u>${"░".repeat(12 - count(cur(s)))}</u></span>` },
+
+  { name: "Bar", mark: mark(`<path d="M8 24h31v16H8z" fill="#dc1f3a"/><path d="M41 24h15v16H41z" fill="#3a3734"/>`),
+    why: "Line from the first book, stamped. One row, and the ink dries from right to left. The presets are three small measures you can tell apart without reading them.",
+    dl: ["the length of the ink, hatched where it is gone", "columns, as high as their minutes"],
+    menu: s => { const w = (22 * part(s)).toFixed(1); return glyph(`<rect x="1" y="5" width="24" height="10" stroke-width="1.3" opacity=".75"/><rect x="2" y="6" width="${w}" height="8" fill="currentColor" stroke="none"/>`, 26, hot(s)); },
+    view: s => { const c = `<span class="an">${T("big", s)}</span>`, i = (a, l, d) => `<button data-a="${a}" aria-label="${l}" title="${l}"><svg viewBox="0 0 16 16" width="15" height="15" style="fill:currentColor;stroke:none">${d}</svg></button>`, P = { play: `<path d="M3 1.500v13L14.500 8z"/>`, pause: `<path d="M3 2h3.600v12H3zM9.400 2H13v12H9.400z"/>`, skip: `<path d="M2 2v12l8.500-6zM11.500 2H14v12h-2.500z"/>` }; const line = `<div class="ln">${i(ready(s) ? "start" : "pause", goWord(s), s.run ? P.pause : P.play)}${c}<span class="rt">${ready(s) ? picks(s, p => `<span class="col"><i style="height:${p.f / 60 * 100}%"></i></span><span>${p.f}</span>`, "") : `<span>${T("until", s)}</span>${i("skip", "skip", P.skip)}`}<button data-a="open" aria-label="more" aria-expanded="${!!s.open}">···</button></span></div>`; return `<div class="wrap">${line}${ready(s) ? "" : `<div class="fl" aria-hidden="true" inert>${line}</div>`}</div>${s.open ? `<div class="more">${ready(s) ? `<button data-a="edit">change ${cur(s).f} / ${cur(s).b}</button><button data-a="add">new preset</button>` : `<button data-a="stop">stop</button>`}<button data-a="prefs">settings</button><button data-a="none">quit</button></div>` : ""}`; },
+    pic: s => `${pairBig(cur(s))}<span class="col lg"><i style="height:${cur(s).f / 60 * 100}%"></i></span>` },
+];
+function hand(s) { const a = s.left / 3600 * 360; return `<svg viewBox="0 0 184 184" width="184" height="184">${Array.from({ length: 60 }, (_, i) => `<path d="M92 ${i % 5 ? 21 : 19}V${i % 5 ? 24 : i % 15 ? 28 : 32}" stroke="var(--ink)" stroke-width="${i % 5 ? 1 : 2.4}" transform="rotate(${i * 6} 92 92)"/>`).join("")}<path d="M92 102V26" stroke="var(--ink)" stroke-width="2.4" transform="rotate(${a} 92 92)"/><circle cx="92" cy="92" r="6" fill="var(--panel)" stroke="var(--hot)" stroke-width="3.500"/></svg>`; }
+/** The needle rests on the edge between what was played and what wasn't. */
+function arm(s) { const R = 97, lab = .84 - .62 * cur(s).f / 60, r = R * (lab + (.95 - lab) * part(s)), px = 226, py = 26, cx = 98, cy = 98, L = 150, D = Math.hypot(px - cx, py - cy), base = Math.atan2(cy - py, cx - px), a = base - Math.acos(Math.max(-1, Math.min(1, (D * D + L * L - r * r) / (2 * D * L)))), x = px + L * Math.cos(a), y = py + L * Math.sin(a); return `<svg viewBox="0 0 244 196" width="244" height="196"><circle cx="${px}" cy="${py}" r="13" fill="var(--raise)" stroke="var(--quiet)" stroke-width="1.5"/><path d="M${px} ${py}L${x.toFixed(1)} ${y.toFixed(1)}" stroke="var(--panel)" stroke-width="7"/><path d="M${px} ${py}L${x.toFixed(1)} ${y.toFixed(1)}" stroke="var(--ink)" stroke-width="3"/><path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(-18 * Math.cos(a)).toFixed(1)} ${(-18 * Math.sin(a)).toFixed(1)}" stroke="var(--ink)" stroke-width="8"/><circle cx="${px}" cy="${py}" r="4.500" fill="var(--ink)" stroke="none"/></svg>`; }
+
+// Four panels for each idea, each with a timer of its own
+const STAGES = [["before you start", () => fresh()], ["while you focus", () => fresh("focus", 16 * 60 + 24, { done: 1 })], ["in the break", () => fresh("break", 3 * 60 + 12, { done: 2 })], ["changing a preset", () => fresh("ready", undefined, { view: "edit", p: 1 })]];
+const timers = [];
+const vars = (s, i) => `--p:${part(s).toFixed(5)};${book[i].css?.(s) ?? ""}`;
+const klass = (s, i) => `pn x${i + 1} ${isBreak(s) ? "break" : s.phase} h${s.p} ${s.sets.length > 3 ? "full" : ""}`;
+const inner = (s, i) => s.view === "edit" ? editor(s, book[i].pic(s)) : s.view === "prefs" ? settings(s) : book[i].view(s);
+const $ = q => document.querySelector(q);
+
+/** What the menu bar shows: the icon runs empty, the time stands next to it. */
+const inBar = s => `${book[s.i].menu(s)}${ready(s) || !s.prefs.bar ? "" : `<span>${mmss(s)}</span>`}`;
+$("#nav").innerHTML = book.map((b, i) => `<a href="#s${i + 1}">${i + 1} ${b.name.toLowerCase()}</a>`).join("") + `<button id="fast">faster</button><button id="mode">paper</button>`;
+$("#book").innerHTML = book.map((b, i) => `<section id="s${i + 1}"><div class="head"><h2><span>${i + 1}</span> ${b.name}</h2><div><p>${b.why}</p><dl><dt>time</dt><dd>${b.dl[0]}</dd><dt>presets</dt><dd>${b.dl[1]}</dd></dl></div></div><div class="stage">${STAGES.map(([name, make]) => { const s = make(); s.id = timers.length; s.i = i; timers.push(s); return `<div><p class="cap">${name}</p><div class="mbar"><span data-menu="${s.id}">${inBar(s)}</span><span data-clock>${TEXT.clock()}</span></div><div class="${klass(s, i)}" data-id="${s.id}" style="${vars(s, i)}">${inner(s, i)}</div></div>`; }).join("")}</div></section>`).join("");
+
+const panel = s => $(`[data-id="${s.id}"]`);
+/** After you did something: the whole panel again, with the focus where it was. */
+const redraw = s => {
+  const el = panel(s), had = document.activeElement, key = el.contains(had) && `[data-a="${had.dataset.a}"]${had.dataset.k !== undefined ? `[data-k="${had.dataset.k}"]` : ""}`;
+  el.className = klass(s, s.i); el.setAttribute("style", vars(s, s.i)); el.innerHTML = inner(s, s.i); paint(el, s); menu(s);
+  if (key) (el.querySelector(key) ?? el.querySelector(".go, button"))?.focus({ focusVisible: false });
+};
+const menu = s => { $(`[data-menu="${s.id}"]`).innerHTML = inBar(s); };
+/** After a second: only what time changes. */
+const tick = s => {
+  const el = panel(s); el.style.setProperty("--p", part(s).toFixed(5));
+  el.querySelectorAll("[data-t]").forEach(n => { n.innerHTML = TEXT[n.dataset.t](s); });
+  el.querySelectorAll("[data-live]").forEach(n => { n.innerHTML = book[s.i].live[n.dataset.live](s); });
+  if (s.run) paint(el, s);
+  menu(s);
+};
+setInterval(() => {
+  clock += speed * 1000;
+  for (const s of timers) {
+    if (s.run) { s.left -= speed; if (s.left <= 0) { const rested = isBreak(s); next(s); s.run = rested ? s.prefs.work : s.prefs.rest; redraw(s); continue; } }
+    tick(s);
+  }
+  document.querySelectorAll("[data-clock]").forEach(n => { n.innerHTML = TEXT.clock(); });
+}, 1000);
+
+const ACT = {
+  start: s => enter(s, "focus"), pause: s => { s.run = !s.run; }, skip: next,
+  stop: s => { s.done = 0; s.open = 0; enter(s, "ready"); },
+  // In a running interval a new preset counts from the next one on.
+  pick: (s, k) => { s.p = +k; if (s.phase === "ready") enter(s, "ready"); else s.done = Math.min(s.done, cur(s).n - 1); },
+  go: (s, k) => { s.p = +k; enter(s, "focus"); },
+  edit: (s, k) => { if (k !== undefined) s.p = +k; s.view = "edit"; s.open = 0; },
+  add: s => { if (s.sets.length < 4) s.sets.push({ f: 15, b: 3, l: 15, n: 4 }); s.p = s.sets.length - 1; s.view = "edit"; s.open = 0; },
+  del: s => { s.sets.splice(s.p, 1); s.p = 0; s.view = "main"; enter(s, "ready"); },
+  back: s => { s.view = "main"; if (s.phase === "ready") enter(s, "ready"); },
+  prefs: s => { s.view = "prefs"; s.open = 0; }, flip: (s, k) => { s.prefs[k] = !s.prefs[k]; },
+  open: s => { s.open = !s.open; }, none: () => {},
+  less: (s, k) => step(s, k, -1), more: (s, k) => step(s, k, 1),
+};
+const step = (s, k, d) => { const by = k === "n" || cur(s)[k] + (d < 0 ? d : 0) < 5 ? 1 : 5, max = FIELDS.find(f => f[0] === k)[3]; cur(s)[k] = Math.max(1, Math.min(max, cur(s)[k] + d * by)); enter(s, "ready"); };
+$("#book").addEventListener("click", e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const s = timers[b.closest("[data-id]").dataset.id]; ACT[b.dataset.a](s, b.dataset.k); redraw(s);
+});
+// What all ten share
+const note = (title, text, act, kind) => `<div class="pn x0 note ${kind}">${cv("drop", 30, 43, `data-f="${kind ? .35 : 1}" data-kind="${kind ? "s" : "r"}"`)}<div><b>${title}</b><br><span class="q">${text}</span></div><button class="stamp">${act}</button></div>`;
+const shared = fresh(), sample = i => { const s = fresh("focus", 16 * 60 + 24, { done: 1 }); s.id = `m${i}`; s.i = i; return s; };
+$("#common").innerHTML = `<div><p class="cap">settings</p><div class="pn x0">${settings(shared)}</div></div><div><p class="cap">when an interval ends</p>${note("time for a break", "5 min, until 14:50", "skip", "break")}${note("the break is over", "next: 25 min", "start", "")}</div><div><p class="cap">in the menu bar, with 16:24 left</p><div class="bars">${book.map((b, i) => `<div class="mbar"><span>${inBar(sample(i))}</span></div><p>${i + 1} ${b.name.toLowerCase()}</p>`).join("")}</div></div>`;
+$("#common").addEventListener("click", e => { const b = e.target.closest("[role=switch]"); if (b) { const on = shared.prefs[b.dataset.k] = !shared.prefs[b.dataset.k]; b.setAttribute("aria-checked", on); b.lastElementChild.textContent = on ? "ON" : "OFF"; } });
+$("#asks").innerHTML = ["<b>A red icon?</b> It is red while you focus, and the menu bar’s own colour otherwise. Most apps never use colour there, so it stands out. It can stay plain.", "<b>Always black?</b> Blood’s site has no light side. “paper” at the top shows what one could look like. The app can follow the system or stay black.", "<b>The voice.</b> Everything is in small letters, as on Blood’s site. The buttons can be ordinary words again."].map(x => `<li>${x}</li>`).join("");
+
+const root = document.documentElement, mode = $("#mode"), fast = $("#fast");
+const paintAll = () => { timers.forEach(s => paint(panel(s), s)); paint($("#common"), shared); };
+fast.onclick = () => { speed = speed === 1 ? 60 : 1; fast.textContent = speed === 1 ? "faster" : "real time"; };
+const theme = t => { root.dataset.theme = t; mode.textContent = t === "dark" ? "paper" : "black"; paintAll(); };
+mode.onclick = () => theme(root.dataset.theme === "dark" ? "light" : "dark");
+theme(new URLSearchParams(location.search).get("theme") ?? "dark");
+</script>
+</html>
