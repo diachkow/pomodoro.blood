@@ -9,6 +9,17 @@ Blood is new and changes quickly, so trust the compiler, the `blood` skill and `
 
 Let the language carry the design: a signature with `needs` and `fails` instead of an object holding its dependencies, an enum instead of flags, a `linear` type instead of a comment that says "close this".
 
+## Structure
+
+This is one small app. Write the least structure that works today, and add more once something real needs it, not in case it might.
+
+- **A new file goes into `src/`,** or into `src/panel` or `src/mac` if it belongs there. A new folder is for several files about one thing.
+- **Don't add a package** unless something must stay out of the installed app, or needs a dependency or rights that the app must not have. "It is a layer of its own", "it has C code" and "it could be reused" are no reasons.
+- **Don't split into libraries and apps,** with a `pkg/` and an `apps/`. This project had that, nine packages for one app, and it was taken out. `../chill` has it because its programs share code.
+- **Don't add a `service` with a single implementation** that nothing replaces. A plain function with `needs { std.sys.Fs }` does the same. `Storage` is the one exception: it remembers its folder, which is another one in the development build.
+- **The same goes for smaller things:** no enum with one variant, no function that only passes a call on, no type that only wraps another without a rule of its own, no parameter that always gets the same value.
+- When you meet one of these, take it out, in a commit of its own.
+
 ## Types
 
 - **Make wrong states impossible to write.** A type of its own instead of a bare `u64` or `str`, an enum instead of two bools. No sentinels such as `""` or `-1`: use `Option`.
@@ -27,8 +38,9 @@ priv fn minute(count: u16) -> Option<Minute> { Minute.check(count) }
 
 ## Errors
 
-- One error type per area, named in `fails`. Every one has `message(e) -> str`, which is what the user reads: lowercase, no final full stop.
-- **An error is a struct.** If there are several kinds, they are an enum in its field `kind`, as in `std.sys.IoError`. The reason is `catch`: among several error types it can take a struct apart, but has to list an enum's variants one by one.
+- `pomodoro.Problem` is enough for almost everything. Its `reason` is for a person to read: lowercase, no final full stop.
+- Add another error type only when a caller does something different about it, not just to say something different.
+- **An error is a struct.** If a caller tells several kinds apart, they are an enum in its field `kind`, as in `std.sys.IoError`. The reason is `catch`: among several error types it can take a struct apart, but has to list an enum's variants one by one.
 
 ```blood
 @derive(Copy, Eq)
@@ -63,15 +75,15 @@ priv fn explain(input: str) -> str {
 - A function that touches the outside world `needs` a service, and says exactly which. `needs { std.sys.Fs }`, never `std.sys.Host`.
 - **Only an entry point says which implementation is used:** `main`, or a helper of it. A test's `provide { std.sys.Host }` is for running programs.
 - A layer is named after its service: `AtLogin.Live`.
-- Add a service only where the outside world begins, in the core's words: `save a session`, not `run a query`. Don't wrap a service in functions that only pass the call on.
+- Add a service only for what the development build has to replace, such as a sound or a notification. Name its functions after what the app wants: `save the settings`, not `write a file`.
 - State belongs in the layer that needs it. A layer around another of the same service adds to it, without the caller knowing.
 
 ## Files and names
 
-- A file per topic (`interval.blood`, `session.blood`), all with the package's namespace. Not per kind of code: no `types`, `utils`, `helpers`.
+- A file per topic (`timer.blood`, `settings.blood`). Its namespace is that of its folder: `pomodoro`, `pomodoro.panel` or `pomodoro.mac`. Not per kind of code: no `types`, `utils`, `helpers`.
 - Name the namespace once: `pomodoro.settings.Error`, not `SettingsError`. A type that belongs to one other is `Owner.Companion`, as in `ParseError.Kind`.
-- `message` is for the user. The other prefixes are as in `blood guide naming`.
-- `pub` for what another package uses, `priv` for everything else. Never leave an item bare: that is public today and private in a later version.
+- Prefixes are as in `blood guide naming`.
+- `pub` for what another folder or package uses, `priv` for everything else. Never leave an item bare: that is public today and private in a later version.
 - `///` on what the name and types don't say: errors, invariants, units. Comments explain why.
 
 ## Formatting
@@ -88,7 +100,7 @@ There is no formatter, so keep to this by hand, and run `mise run check`:
 
 ## C and Objective-C
 
-- One `ffi` file per package declares the `extern service`, and nothing else calls it. Its functions are `priv`.
+- The Blood file next to the C file declares the `extern service`, and nothing else calls it. Its functions are `priv`.
 - Use a C file only when Blood can't call the API directly. It does one thing, returns a status, copies into a buffer the caller owns, and frees what it allocates. Build it with `-Wall -Wextra -Werror`.
 - `[u8]` becomes a pointer and a `size_t`, `mut n: u64` a `uint64_t *`. A `str` lends itself as `[u8]`, so pass it as it is. Reading text back as a `CStr` stops at the first NUL.
 - **A C string that can be NULL is `Option<std.ffi.CStr>`,** as a parameter and as a result. A NULL in a plain `CStr` kills the program when it is read.

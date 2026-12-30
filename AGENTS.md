@@ -4,7 +4,7 @@ A pomodoro timer that lives in the menu bar of a Mac, similar to [TomatoBar](htt
 
 What it does is in `docs/SPEC.md`, and what comes next in `docs/ROADMAP.md`. Read both before writing code, and if the code has to differ, change them in the same commit.
 
-`../chill` is the user's other app in Blood. Look there for working examples (settings, SQLite, notifications, a movable clock, end-to-end tests), but it is read-only, on Blood 0.0.22, and its looks are not the model here.
+`../chill` is the user's other app in Blood. Look there for working examples (settings, SQLite, notifications, a movable clock, end-to-end tests), but it is read-only, on Blood 0.0.22, and neither its looks nor its structure are the model here: it is several programs that share code, and this is one.
 
 ## Design
 
@@ -13,6 +13,8 @@ Calm, minimal, nothing that asks for attention without need. When in doubt, leav
 ## Development
 
 **Read `docs/DEVELOPMENT.md` before you write or build anything.** It has the tasks, how to look things up in Blood, and the architecture with its rules. They hold for you too. The one thing to know here: outside a shell with mise, prefix a command with `mise exec --`, such as `mise exec -- blood check`.
+
+**Keep it simple.** This is one small app: `src/` is the app, `dev/` its development build, `tests/` the few tests. Don't add packages, layers, interfaces or options for something that might come later. Three similar lines are better than an abstraction with one use. The `blood-style` skill has the details, under "Structure".
 
 `README.md` is for people who have never seen the app. Nothing about development goes there.
 
