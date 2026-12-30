@@ -32,9 +32,8 @@
   <section class="part hero">
     <h1><span class="line"><span>A pomodoro timer</span></span> <span class="line"><span>in your menu bar</span></span></h1>
     <p class="lead">A red moon to focus, a white one to rest. You can see how far you are without opening anything.</p>
-    <a class="stamp" href="https://github.com/diachkow/pomodoro.blood/releases/latest/download/pomodoro-blood.zip">Download for Mac</a>
-    <p class="note">Free and open source. For macOS 15 or later, on Apple silicon. You can also use <a href="#install">Homebrew</a>.</p>
-    <p class="note">macOS blocks the app the first time. <a href="#first">Here is how to open it.</a></p>
+    <a class="stamp" href="#install">Install on your Mac</a>
+    <p class="note">Free and open source. For macOS 15 or later, on Apple silicon.</p>
   </section>
 
   <aside class="stage" aria-label="A timer you can use">
@@ -66,12 +65,15 @@
 
   <section class="part install" id="install">
     <h2 data-reveal>Install it</h2>
+    <h3 data-reveal>The smooth way</h3>
+    <p data-reveal>Paste this into Terminal. The app lands in your Applications folder and opens right away. To update, run it again.</p>
+    <div class="command" data-reveal><pre><code>curl -fsSL https://diachkow.github.io/<wbr>pomodoro.blood/<wbr>install.sh | sh</code></pre><button class="word">copy</button></div>
+    <p class="note" data-reveal>macOS doesn’t check what you install like this, so have a look at <a href="install.sh">the script</a> if you want to be sure.</p>
     <h3 data-reveal>With Homebrew</h3>
-    <div class="command" data-reveal><pre><code id="command">brew install --cask diachkow/tap/pomodoro-blood</code></pre><button class="word" id="copy">copy</button></div>
-    <h3 data-reveal>Or by hand</h3>
-    <ol data-reveal><li>Download pomodoro-blood.zip of the latest version from the <a href="https://github.com/diachkow/pomodoro.blood/releases">releases page</a>.</li><li>Open it, and move pomodoro.blood to your Applications folder.</li></ol>
-    <h3 data-reveal id="first">The first time you open it</h3>
-    <p data-reveal>macOS refuses, because the app isn’t registered with Apple. Click Done, then allow it in System Settings → Privacy &amp; Security → Open Anyway.</p>
+    <p data-reveal>For those who like a package manager to look after their apps. The downside: macOS blocks the app the first time you open it, because it isn’t registered with Apple.</p>
+    <div class="command" data-reveal><pre><code>brew install --cask diachkow/tap/pomodoro-blood</code></pre><button class="word">copy</button></div>
+    <p data-reveal>When it is blocked, click Done, then allow it in System Settings → Privacy &amp; Security → Open Anyway. After an update, you may have to do that again.</p>
+    <p class="note" data-reveal>The same goes for the zip on the <a href="https://github.com/diachkow/pomodoro.blood/releases">releases page</a>.</p>
     <a class="stamp bone" data-reveal href="https://github.com/diachkow/pomodoro.blood">View on GitHub</a>
   </section>
 </main>

@@ -40,15 +40,21 @@ You see how far you are without opening anything. The moon in the menu bar is re
 
 You need macOS 15 or later, on a Mac with Apple silicon.
 
-**With [Homebrew](https://brew.sh):**
+**The smooth way:** paste this into Terminal. The app lands in your Applications folder and opens right away. To update, run it again.
+
+```sh
+curl -fsSL https://diachkow.github.io/pomodoro.blood/install.sh | sh
+```
+
+macOS doesn't check what you install like this, so have a look at [the script](site/install.sh) if you want to be sure.
+
+**With [Homebrew](https://brew.sh):** for those who like a package manager to look after their apps.
 
 ```sh
 brew install --cask diachkow/tap/pomodoro-blood
 ```
 
-**Or by hand:** download [pomodoro-blood.zip](https://github.com/diachkow/pomodoro.blood/releases/latest/download/pomodoro-blood.zip), open it, and move pomodoro.blood to your Applications folder.
-
-**The first time you open it,** macOS refuses, because the app isn't registered with Apple. Click Done, and allow it in System Settings → Privacy & Security → Open Anyway. After an update, macOS may ask again.
+The downside: macOS blocks the app the first time you open it, because it isn't registered with Apple. Click Done, then allow it in System Settings → Privacy & Security → Open Anyway. After an update, you may have to do that again. The same goes for the zip on the [releases page](https://github.com/diachkow/pomodoro.blood/releases).
 
 ## More
 

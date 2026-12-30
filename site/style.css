@@ -60,15 +60,15 @@ h3 { font-size: 17px; font-weight: 700; }
 /* The part that moves */
 main { position: relative; padding-top: var(--bar-h); pointer-events: none; } main > * { pointer-events: auto; }
 .part { position: relative; z-index: 1; width: 55%; padding: clamp(80px, 11vh, 120px) var(--side); background: var(--page); }
-.part > p, ol { max-width: 48ch; } .part > * + * { margin-top: 24px; }
+.part > p { max-width: 48ch; } .part > * + * { margin-top: 24px; }
 .hero { min-height: calc(100svh - var(--bar-h)); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
 .line { display: block; overflow: hidden; padding-bottom: .06em; } .line > span { display: block; }
-.lead { font-size: 20px; } .part > .stamp { margin-top: 32px; } .note { font-size: 15px; color: var(--quiet); } .hero .note + .note { margin-top: 6px; }
+.lead { font-size: 20px; } .part > .stamp { margin-top: 32px; } .note { font-size: 15px; color: var(--quiet); }
 
 .shots { display: flex; flex-wrap: wrap; gap: 28px; padding-top: 12px; } .shots img { display: block; }
 
 .command { display: flex; align-items: center; gap: 16px; padding: 10px 18px; background: var(--ground); } .command pre { flex: 1; overflow-x: auto; font: inherit; } .command code { font: inherit; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
-h3 { padding-top: 32px; } ol { padding-left: 3ch; } li { padding-left: 1ch; margin-top: 6px; }
+h3 { padding-top: 32px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .js .line > span { transform: translateY(105%); animation: rise .9s var(--out) .1s forwards; } .js .line + .line > span { animation-delay: .19s; }

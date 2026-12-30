@@ -191,11 +191,14 @@ paint();
 
 // ---- The rest of the page
 
-$("#copy").onclick = async () => {
-  await navigator.clipboard.writeText($("#command").textContent);
-  $("#copy").textContent = "copied";
-  setTimeout(() => { $("#copy").textContent = "copy"; }, 1600);
-};
+document.querySelectorAll(".command").forEach((command) => {
+  const button = command.querySelector("button");
+  button.onclick = async () => {
+    await navigator.clipboard.writeText(command.querySelector("code").textContent);
+    button.textContent = "copied";
+    setTimeout(() => { button.textContent = "copy"; }, 1600);
+  };
+});
 
 const seen = new IntersectionObserver((entries) => {
   let wait = 0;
