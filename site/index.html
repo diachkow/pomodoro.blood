@@ -2,103 +2,89 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>pomodoro.blood: a pomodoro timer in your menu bar</title>
-<meta name="description" content="A pomodoro timer for the menu bar of your Mac. A red moon to focus, a white one to rest.">
-<meta name="theme-color" content="#2a2826" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
-<meta property="og:type" content="website">
+<title>pomodoro.blood</title>
+<meta name="description" content="A pomodoro timer in the menu bar of your Mac.">
 <meta property="og:title" content="pomodoro.blood">
-<meta property="og:description" content="A pomodoro timer in the menu bar of your Mac. A red moon to focus, a white one to rest.">
+<meta property="og:description" content="A pomodoro timer in the menu bar of your Mac.">
 <meta property="og:url" content="https://diachkow.github.io/pomodoro.blood/">
 <meta property="og:image" content="https://diachkow.github.io/pomodoro.blood/images/card.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/icon.png">
-<link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/openmono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script>document.documentElement.classList.add("js")</script>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="rough" x="-12%" y="-25%" width="124%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".055 .085" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
-</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="surface"><path class="face" d="M0 0h20v20H0z"/><circle class="rim" cx="7.05" cy="7.25" r="2.3"/><circle class="hole" cx="6.6" cy="6.8" r="2.3"/><circle class="rim" cx="13.65" cy="13.35" r="2.7"/><circle class="hole" cx="13.2" cy="12.9" r="2.7"/><circle class="rim" cx="14.05" cy="6.85" r="1.4"/><circle class="hole" cx="13.6" cy="6.4" r="1.4"/><circle class="rim" cx="7.35" cy="13.85" r="1.5"/><circle class="hole" cx="6.9" cy="13.4" r="1.5"/><circle class="rim" cx="10.75" cy="10.05" r="1"/><circle class="hole" cx="10.3" cy="9.6" r="1"/></g></defs></svg>
 
-<header class="bar">
-  <a class="name" href="#top">pomodoro.blood</a>
-  <nav aria-label="Page"><a href="#presets">Presets</a><a href="#install">Install</a><a href="https://github.com/diachkow/pomodoro.blood">GitHub</a></nav>
-  <a class="item" href="#top" data-ui aria-label="The icon, as it is in your menu bar"><svg id="icon" viewBox="0 0 20 20" aria-hidden="true"></svg><span id="bar-time">25:00</span></a>
+<header>
+  <img src="images/icon.png" width="96" height="96" alt="">
+  <h1>pomodoro.blood</h1>
+  <p>A pomodoro timer in the menu bar of your Mac. <br>A red moon to focus, a white one to rest.</p>
+  <p class="actions"><a class="button red" href="#install">Install</a> <a class="button" href="https://github.com/diachkow/pomodoro.blood">GitHub</a></p>
+  <div class="shots">
+    <picture><source srcset="images/focus-dark.png" media="(prefers-color-scheme: dark)"><img src="images/focus-light.png" width="280" height="280" alt="The panel while you focus: a red moon, the time that is left, and pause, skip and stop."></picture>
+    <picture><source srcset="images/rest-dark.png" media="(prefers-color-scheme: dark)"><img src="images/rest-light.png" width="280" height="280" alt="The panel in a break: the same moon in white."></picture>
+  </div>
 </header>
 
-<aside class="stage" aria-label="A timer you can use">
-  <canvas id="moon" aria-hidden="true"></canvas>
-  <div class="panel">
-    <div class="time" id="time" role="timer" aria-label="25 minutes 0 seconds"><span class="rim" aria-hidden="true">25:00</span><span class="fill" aria-hidden="true">25:00</span></div>
-    <p id="says">then 5 min of rest</p>
-    <div class="controls">
-      <div class="presets" role="group" aria-label="Presets"></div>
-      <button class="word" id="skip" hidden>skip</button>
-      <button class="word" id="stop" hidden>stop</button>
-      <button class="stamp bone" id="go">start</button>
-    </div>
-  </div>
-</aside>
-
-<main id="top">
-  <section class="half hero">
-    <h1><span class="line"><span>A pomodoro timer</span></span> <span class="line"><span>in your menu bar</span></span></h1>
-    <p class="lead">A red moon to focus, a white one to rest. You can see how far you are without opening anything.</p>
-    <a class="stamp" href="https://github.com/diachkow/pomodoro.blood/releases/latest/download/pomodoro-blood.zip">Download for Mac</a>
-    <p class="note">Free and open source. For macOS 15 or later, on Apple silicon. You can also use <a href="#install">Homebrew</a>.</p>
+<main>
+  <section>
+    <h2>The moon shows the time</h2>
+    <p>The icon in the menu bar is all red when you start. The red shrinks as time runs out, and once it is gone, it is time for a break.</p>
+    <ul class="phases">
+      <li><svg viewBox="1 1 18 18"><clipPath id="p0a"><path d="M1.1 10a8.9 8.9 0 1 0 17.8 0a8.9 8.9 0 1 0 -17.8 0Z"/></clipPath><g class="red" clip-path="url(#p0a)"><use href="#surface"/></g></svg>25:00</li>
+      <li><svg viewBox="1 1 18 18"><clipPath id="p1a"><path d="M10 1.1A8.9 8.9 0 0 0 10 18.9A4.45 8.9 0 0 0 10 1.1Z"/></clipPath><g class="red" clip-path="url(#p1a)"><use href="#surface"/></g><clipPath id="p1b"><path d="M10 1.1A8.9 8.9 0 0 1 10 18.9A6.15 8.9 0 0 0 10 1.1Z"/></clipPath><g class="bone" clip-path="url(#p1b)"><use href="#surface"/></g></svg>18:45</li>
+      <li><svg viewBox="1 1 18 18"><clipPath id="p2a"><path d="M10 1.1A8.9 8.9 0 0 0 10 18.9A0 8.9 0 0 1 10 1.1Z"/></clipPath><g class="red" clip-path="url(#p2a)"><use href="#surface"/></g><clipPath id="p2b"><path d="M10 1.1A8.9 8.9 0 0 1 10 18.9A1.7 8.9 0 0 0 10 1.1Z"/></clipPath><g class="bone" clip-path="url(#p2b)"><use href="#surface"/></g></svg>12:30</li>
+      <li><svg viewBox="1 1 18 18"><clipPath id="p3a"><path d="M10 1.1A8.9 8.9 0 0 0 10 18.9A4.45 8.9 0 0 1 10 1.1Z"/></clipPath><g class="red" clip-path="url(#p3a)"><use href="#surface"/></g><clipPath id="p3b"><path d="M10 1.1A8.9 8.9 0 0 1 10 18.9A2.75 8.9 0 0 1 10 1.1Z"/></clipPath><g class="bone" clip-path="url(#p3b)"><use href="#surface"/></g></svg>06:15</li>
+      <li><svg viewBox="1 1 18 18"><clipPath id="p4a"><path d="M1.1 10a8.9 8.9 0 1 0 17.8 0a8.9 8.9 0 1 0 -17.8 0Z"/></clipPath><g class="bone" clip-path="url(#p4a)"><use href="#surface"/></g></svg>00:00</li>
+    </ul>
   </section>
 
-  <section class="half" id="moon-section">
-    <h2 data-reveal>The moon is the timer</h2>
-    <p data-reveal>The icon is all red when you start to focus. <span class="night">White</span><span class="day">Black</span> comes in from the right, and once the red is gone, it is time for a break. Then the red comes back the same way.</p>
-    <div class="phases" role="img" aria-label="The icon at 25, 18, 12, 6 and 0 minutes of a focus, going from all red to no red at all."></div>
-    <p data-reveal>The moon on this page does the same while you scroll. Press start, and it becomes a real timer.</p>
-  </section>
-
-  <section class="red" id="presets">
-    <div class="opening">
-      <h2 data-reveal>Your own rhythm</h2>
-      <p data-reveal>It comes with 25/5, 50/10 and 40/20, and there is room for four. Click one to use it, right-click to change it, and drag them into the order you like.</p>
-    </div>
-    <div class="panels">
-      <figure data-reveal><figcaption>Pick a preset</figcaption><picture><source srcset="images/pick-dark.png" media="(prefers-color-scheme: dark)"><img src="images/pick-light.png" width="280" height="367" alt="The panel before you start: a red moon, 25:00, three presets and a menu to edit or delete one of them."></picture></figure>
-      <figure data-reveal><figcaption>Or make your own</figcaption><picture><source srcset="images/edit-dark.png" media="(prefers-color-scheme: dark)"><img src="images/edit-light.png" width="280" height="367" alt="The page of a preset: 50 minutes of focus, 10 of break, 20 of long break, and 3 rounds."></picture></figure>
-      <figure data-reveal><figcaption>Focus</figcaption><picture><source srcset="images/focus-dark.png" media="(prefers-color-scheme: dark)"><img src="images/focus-light.png" width="280" height="280" alt="The panel while you focus: a red moon, the time that is left, and pause, skip and stop."></picture></figure>
-      <figure data-reveal><figcaption>Rest</figcaption><picture><source srcset="images/rest-dark.png" media="(prefers-color-scheme: dark)"><img src="images/rest-light.png" width="280" height="280" alt="The panel in a break: the same moon in white, and the time until you go on."></picture></figure>
+  <section>
+    <h2>Presets</h2>
+    <p>25/5, 50/10 and 40/20 are there from the start. Change them, or add your own, up to four.</p>
+    <div class="shots">
+      <picture><source srcset="images/pick-dark.png" media="(prefers-color-scheme: dark)"><img src="images/pick-light.png" width="280" height="367" alt="The panel before you start, with three presets and a menu to edit or delete one."></picture>
+      <picture><source srcset="images/edit-dark.png" media="(prefers-color-scheme: dark)"><img src="images/edit-light.png" width="280" height="367" alt="The page of a preset: minutes of focus, break and long break, and the number of rounds."></picture>
     </div>
   </section>
 
-  <section class="half calm">
-    <h2 class="giant" data-reveal><span>Calm</span></h2>
-    <div class="rows">
-      <details open data-reveal><summary>One sound at the end</summary><p>A notification comes with it. Its button skips the break, or starts the next focus. Nothing ticks in between.</p></details>
-      <details data-reveal><summary>Breaks start by themselves</summary><p>The next focus waits until you are back. You can change both.</p></details>
-      <details data-reveal><summary>⌃⌥P from any app</summary><p>It starts, pauses and goes on, without opening anything.</p></details>
-      <details data-reveal><summary>Right after sleep</summary><p>The time is still correct when your Mac wakes up, and focus never starts by itself then.</p></details>
-      <details data-reveal><summary>Keyboard and VoiceOver</summary><p>Everything works without a mouse, and everything has a name that can be read out.</p></details>
-      <details data-reveal><summary>No account, no statistics</summary><p>Your presets and settings are one file on your Mac.</p></details>
-    </div>
+  <section>
+    <h2>And also</h2>
+    <ul class="list">
+      <li><b>⌃⌥P</b> starts and pauses from any app.</li>
+      <li>A sound and a notification when time is up.</li>
+      <li>Breaks start by themselves, focus waits for you. You can change both.</li>
+      <li>Light and dark, as your Mac is.</li>
+      <li>Works with the keyboard and VoiceOver.</li>
+      <li>No account. Your settings stay on your Mac.</li>
+    </ul>
   </section>
 
-  <section class="half install" id="install">
-    <h2 data-reveal>Install it</h2>
-    <p data-reveal>With <a href="https://brew.sh">Homebrew</a>:</p>
-    <div class="command" data-reveal><pre><code id="command">brew install --cask diachkow/tap/pomodoro-blood</code></pre><button class="word" id="copy">copy</button></div>
-    <p data-reveal>Or by hand: download the app, open the zip, and move pomodoro.blood to your Applications folder.</p>
-    <a class="stamp" data-reveal href="https://github.com/diachkow/pomodoro.blood/releases/latest/download/pomodoro-blood.zip">Download for Mac</a>
-    <h3 data-reveal>The first time you open it</h3>
-    <p data-reveal>macOS refuses, because the app isn’t registered with Apple. You can allow it:</p>
-    <ol data-reveal><li>Click Done in the message.</li><li>Open System Settings, then Privacy &amp; Security.</li><li>Scroll down and click Open Anyway.</li></ol>
-    <p data-reveal>After an update, macOS may ask again.</p>
+  <section id="install">
+    <h2>Install</h2>
+    <p>For macOS 15 or later, on Apple silicon.</p>
+    <h3>With Homebrew</h3>
+    <div class="command"><code>brew install --cask diachkow/tap/pomodoro-blood</code><button type="button">copy</button></div>
+    <h3>Or by hand</h3>
+    <ol>
+      <li>Download pomodoro-blood.zip of the latest version from the <a href="https://github.com/diachkow/pomodoro.blood/releases">releases page</a>.</li>
+      <li>Open it, and move pomodoro.blood to your Applications folder.</li>
+    </ol>
+    <h3>The first time you open it</h3>
+    <p>macOS refuses, because the app isn’t registered with Apple. Click Done, then allow it in System Settings → Privacy &amp; Security → Open Anyway.</p>
   </section>
-
-  <footer class="half">
-    <a href="https://github.com/diachkow/pomodoro.blood">Source</a>
-    <a href="https://github.com/diachkow/pomodoro.blood/releases">Releases</a>
-    <a href="https://github.com/anomalyco/blood">Written in Blood</a>
-  </footer>
 </main>
-<script src="page.js"></script>
+
+<footer>
+  <a class="button" href="https://github.com/diachkow/pomodoro.blood">View on GitHub</a>
+  <p>Free and open source, under the MIT license.</p>
+</footer>
+
+<script>
+const button = document.querySelector(".command button");
+button.onclick = async () => {
+  await navigator.clipboard.writeText(document.querySelector(".command code").textContent);
+  button.textContent = "copied";
+  setTimeout(() => { button.textContent = "copy"; }, 1600);
+};
+</script>
 </html>
