@@ -26,6 +26,8 @@ mise install
 
 **The app never shows up on your screen while it is tested.** Look at it through screenshots: `mise run desktop shot home`. They need the Screen Recording permission for your terminal, and `mise run desktop tree` needs Accessibility. The script is in `.agents/skills/verify-desktop/scripts`, next to the skill that explains it.
 
+The pictures in the README are such screenshots on a plain background, by day and by night. They are 1600 pixels wide and shown at 800: at any other size, the dots of the moon shimmer.
+
 What gets a test, and what doesn't, is in "Testing" in [AGENTS.md](../AGENTS.md).
 
 ## Release
