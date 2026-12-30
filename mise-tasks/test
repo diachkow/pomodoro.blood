@@ -4,4 +4,4 @@ set -euo pipefail
 mkdir -p build
 blood build --dev pomodoro_dev.main -o build/pomodoro-dev
 blood build pomodoro.main -o build/pomodoro
-POMODORO_DEV_BUILD=$PWD/build/pomodoro-dev exec blood test "$@"
+exec blood test "$@"

@@ -7,7 +7,7 @@ pub service Storage {
     fn save(settings: Settings) fails { Problem };
 }
 
-/// The folder of the installed app. Nothing named `POMODORO_*` can change it.
+/// The folder of the installed app.
 priv fn settings_folder() -> str needs { std.sys.Env } fails { Problem } {
     let .Some(home) = std.sys.home_dir() else { fail Problem { reason: "could not find your home folder" } }
     std.path.join(home, "Library/Application Support/Pomodoro")

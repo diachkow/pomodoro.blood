@@ -1,52 +1,46 @@
 namespace pomodoro_dev
 
-/// The same as `pomodoro.main`, except that everything has to be inside `POMODORO_SANDBOX`, and that nothing reaches
-/// you: no window, no notification, no sound, no shortcut and no login item.
+/// The only folder this build uses, in the one it is started from. It is fixed, so that nothing can point it at real settings.
+priv const FOLDER: str = "build/desktop"
+
+/// The same as `pomodoro.main`, except that everything is in `FOLDER`, and that nothing reaches you: no window, no
+/// notification, no sound, no shortcut and no login item.
 pub fn main() -> u8 {
     provide { std.sys.Host, Drive, pomodoro.mac.Mac, ui.WindowHost } {
         try {
-            let folder = sandbox()?
             // Before anything touches AppKit.
-            if !start_hidden() { fail refused("start it with `mise run desktop start`") }
-            let fonts = std.sys.Env.var("POMODORO_FONTS") ?? ""
+            if !Drive.start(c"build/desktop/drive") {
+                fail pomodoro.Problem { reason: "this is a development build, start it with `mise run desktop start`" }
+            }
             provide {
-                AtLogin.Pretended(folder)
-                MovedClock(std.path.join(folder, "data/ahead"))
+                AtLogin.Pretended
+                MovedClock
                 Notices.Logged
                 Shortcut.Never
-                pomodoro.Storage.File(std.path.join(folder, "data"))
-            } { pomodoro.panel.run(fonts)? }
+                pomodoro.Storage.File(std.path.join(FOLDER, "data"))
+            } { pomodoro.panel.run("assets/fonts")? }
         } catch { problem => pomodoro.panel.complain(problem) }
     }
 }
 
-priv fn refused(reason: str) -> pomodoro.Problem { pomodoro.Problem { reason: reason.clone() } }
-
-/// The only folder a development build may use.
-priv fn sandbox() -> str needs { std.sys.Env } fails { pomodoro.Problem } {
-    let folder = std.sys.Env.var("POMODORO_SANDBOX") ?? ""
-    if !std.path.is_abs(folder) { fail refused("this is a development build, set POMODORO_SANDBOX to the full path of a throwaway folder") }
-    folder
-}
-
-/// Remembers the choice as a file in the sandbox, and leaves the Mac's own login items alone.
-priv layer AtLogin.Pretended(folder: str): pomodoro.mac.AtLogin needs { std.sys.Fs, std.sys.Stdio } {
+/// Remembers the choice as a file, and leaves the Mac's own login items alone.
+priv layer AtLogin.Pretended: pomodoro.mac.AtLogin needs { std.sys.Fs, std.sys.Stdio } {
     // What can't be read is off, as it is before the first choice.
-    fn is_on() -> bool { std.sys.Fs.exists(std.path.join(folder, "data/at-login")) ?? false }
+    fn is_on() -> bool { std.sys.Fs.exists(std.path.join(FOLDER, "data/at-login")) ?? false }
     fn set(on: bool) {
-        let file = std.path.join(folder, "data/at-login")
+        let file = std.path.join(FOLDER, "data/at-login")
         try { if on { std.sys.write_text(file, "")? } else { std.sys.Fs.remove(file)? } } catch {
             std.sys.IoError { kind, .. } => std.sys.Stdio.eprintln("could not remember it: ${kind.message()}")
         }
     }
 }
 
-/// The real clock, ahead by the seconds in this file, which `mise run desktop later` writes. So an interval can end without
+/// The real clock, ahead by the seconds in a file, which `mise run desktop later` writes. So an interval can end without
 /// anybody waiting for it.
-priv layer MovedClock(file: str): std.sys.Clock needs { std.sys.Clock, std.sys.Fs } {
+priv layer MovedClock: std.sys.Clock needs { std.sys.Clock, std.sys.Fs } {
     fn wall() -> std.time.Timestamp {
         // Without the file it is the real time.
-        let ahead = std.num.parse_i64((std.sys.Fs.read_text(file) ?? "0").trim()) ?? 0
+        let ahead = std.num.parse_i64((std.sys.Fs.read_text(std.path.join(FOLDER, "data/ahead")) ?? "0").trim()) ?? 0
         std.time.Timestamp { ns: std.sys.Clock.wall().ns + ahead * 1_000_000_000 }
     }
     ..

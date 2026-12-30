@@ -57,7 +57,7 @@ case $command in
     stop
     mise exec -- blood build --dev pomodoro_dev.main -o "$app" > /dev/null
     mkfifo "$pipe"
-    POMODORO_SANDBOX=$run POMODORO_DRIVE=$pipe POMODORO_FONTS=$PWD/assets/fonts nohup "$app" > "$run/log" 2>&1 < /dev/null &
+    nohup "$app" > "$run/log" 2>&1 < /dev/null &
     echo $! > "$run/pid"
     sleep 1.5
     running || { cat "$run/log" >&2; die "the app exited during startup"; }
