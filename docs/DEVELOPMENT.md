@@ -48,6 +48,7 @@ pkg/mac            pomodoro.mac          the menu bar icon, the shortcut, notifi
 pkg/drive          pomodoro.drive        hides and drives the window of a development build
 apps/desktop       pomodoro_desktop      the app that gets installed
 apps/desktop-dev   pomodoro_desktop_dev  the same on throwaway data, driven by a script
+tools/icon.swift                         draws the app's icon, for `mise run app`
 tests/apps                               runs the built programs
 tests/rules                              proofs about the core
 ```

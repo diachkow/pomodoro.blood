@@ -2,8 +2,12 @@
 #MISE description="Build Pomodoro.app for release into build/bundle, and print where it is. Never opens it"
 set -euo pipefail
 app=$PWD/build/bundle/Pomodoro.app
+icon=build/bundle/Pomodoro.iconset
 rm -rf build/bundle
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$icon"
+swift tools/icon.swift "$icon"
+iconutil --convert icns "$icon" --output "$app/Contents/Resources/Pomodoro.icns"
+rm -rf "$icon"
 blood build pomodoro_desktop.main -o "$app/Contents/MacOS/pomodoro" >&2
 cp apps/desktop/assets/Info.plist "$app/Contents/"
 cp -R apps/desktop/assets/fonts "$app/Contents/Resources/"

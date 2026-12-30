@@ -19,7 +19,7 @@ The colours are in `pkg/panel/look.blood`, by role. Light and dark follow the sy
 - **The main button is a stamp.** There is one on every page, and the other commands are plain words.
 - **The time** has a rim in the colour of the ground, which cuts it out of the moon. Every digit has a column of its own, so nothing trembles.
 - **The panel** is 280 points wide, and 340 high. While the timer runs it is 271, since there is less to choose from.
-- **The app's icon** is chosen from the ideas in [sketches/4-icons.html](sketches/4-icons.html).
+- **The app's icon** is the full moon with the leaves of a tomato, number 5 in [sketches/4-icons.html](sketches/4-icons.html). `tools/icon.swift` draws it, every size with cells of its own. It is the only tomato: the menu bar keeps its plain moon, which has to show the time.
 
 ## How it responds
 
