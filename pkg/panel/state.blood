@@ -33,8 +33,7 @@ pub struct State {
     /// A name for every preset that it keeps wherever you drag it. Below `MOST_PRESETS`.
     pub tags: Vec<u64>
     pub drag: Option<Drag> = .None
-    /// The preset whose menu is open.
-    pub menu: Option<u64> = .None
+    pub menu: Option<Menu> = .None
     /// The preset you change or add, until you save it.
     pub draft: Option<Draft> = .None
     /// The numbers on the page of a preset, as typed, in the order of `PARTS`.
@@ -58,6 +57,10 @@ pub struct Drag { pub from_: u64, pub to: u64, pub dx: f32 = 0.0, pub is_held: b
 /// `at` is the place of the preset it will replace, if it isn't a new one.
 @derive(Copy)
 pub struct Draft { pub at: Option<u64>, pub preset: pomodoro.Preset }
+
+/// The menu of the preset at `at`, with its corner at this point of the panel. Without one it is under the preset.
+@derive(Copy)
+pub struct Menu { pub at: u64, pub corner: Option<ui.app.Point> = .None }
 
 /// What the keyboard should be on.
 @derive(Copy)
@@ -99,8 +102,7 @@ pub enum Msg {
     Drop
     /// Puts the preset at this place one further.
     Shift { at: u64, right: bool }
-    /// The menu of the preset at this place. If a key opened it, a key will choose.
-    OpenMenu { at: u64, by_key: bool }
+    OpenMenu(Menu)
     CloseMenu
     Reach(Goal)
     /// Both for the preset at this place.
@@ -152,9 +154,9 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
                 s.is_open = false
             }
         }
-        .Close => if s.menu is .Some(at) {
+        .Close => if s.menu is .Some(menu) {
             s.menu = .None
-            cmds.focus(id_of(s, .Preset(at)))
+            cmds.focus(id_of(s, .Preset(menu.at)))
         } else if s.page is .Timer { s.is_open = false } else { back(mut s) }
         .Toggle => toggle(mut s)
         .Skip => skip(mut s)
@@ -227,11 +229,11 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             let last = s.settings.presets().len - 1
             reorder(mut s, at, if right { std.num.min(at + 1, last) } else { at.saturating_sub(1) })
         }
-        .OpenMenu { at, by_key } => if s.timer is .Idle && at < s.tags.len() {
+        .OpenMenu(menu) => if s.timer is .Idle && menu.at < s.tags.len() {
             let_go(mut s)
-            s.menu = .Some(at)
-            // It has to be drawn first.
-            if by_key { cmds.after(std.time.millis(40), .Reach(.Edit)) }
+            s.menu = .Some(menu)
+            // Without a place a key opened it, and a key will choose. It has to be drawn first.
+            if menu.corner is .None { cmds.after(std.time.millis(40), .Reach(.Edit)) }
         }
         .CloseMenu => s.menu = .None
         .Reach(goal) => if s.menu is .Some(_) { cmds.focus(id_of(s, goal)) }

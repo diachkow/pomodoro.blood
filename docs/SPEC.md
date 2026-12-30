@@ -15,7 +15,7 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 ## Presets
 
 - At first there are 25/5, 50/10 and 40/20. You can have up to four. One always stays.
-- **A click with the right button** opens a menu on a preset: edit, or delete. ⌃ and a click does too, and ⌃Return for the one the keyboard is on.
+- **A click with the right button** opens a menu on a preset, where the pointer is: edit, or delete. ⌃ and a click does too, and ⌃Return for the one the keyboard is on.
 - **Editing changes nothing until you save.** Back, or esc, leaves it as it was. If a click elsewhere closes the panel, what you typed is still there the next time. `+` adds one the same way.
 - Drag them into the order you like, or move the one the keyboard is on with ⌥← and ⌥→.
 - Type a number, or press − and + for one more or less. Holding them goes on until you let go, and gets faster. ↑ and ↓ do the same in the field. Too much becomes the most there can be.

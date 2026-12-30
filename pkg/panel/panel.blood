@@ -29,7 +29,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
             .Preset => draw_preset(s, p, mut v)
             .Settings => draw_settings(s, p, mut v)
         }
-        if s.menu is .Some(at) && s.page is .Timer { draw_menu(s, p, at, mut v) }
+        if s.menu is .Some(menu) && s.page is .Timer { draw_menu(s, p, menu, mut v) }
     }
     let held = ui.Mods { cmd: true }
     v.key(.Escape, ui.Mods {}, .Close)
@@ -119,10 +119,13 @@ priv fn choices(s: State, p: Palette, mut v: ui.View<Msg>) {
     }
 }
 
-/// What you can do with the preset at `at`, over everything else. A press anywhere else closes it.
-priv fn draw_menu(s: State, p: Palette, at: u64, mut v: ui.View<Msg>) {
-    let left = std.f32.min(EDGE - 5.0 + at.to_f32() * pitch(s), WIDTH - MENU - 10.0)
-    let top = height(s) - FOOT - 2.0 * ROW - 6.0
+/// What you can do with a preset, over everything else. A press anywhere else closes it.
+priv fn draw_menu(s: State, p: Palette, menu: Menu, mut v: ui.View<Msg>) {
+    let at = menu.at
+    let corner = menu.corner ?? ui.app.Point { x: EDGE - 5.0 + at.to_f32() * pitch(s), y: height(s) - FOOT - 2.0 * ROW - 6.0 }
+    // It can't leave the panel.
+    let left = std.f32.min(corner.x, WIDTH - MENU - 6.0).round()
+    let top = std.f32.min(corner.y, height(s) - 2.0 * ROW - 8.0 - 6.0).round()
     let over = v.style(ui.Style { overlay: true })
     v.stack("away", ui.Box { style: over, w: .Fill, h: .Fill, pad: sides(left, top, 0.0, 0.0) }) { mut v =>
         v.on_click(.CloseMenu)
@@ -186,9 +189,8 @@ priv fn choice(s: State, p: Palette, preset: pomodoro.Preset, at: u64, mut v: ui
             v.on_key(.Right, ui.Mods { opt: true }, .Shift { at, right: true })
             v.describe_label("${preset.get(.Focus)} minutes, then ${preset.get(.Rest)}")
             v.describe(ui.SELECTABLE | (if is_chosen { ui.SELECTED } else { 0u8 }), "")
-            v.on_key(.Enter, ui.Mods { ctrl: true }, .OpenMenu { at, by_key: true })
-            v.on_right_click(.OpenMenu { at, by_key: false })
-            let has_menu = s.menu == .Some(at)
+            v.on_key(.Enter, ui.Mods { ctrl: true }, .OpenMenu(Menu { at }))
+            let has_menu = if s.menu is .Some(menu) { menu.at == at } else { false }
             if !is_dragged(s, at) && !has_menu && v.is_hovered(v.scope_id()) {
                 let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(-3.0, -3.0, wide + 6.0, 62.0), fill: p.under, radius: 7.0 })
             }
@@ -206,10 +208,12 @@ priv fn choice(s: State, p: Palette, preset: pomodoro.Preset, at: u64, mut v: ui
                 v.decorative()
             }
         }
-        // The other way to click with the right button.
+        // ⌃ and a click is the other way to click with the right button.
         v.on_input_masked(ui.InputMask.of(.Down), { move e =>
             match e.kind {
-                .Down { button, .. } if button is .Left && e.mods.ctrl => .Send(.OpenMenu { at, by_key: false })
+                .Down { button, .. } if button is .Right || (button is .Left && e.mods.ctrl) => {
+                    .Send(.OpenMenu(Menu { at, corner: .Some(ui.app.Point { x: e.rect.x + e.x, y: e.rect.y + e.y }) }))
+                }
                 _ => .Pass
             }
         })
