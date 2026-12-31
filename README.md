@@ -1,3 +1,5 @@
+[![BloodPkg](https://bloodpkg.org/badge/diachkow/pomodoro.blood.svg)](https://bloodpkg.org/pkg/diachkow/pomodoro.blood/)
+
 <p align="center"><img src="docs/images/icon.png" width="128" alt=""></p>
 
 <h1 align="center">pomodoro.blood</h1>
