@@ -1,0 +1,26 @@
+namespace pomodoro
+
+/// What you hold while you press a key.
+@derive(Copy, Eq)
+pub struct Modifiers { pub ctrl: bool = false, pub opt: bool = false, pub shift: bool = false, pub cmd: bool = false }
+
+/// A shortcut that works in every app: a key by its place on the keyboard, as macOS counts them, and what you hold with it.
+@derive(Copy, Eq)
+pub struct Shortcut { priv code: u64, priv modifiers: Modifiers }
+
+/// ⌃⌥P.
+pub const USUAL_SHORTCUT: Shortcut = Shortcut { code: 35, modifiers: Modifiers { ctrl: true, opt: true } }
+
+/// Nothing if you couldn't type any more with it: it takes ⌃, ⌥ or ⌘, unless it is one of F1 to F20.
+pub fn Shortcut.new(code: u64, modifiers: Modifiers) -> Option<Shortcut> {
+    if code > 127 || !(modifiers.ctrl || modifiers.opt || modifiers.cmd || is_function_key(code)) { .None } else { .Some(Shortcut { code, modifiers }) }
+}
+
+/// F1 to F20.
+priv fn is_function_key(code: u64) -> bool {
+    code is 122 | 120 | 99 | 118 | 96 | 97 | 98 | 100 | 101 | 109 | 103 | 111 | 105 | 107 | 113 | 106 | 64 | 79 | 80 | 90
+}
+
+pub fn Shortcut.code(s: Shortcut) -> u64 { s.code }
+
+pub fn Shortcut.modifiers(s: Shortcut) -> Modifiers { s.modifiers }

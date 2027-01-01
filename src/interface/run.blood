@@ -2,7 +2,7 @@ namespace pomodoro.interface
 
 /// Shows the icon and its popover until you quit, and gives the exit code. The typefaces are in the folder `fonts`.
 pub fn run(fonts: str) -> u8
-    needs { pomodoro.Notifications, pomodoro.Storage, pomodoro.desktop.AtLogin, pomodoro.desktop.Desktop, pomodoro.desktop.Shortcut, std.sys.Clock, ui.WindowHost }
+    needs { pomodoro.Notifications, pomodoro.Storage, pomodoro.desktop.AtLogin, pomodoro.desktop.Desktop, pomodoro.desktop.ShortcutListener, std.sys.Clock, ui.WindowHost }
     fails { pomodoro.Problem } {
     let wake = pomodoro.desktop.Desktop.start()
     if wake < 0 { fail pomodoro.Problem { reason: "could not listen to macOS" } }
@@ -45,7 +45,7 @@ pub fn run(fonts: str) -> u8
             is_new = false
             if !r.is_open(.Popover) { fail pomodoro.Problem { reason: "could not open a window" } }
             pomodoro.desktop.Desktop.show_icon()
-            s.has_shortcut = pomodoro.desktop.Shortcut.listen(s.settings.keys)
+            s.has_shortcut = pomodoro.desktop.ShortcutListener.listen(s.settings.shortcut)
         }
         for event in pomodoro.desktop.events() { let _ = r.send(mut s, .Popover, .Outside(event), on) }
         let notifications_off = pomodoro.Notifications.are_off()

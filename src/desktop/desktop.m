@@ -174,8 +174,8 @@ static OSStatus shortcut_pressed(EventHandlerCallRef next, EventRef event, void 
     return noErr;
 }
 
-// What is held: bit 0 is ⌃, 1 ⌥, 2 ⇧ and 3 ⌘.
-static uint32_t held_in(NSEventModifierFlags flags) {
+// The modifiers: bit 0 is ⌃, 1 ⌥, 2 ⇧ and 3 ⌘.
+static uint32_t modifiers_in(NSEventModifierFlags flags) {
     return (flags & NSEventModifierFlagControl ? 1u : 0u) | (flags & NSEventModifierFlagOption ? 2u : 0u)
         | (flags & NSEventModifierFlagShift ? 4u : 0u) | (flags & NSEventModifierFlagCommand ? 8u : 0u);
 }
@@ -188,13 +188,13 @@ void pomodoro_desktop_stop_listening(void) {
     g_hot_key = NULL;
 }
 
-// The key at the place `code`, with what is `held`, in every app and in place of the one before. False if another app has it.
-bool pomodoro_desktop_listen(uint32_t code, uint32_t held) {
+// The key at the place `code`, with these `modifiers`, in every app and in place of the one before. False if another app has it.
+bool pomodoro_desktop_listen(uint32_t code, uint32_t modifiers) {
     static bool is_ready;
     EventTypeSpec pressed = {kEventClassKeyboard, kEventHotKeyPressed};
     if (!is_ready) is_ready = InstallApplicationEventHandler(shortcut_pressed, 1, &pressed, NULL, NULL) == noErr;
     pomodoro_desktop_stop_listening();
-    UInt32 with = (held & 1 ? controlKey : 0u) | (held & 2 ? optionKey : 0u) | (held & 4 ? shiftKey : 0u) | (held & 8 ? cmdKey : 0u);
+    UInt32 with = (modifiers & 1 ? controlKey : 0u) | (modifiers & 2 ? optionKey : 0u) | (modifiers & 4 ? shiftKey : 0u) | (modifiers & 8 ? cmdKey : 0u);
     return is_ready && RegisterEventHotKey(code, with, (EventHotKeyID){'pomo', 1}, GetApplicationEventTarget(), 0, &g_hot_key) == noErr;
 }
 
@@ -205,10 +205,10 @@ static NSEvent *next_event(id self, SEL cmd, NSEventMask mask, NSDate *until, NS
     NSEvent *event = g_next_event(self, cmd, mask, until, mode, dequeue);
     if (!g_records || !dequeue) return event;
     if (event.type == NSEventTypeKeyDown) {
-        if (!event.isARepeat) pomodoro_desktop_tell(POMODORO_PRESSED | (uint32_t)event.keyCode << 8 | held_in(event.modifierFlags) << 24);
+        if (!event.isARepeat) pomodoro_desktop_tell(POMODORO_PRESSED | (uint32_t)event.keyCode << 8 | modifiers_in(event.modifierFlags) << 24);
         return nil;
     }
-    if (event.type == NSEventTypeFlagsChanged) pomodoro_desktop_tell(POMODORO_HELD | held_in(event.modifierFlags) << 24);
+    if (event.type == NSEventTypeFlagsChanged) pomodoro_desktop_tell(POMODORO_MODIFIERS | modifiers_in(event.modifierFlags) << 24);
     return event;
 }
 

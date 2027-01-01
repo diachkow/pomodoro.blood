@@ -67,8 +67,9 @@ priv fn written(s: Settings) -> str {
         name: p.own_name() ?? ""
         focus: p.rhythm.get(.Focus), rest: p.rhythm.get(.ShortBreak), long_rest: p.rhythm.get(.LongBreak), rounds: p.rhythm.get(.Rounds)
     } for p in s.presets()]
-    let keys: Option<Saved.Keys> = if s.keys is .Some(k) {
-        .Some(Saved.Keys { code: k.code(), ctrl: k.held().ctrl, opt: k.held().opt, shift: k.held().shift, cmd: k.held().cmd })
+    let keys: Option<Saved.Keys> = if s.shortcut is .Some(k) {
+        let modifiers = k.modifiers()
+        .Some(Saved.Keys { code: k.code(), ctrl: modifiers.ctrl, opt: modifiers.opt, shift: modifiers.shift, cmd: modifiers.cmd })
     } else { .None }
     std.json.encode(Saved {
         presets, chosen: s.selected(), shows_time: !(s.time is .Nothing), only_minutes: s.time is .Minutes
@@ -90,7 +91,7 @@ priv fn read(text: str) -> Settings fails { std.json.Bad } {
     s.own_sound = saved.own_sound.clone()
     s.notifies = saved.notifies
     s.is_red = saved.is_red
-    s.keys = if saved.keys is .Some(k) { Keys.new(k.code, Held { ctrl: k.ctrl, opt: k.opt, shift: k.shift, cmd: k.cmd }) } else { .None }
+    s.shortcut = if saved.keys is .Some(k) { Shortcut.new(k.code, Modifiers { ctrl: k.ctrl, opt: k.opt, shift: k.shift, cmd: k.cmd }) } else { .None }
     s
 }
 

@@ -128,10 +128,10 @@ priv fn shortcut(s: State, p: Palette, mut v: ui.View<Msg>) {
         let box = ui.Box { style: look, w: .Fixed { pt: FIELD }, h: .Fixed { pt: SIDE }, align: .Center, justify: .Center, gap: 3.0 }
         v.row("keys", box) { mut v =>
             v.on_click(.Record)
-            let held = if s.recording is .Some(recording) { recording.held } else if s.settings.keys is .Some(keys) { keys.held() } else { pomodoro.Held {} }
+            let modifiers = if s.recording is .Some(recording) { recording.modifiers } else if s.settings.shortcut is .Some(shortcut) { shortcut.modifiers() } else { pomodoro.Modifiers {} }
             let caps: Vec<str> = []
-            for (is_held, sign) in [(held.ctrl, "⌃"), (held.opt, "⌥"), (held.shift, "⇧"), (held.cmd, "⌘")] { if is_held { caps.push(sign.clone()) } }
-            if !is_on && s.settings.keys is .Some(_) { caps.push(s.key_name.clone()) }
+            for (is_held, sign) in [(modifiers.ctrl, "⌃"), (modifiers.opt, "⌥"), (modifiers.shift, "⇧"), (modifiers.cmd, "⌘")] { if is_held { caps.push(sign.clone()) } }
+            if !is_on && s.settings.shortcut is .Some(_) { caps.push(s.key_name.clone()) }
             let instead = if is_on { "press keys…" } else { "none" }
             v.describe_label("start/pause anywhere, ${if caps.is_empty() { instead } else { std.text.join(caps, " ") }}")
             ring(s, p, FIELD, SIDE, mut v)

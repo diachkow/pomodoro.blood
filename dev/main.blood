@@ -16,7 +16,7 @@ pub fn main() -> u8 {
                 AtLogin.Pretended
                 MovedClock
                 Notifications.Logged
-                Shortcut.Pretended
+                ShortcutListener.Pretended
                 pomodoro.Storage.File(std.path.join(FOLDER, "data"))
             } { pomodoro.interface.run("assets/fonts")? }
         } catch { problem => pomodoro.interface.complain(problem) }
@@ -68,6 +68,6 @@ priv layer Notifications.Logged: pomodoro.Notifications needs { std.sys.Fs, std.
 }
 
 /// Or it would take the keys away from you. Another app seems to have ⌃⌥⌘T.
-priv layer Shortcut.Pretended: pomodoro.desktop.Shortcut {
-    fn listen(keys: Option<pomodoro.Keys>) -> bool { keys != pomodoro.Keys.new(17, pomodoro.Held { ctrl: true, opt: true, cmd: true }) || keys is .None }
+priv layer ShortcutListener.Pretended: pomodoro.desktop.ShortcutListener {
+    fn listen(shortcut: Option<pomodoro.Shortcut>) -> bool { shortcut != pomodoro.Shortcut.new(17, pomodoro.Modifiers { ctrl: true, opt: true, cmd: true }) || shortcut is .None }
 }

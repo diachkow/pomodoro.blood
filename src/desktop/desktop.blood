@@ -16,9 +16,9 @@ pub extern service Desktop {
     fn show_timer(cells: [u8], plain: bool, text: [u8], spoken: [u8]) = "pomodoro_desktop_show_timer";
     /// Keeps macOS from slowing the app down. Only while the timer runs.
     fn stay_awake(on: bool) = "pomodoro_desktop_stay_awake";
-    priv fn listen(code: u32, held: u32) -> bool = "pomodoro_desktop_listen";
+    priv fn listen(code: u32, modifiers: u32) -> bool = "pomodoro_desktop_listen";
     priv fn stop_listening() = "pomodoro_desktop_stop_listening";
-    /// While it is on, the keys you press in our windows come as `Event.Pressed` and `Event.Held`, and do nothing else.
+    /// While it is on, the keys you press in our windows come as `Event.Pressed` and `Event.Modifiers`, and do nothing else.
     fn record(on: bool) = "pomodoro_desktop_record";
     priv fn key_name(code: u32, mut out: [u8]) -> u64 = "pomodoro_desktop_key_name";
     priv fn bring(title: [u8]) = "pomodoro_desktop_to_front";
@@ -51,8 +51,8 @@ pub enum Event {
     Skip
     Start
     /// You pressed a key, by its place on the keyboard, or changed what you hold. Only while `Desktop.record` is on.
-    Pressed { code: u64, held: pomodoro.Held }
-    Held(pomodoro.Held)
+    Pressed { code: u64, modifiers: pomodoro.Modifiers }
+    Modifiers(pomodoro.Modifiers)
     /// You chose the file for a sound, which `chosen_file` gives.
     ChoseFile
     /// You pressed ⌘Q.
@@ -60,12 +60,12 @@ pub enum Event {
 }
 
 /// Bit 0 is ⌃, 1 ⌥, 2 ⇧ and 3 ⌘.
-priv fn held_of(bits: u32) -> pomodoro.Held {
-    pomodoro.Held { ctrl: (bits & 1) != 0, opt: (bits & 2) != 0, shift: (bits & 4) != 0, cmd: (bits & 8) != 0 }
+priv fn modifiers_of(bits: u32) -> pomodoro.Modifiers {
+    pomodoro.Modifiers { ctrl: (bits & 1) != 0, opt: (bits & 2) != 0, shift: (bits & 4) != 0, cmd: (bits & 8) != 0 }
 }
 
-priv fn bits_of(held: pomodoro.Held) -> u32 {
-    (if held.ctrl { 1 } else { 0u32 }) | (if held.opt { 2 } else { 0u32 }) | (if held.shift { 4 } else { 0u32 }) | (if held.cmd { 8 } else { 0u32 })
+priv fn bits_of(modifiers: pomodoro.Modifiers) -> u32 {
+    (if modifiers.ctrl { 1 } else { 0u32 }) | (if modifiers.opt { 2 } else { 0u32 }) | (if modifiers.shift { 4 } else { 0u32 }) | (if modifiers.cmd { 8 } else { 0u32 })
 }
 
 /// Every event since the last call.
@@ -80,8 +80,8 @@ pub fn events() -> Vec<Event> needs { Desktop } {
             4 => found.push(.Shortcut)
             5 => found.push(.Skip)
             6 => found.push(.Start)
-            8 => found.push(.Pressed { code: ((what >> 8) & 255).to_u64(), held: held_of(what >> 24) })
-            9 => found.push(.Held(held_of(what >> 24)))
+            8 => found.push(.Pressed { code: ((what >> 8) & 255).to_u64(), modifiers: modifiers_of(what >> 24) })
+            9 => found.push(.Modifiers(modifiers_of(what >> 24)))
             10 => found.push(.ChoseFile)
             11 => found.push(.PutAway)
             _ => {}
@@ -140,21 +140,21 @@ pub fn resources() -> str needs { Desktop } {
 }
 
 /// What is printed on the key of a shortcut, such as `P`.
-pub fn key_name(keys: pomodoro.Keys) -> str needs { Desktop } {
+pub fn key_name(shortcut: pomodoro.Shortcut) -> str needs { Desktop } {
     let out = Vec.filled<u8>(16, 0)
-    let length = Desktop.key_name(keys.code().to_u32(), mut out)
+    let length = Desktop.key_name(shortcut.code().to_u32(), mut out)
     if length == 0 { "?" } else { std.text.from_utf8_lossy(out[0..length]) }
 }
 
 /// The shortcut that works in every app.
-pub service Shortcut {
+pub service ShortcutListener {
     /// In place of the one before. False if another app has it.
-    fn listen(keys: Option<pomodoro.Keys>) -> bool;
+    fn listen(shortcut: Option<pomodoro.Shortcut>) -> bool;
 }
 
-pub layer Shortcut.Live: Shortcut needs { Desktop } {
-    fn listen(keys: Option<pomodoro.Keys>) -> bool {
-        if keys is .Some(k) { return Desktop.listen(k.code().to_u32(), bits_of(k.held())) }
+pub layer ShortcutListener.Live: ShortcutListener needs { Desktop } {
+    fn listen(shortcut: Option<pomodoro.Shortcut>) -> bool {
+        if shortcut is .Some(k) { return Desktop.listen(k.code().to_u32(), bits_of(k.modifiers())) }
         Desktop.stop_listening()
         true
     }

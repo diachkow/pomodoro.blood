@@ -21,7 +21,7 @@ pub struct Settings {
     /// Shows a notification when an interval ends.
     pub notifies: bool = true
     /// Starts and pauses from every app, if you want that.
-    pub keys: Option<Keys> = .Some(USUAL_KEYS)
+    pub shortcut: Option<Shortcut> = .Some(USUAL_SHORTCUT)
 }
 
 pub const MOST_PRESETS: u64 = 4

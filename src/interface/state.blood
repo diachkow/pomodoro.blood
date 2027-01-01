@@ -83,7 +83,7 @@ pub struct Drag { pub from_: u64, pub to: u64, pub dy: f32 = 0.0, pub is_held: b
 
 /// What you hold so far, and whether you pressed a key that can't be a shortcut without ⌃, ⌥ or ⌘.
 @derive(Copy)
-pub struct Recording { pub held: pomodoro.Held = pomodoro.Held {}, pub is_bare: bool = false }
+pub struct Recording { pub modifiers: pomodoro.Modifiers = pomodoro.Modifiers {}, pub is_bare: bool = false }
 
 /// The menu of the preset at `at`, with its corner at this point of the popover. Without one it is under the preset.
 @derive(Copy)
@@ -167,7 +167,7 @@ priv const BACKSPACE: u64 = 51
 pub fn State.new(looks: pomodoro.desktop.Looks, move settings: pomodoro.Settings) -> State
     needs { pomodoro.desktop.AtLogin, pomodoro.desktop.Desktop, std.sys.Clock } {
     let tags = [at for at in 0..settings.presets().len]
-    let key_name = if settings.keys is .Some(keys) { pomodoro.desktop.key_name(keys) } else { "" }
+    let key_name = if settings.shortcut is .Some(shortcut) { pomodoro.desktop.key_name(shortcut) } else { "" }
     State { looks, key_name, settings: move settings, tags, now: std.sys.Clock.wall(), opens_at_login: pomodoro.desktop.AtLogin.is_on(), version: pomodoro.desktop.version() }
 }
 
@@ -188,7 +188,7 @@ pub fn State.is_selected(s: State, choice: Choice) -> bool {
 }
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
-    needs { pomodoro.Notifications, pomodoro.Storage, pomodoro.desktop.AtLogin, pomodoro.desktop.Desktop, pomodoro.desktop.Shortcut, std.sys.Clock } {
+    needs { pomodoro.Notifications, pomodoro.Storage, pomodoro.desktop.AtLogin, pomodoro.desktop.Desktop, pomodoro.desktop.ShortcutListener, std.sys.Clock } {
     pass_time(mut s)
     match move msg {
         .Wake | .Tick => {}
@@ -203,8 +203,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             // The notification may be older than what the timer does now.
             .Skip => if s.timer is .Running { interval, .. } && !(interval.kind is .Focus) { skip(mut s) }
             .Start => if s.timer.is_waiting() { toggle(mut s) }
-            .Held(held) => if s.recording is .Some(_) { s.recording = .Some(Recording { held }) }
-            .Pressed { code, held } => if s.recording is .Some(_) { hear(mut s, code, held) }
+            .Modifiers(modifiers) => if s.recording is .Some(_) { s.recording = .Some(Recording { modifiers }) }
+            .Pressed { code, modifiers } => if s.recording is .Some(_) { set_shortcut(mut s, code, modifiers) }
         }
         .PopoverChanged(info) => if s.is_popover_open {
             if info.focused { s.had_keyboard = true } else if s.had_keyboard {
@@ -358,7 +358,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .Record => {
             // Or you couldn't press the one you have.
-            let _ = pomodoro.desktop.Shortcut.listen(.None)
+            let _ = pomodoro.desktop.ShortcutListener.listen(.None)
             pomodoro.desktop.Desktop.record(true)
             s.recording = .Some(Recording {})
         }
@@ -556,28 +556,28 @@ priv fn flip(mut s: State, which: Switch) needs { pomodoro.Notifications, pomodo
 }
 
 /// You pressed a key while the settings waited for one.
-priv fn hear(mut s: State, code: u64, held: pomodoro.Held) needs { pomodoro.Storage, pomodoro.desktop.Desktop, pomodoro.desktop.Shortcut } {
-    let is_alone = held == pomodoro.Held {}
+priv fn set_shortcut(mut s: State, code: u64, modifiers: pomodoro.Modifiers) needs { pomodoro.Storage, pomodoro.desktop.Desktop, pomodoro.desktop.ShortcutListener } {
+    let is_alone = modifiers == pomodoro.Modifiers {}
     if code == ESCAPE && is_alone {
         stop_recording(mut s)
         return
     }
-    let keys = pomodoro.Keys.new(code, held)
-    if keys is .None && !(code == BACKSPACE && is_alone) {
-        s.recording = .Some(Recording { held, is_bare: true })
+    let shortcut = pomodoro.Shortcut.new(code, modifiers)
+    if shortcut is .None && !(code == BACKSPACE && is_alone) {
+        s.recording = .Some(Recording { modifiers, is_bare: true })
         return
     }
-    s.settings.keys = keys
-    s.key_name = if keys is .Some(k) { pomodoro.desktop.key_name(k) } else { "" }
+    s.settings.shortcut = shortcut
+    s.key_name = if shortcut is .Some(k) { pomodoro.desktop.key_name(k) } else { "" }
     save(mut s)
     stop_recording(mut s)
 }
 
-priv fn stop_recording(mut s: State) needs { pomodoro.desktop.Desktop, pomodoro.desktop.Shortcut } {
+priv fn stop_recording(mut s: State) needs { pomodoro.desktop.Desktop, pomodoro.desktop.ShortcutListener } {
     if s.recording is .None { return }
     s.recording = .None
     pomodoro.desktop.Desktop.record(false)
-    s.has_shortcut = pomodoro.desktop.Shortcut.listen(s.settings.keys)
+    s.has_shortcut = pomodoro.desktop.ShortcutListener.listen(s.settings.shortcut)
 }
 
 priv fn save(mut s: State) needs { pomodoro.Storage } {
