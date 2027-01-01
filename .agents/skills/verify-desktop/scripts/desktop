@@ -12,6 +12,7 @@
 #   mise run desktop press <key...>   press keys in order: l  ?  tab  space  enter  escape  shift+tab  cmd+q
 #   mise run desktop type <text>      type text exactly
 #   mise run desktop paste <text>     paste text, from a clipboard of its own
+#   mise run desktop pick <path>      choose this file when the app asks for one. Without a path, cancel
 #   mise run desktop leave            take the keyboard away from the panel, as another app would
 #   mise run desktop look <light|dark> [less-motion]
 #   mise run desktop later <seconds>  move the clock ahead, as if the Mac had slept
@@ -68,7 +69,7 @@ case $command in
     text=$*
     while [ -n "$text" ]; do tell type "${text:0:16}"; text=${text:16}; done
     ;;
-  paste | click | rightclick | hover | down | drag | up | look | leave) tell "$command" "$@" ;;
+  paste | click | rightclick | hover | down | drag | up | look | leave | pick) tell "$command" "$@" ;;
   tree) need_app; "$(tool tree)" "$(cat "$run/pid")" ;;
   shot)
     need_app

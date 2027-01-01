@@ -26,6 +26,7 @@ pub fn draw_window(s: State, mut v: ui.View<Msg>) {
         sidebar(s, p, page, mut v)
         match page {
             .General => draw_general(s, p, mut v)
+            .Sounds => draw_sounds(s, p, mut v)
             .Preset(at) => draw_preset(s, p, at, mut v)
             .About => draw_about(s, p, mut v)
         }
@@ -38,6 +39,7 @@ priv fn sidebar(s: State, p: Palette, page: Page, mut v: ui.View<Msg>) {
         let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(SIDEBAR - 1.0, 0.0, 1.0, WINDOW_HEIGHT), fill: p.edge })
         caption(p, "settings", 22.0, mut v)
         item(s, p, "general", "general", page is .General, .General, mut v)
+        item(s, p, "sounds", "sounds", page is .Sounds, .Sounds, mut v)
         caption(p, "presets", 36.0, mut v)
         let at: u64 = 0
         for preset in s.settings.presets() {
@@ -86,7 +88,6 @@ priv fn draw_general(s: State, p: Palette, mut v: ui.View<Msg>) {
         switch(s, p, "auto-start breaks", .StartsRest, mut v)
         switch(s, p, "auto-start focus", .StartsFocus, mut v)
         if s.notices_off && s.settings.notifies { not_allowed(s, p, mut v) } else { switch(s, p, "notifications", .Notifies, mut v) }
-        switch(s, p, "sound at the end", .Rings, mut v)
         one_of(s, p, "moon in the menu bar", [("plain", .Moon { is_red: false }), ("red", .Moon { is_red: true })], mut v)
         one_of(s, p, "time in the menu bar", [("off", .Time(.Nothing)), ("min", .Time(.Minutes)), ("sec", .Time(.Seconds))], mut v)
         switch(s, p, "open at login", .AtLogin, mut v)
@@ -139,6 +140,124 @@ priv fn shortcut(s: State, p: Palette, mut v: ui.View<Msg>) {
         }
         v.on_input_masked(ui.InputMask.focus_change(), { move e => if e.kind is .Blur { .Send(.StopRecording) } else { .Pass } })
     }
+}
+
+priv fn draw_sounds(s: State, p: Palette, mut v: ui.View<Msg>) {
+    v.stack("page", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.col("lines", ui.Box { w: .Fill, h: .Fill, pad: sides(20.0, 64.0, 20.0, 16.0) }) { mut v =>
+            for after in [pomodoro.Ending.Focus, .Rest] { sound_line(s, p, after, mut v) }
+            v.space()
+            v.row("foot", ui.Box { h: .Fixed { pt: 22.0 }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+                if s.is_no_sound { text(mut v, "no sound", "could not use that file", TEXT, PLAIN, p.red) }
+                trouble(s, p, mut v)
+            }
+        }
+        if s.sounds is .Some(after) { sound_list(s, p, after, mut v) }
+    }
+}
+
+priv fn after_what(after: pomodoro.Ending) -> str {
+    match after {
+        .Focus => "after focus"
+        .Rest => "after a break"
+    }
+}
+
+/// What a sound is called in the settings. A long name of a file gets cut off after so many letters.
+priv fn called(s: State, sound: pomodoro.Sound, most: u64) -> str {
+    let name = match sound {
+        .Silence => "none"
+        .Mac(tune) => tune.name()
+        .Own => s.settings.own_sound.clone() ?? ""
+    }
+    let short = ""
+    let count: u64 = 0
+    for letter in name.chars() {
+        count += 1
+        if count < most { short.push(std.text.from_scalar(letter)) }
+    }
+    if count <= most { name } else { "$short…" }
+}
+
+/// The sound after one of them. Press it for the list.
+priv fn sound_line(s: State, p: Palette, after: pomodoro.Ending, mut v: ui.View<Msg>) {
+    let words = after_what(after)
+    v.row(words, ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+        text(mut v, "words", words, TEXT, PLAIN, p.ink)
+        v.decorative()
+        v.space()
+        let is_open = s.sounds == .Some(after)
+        let look = v.style(ui.Style {
+            bg: .Some(p.field), hover_bg: .Some(p.under), pressed_bg: .Some(p.under), radius: 6.0
+            border_w: if is_open { 2.0 } else { 1.0 }, border: .Some(if is_open { p.ink } else { p.control })
+        })
+        let box = ui.Box { style: look, w: .Fixed { pt: FIELD }, h: .Fixed { pt: SIDE }, align: .Center, pad: ui.Insets.xy(10.0, 0.0) }
+        v.row("field", box) { mut v =>
+            v.on_click(.OpenSounds(after))
+            let sound = s.settings.sound(after)
+            v.describe_label("$words, ${called(s, sound, 100)}")
+            ring(s, p, FIELD, SIDE, mut v)
+            text(mut v, "sound", called(s, sound, 14), TEXT, PLAIN, p.ink)
+            v.decorative()
+            v.space()
+            // The sign is low in its line.
+            v.col("more", ui.Box { w: .Hug, pad: sides(0.0, 0.0, 0.0, 6.0) }) { mut v =>
+                v.text("sign", "⌄", v.style(ui.Style { font: ui.Font.sized(TEXT, 0), color: .Some(p.quiet) }))
+                v.decorative()
+            }
+        }
+    }
+}
+
+/// The list under that field, over everything else. It stays open while you try one after the other.
+priv fn sound_list(s: State, p: Palette, after: pomodoro.Ending, mut v: ui.View<Msg>) {
+    let (wide, high) = (236.0f32, 23.0f32)
+    let left = WINDOW_WIDTH - SIDEBAR - 28.0 - wide
+    let top = 64.0 + 36.0 + (if after is .Rest { LINE } else { 0.0 })
+    let all = sounds(s)
+    let tunes = pomodoro.tunes().len()
+    v.stack("away", ui.Box { style: v.style(ui.Style { overlay: true }), w: .Fill, h: .Fill, pad: sides(left, top, 0.0, 0.0) }) { mut v =>
+        v.on_click(.CloseSounds)
+        v.describe_label("close the list")
+        v.key(.Escape, ui.Mods {}, .CloseSounds)
+        v.key(.Down, ui.Mods {}, .Reach(.Sound(0)))
+        let look = v.style(ui.Style { bg: .Some(p.raised), border_w: 1.0, border: .Some(p.control), radius: 10.0, shadow_blur: 18.0, shadow_dy: 5.0, shadow_alpha: 0.35 })
+        v.col("list", ui.Box { style: look, w: .Fixed { pt: wide }, h: .Hug, pad: ui.Insets.all(4.0) }) { mut v =>
+            for pair in 0..tunes / 2 {
+                v.row("pair$pair", ui.Box { h: .Hug }) { mut v =>
+                    for at in [2 * pair, 2 * pair + 1] { listed_sound(s, p, all, at, (wide - 8.0) / 2.0, high, mut v) }
+                }
+            }
+            v.row("line", ui.Box { h: .Fixed { pt: 9.0 } }) { mut v =>
+                let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(5.0, 4.0, wide - 18.0, 1.0), fill: p.edge })
+            }
+            for at in tunes..all.len() + 1 { listed_sound(s, p, all, at, wide - 8.0, high, mut v) }
+        }
+    }
+}
+
+/// A line in the list. The one after the last sound asks for a file.
+priv fn listed_sound(s: State, p: Palette, all: [pomodoro.Sound], at: u64, wide: f32, high: f32, mut v: ui.View<Msg>) {
+    let sound: Option<pomodoro.Sound> = if at < all.len { .Some(all[at]) } else { .None }
+    let is_chosen = if s.sounds is .Some(after) { sound == .Some(s.settings.sound(after)) } else { false }
+    let ground = if is_chosen { rgb(BLOOD) } else { p.raised }
+    let under = if is_chosen { ground } else { p.under }
+    let look = v.style(ui.Style { bg: .Some(ground), hover_bg: .Some(under), pressed_bg: .Some(under), radius: 6.0 })
+    v.row("sound$at", ui.Box { style: look, w: .Fixed { pt: wide }, h: .Fixed { pt: high }, align: .Center, pad: ui.Insets.xy(9.0, 0.0) }) { mut v =>
+        v.on_click(if sound is .Some(one) { .Take(one) } else { .AskForSound })
+        let words = if sound is .Some(one) { called(s, one, 26) } else { "choose a file…" }
+        v.describe_label(words)
+        v.describe(ui.SELECTABLE | (if is_chosen { ui.SELECTED } else { 0u8 }), "")
+        ring(s, p, wide, high, mut v, 0.0)
+        text(mut v, "word", words, TEXT, if is_chosen { BOLD } else { PLAIN }, if is_chosen { rgb(WHITE) } else { p.ink })
+        v.decorative()
+    }
+    // The sounds of macOS stand in two columns, and everything else in one.
+    let (tunes, last) = (pomodoro.tunes().len(), all.len)
+    v.on_key(.Down, ui.Mods {}, .Reach(.Sound(if at + 2 < tunes { at + 2 } else { std.num.min(std.num.max(at + 1, tunes), last) })))
+    v.on_key(.Up, ui.Mods {}, .Reach(.Sound(if at > tunes { at - 1 } else { at.saturating_sub(2) })))
+    v.on_key(.Right, ui.Mods {}, .Reach(.Sound(std.num.min(at + 1, last))))
+    v.on_key(.Left, ui.Mods {}, .Reach(.Sound(at.saturating_sub(1))))
 }
 
 /// Says at the lower right that the last change isn't kept.

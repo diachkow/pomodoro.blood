@@ -80,6 +80,25 @@ static id own_icon(id self, SEL cmd, CGFloat length) {
     return g_icon;
 }
 
+// Stands in for the window that asks for a file. `pick` answers it.
+@interface DriveFiles : NSObject
+@property NSArray *allowedContentTypes;
+@property NSURL *URL;
+@property (copy) void (^answer)(NSModalResponse);
+@end
+@implementation DriveFiles
+- (void)beginSheetModalForWindow:(NSWindow *)window completionHandler:(void (^)(NSModalResponse))answer {
+    (void)window;
+    self.answer = answer;
+    fprintf(stderr, "would ask for a file\n");
+}
+@end
+static DriveFiles *g_files;
+static id own_files(id self, SEL cmd) {
+    (void)self; (void)cmd;
+    return g_files = [DriveFiles new];
+}
+
 // The user's clicks in other apps are none of our business.
 static id see_nothing(id self, SEL cmd, NSEventMask mask, id handler) {
     (void)self; (void)cmd; (void)mask; (void)handler;
@@ -214,6 +233,11 @@ static void drive(NSString *line) {
         [g_icon.button sendAction:g_icon.button.action to:g_icon.button.target];
     } else if ([what isEqual:@"icon-shot"] && words.count == 2) {
         shoot_icon(words[1]);
+    } else if ([what isEqual:@"pick"]) { // pick <path>, or nothing to cancel
+        if (!g_files.answer) { fprintf(stderr, "nobody asked for a file\n"); return; }
+        if (line.length > 5) g_files.URL = [NSURL fileURLWithPath:[line substringFromIndex:5]];
+        g_files.answer(line.length > 5 ? NSModalResponseOK : NSModalResponseCancel);
+        g_files = nil;
     } else if (!window) {
         fprintf(stderr, "no window for %s\n", line.UTF8String);
     } else if ([what isEqual:@"press"] && words.count == 2) {
@@ -290,6 +314,7 @@ bool pomodoro_drive_start(const char *path) {
     replace(panel, @selector(canBecomeKeyWindow), (IMP)never);
     replace(NSStatusBar.class, @selector(statusItemWithLength:), (IMP)own_icon);
     replace(object_getClass(NSEvent.class), @selector(addGlobalMonitorForEventsMatchingMask:handler:), (IMP)see_nothing);
+    replace(object_getClass(NSOpenPanel.class), @selector(openPanel), (IMP)own_files);
     g_set_policy = (BOOL (*)(id, SEL, NSInteger))replace(NSApplication.class, @selector(setActivationPolicy:), (IMP)prohibit);
     replace(object_getClass(NSPasteboard.class), @selector(generalPasteboard), (IMP)own_pasteboard);
     replace(NSView.class, @selector(addCursorRect:cursor:), (IMP)show_no_cursor);

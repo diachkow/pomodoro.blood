@@ -26,6 +26,8 @@ pub extern service Mac {
     fn go_back() = "pomodoro_mac_go_back";
     /// Opens a link in the app it belongs to.
     fn visit(link: [u8]) = "pomodoro_mac_visit";
+    priv fn ask_on(title: [u8]) = "pomodoro_mac_ask_for_sound";
+    priv fn chosen(mut out: [u8]) -> u64 = "pomodoro_mac_chosen";
     priv fn version(mut out: [u8]) -> u64 = "pomodoro_mac_version";
     priv fn resources(mut out: [u8]) -> u64 = "pomodoro_mac_resources";
     priv fn opens_at_login() -> bool = "pomodoro_mac_opens_at_login";
@@ -49,6 +51,8 @@ pub enum Event {
     /// You pressed a key, by its place on the keyboard, or changed what you hold. Only while `Mac.record` is on.
     Pressed { code: u64, held: pomodoro.Held }
     Held(pomodoro.Held)
+    /// You chose the file for a sound, which `chosen_sound` gives.
+    ChoseSound
 }
 
 /// Bit 0 is ⌃, 1 ⌥, 2 ⇧ and 3 ⌘.
@@ -74,6 +78,7 @@ pub fn events() -> Vec<Event> needs { Mac } {
             6 => found.push(.Start)
             8 => found.push(.Pressed { code: ((what >> 8) & 255).to_u64(), held: held_of(what >> 24) })
             9 => found.push(.Held(held_of(what >> 24)))
+            10 => found.push(.ChoseSound)
             _ => {}
         }
     }
@@ -104,6 +109,16 @@ pub fn dress(title: str, arrow: f32, edge: u32) needs { Mac } { Mac.dress_window
 
 /// Brings the window called `title` to the front, with the keyboard, and fixes its size. Call it once the window is open.
 pub fn to_front(title: str) needs { Mac } { Mac.bring(title) }
+
+/// Asks for the file of a sound, on the window called `title`. `Event.ChoseSound` comes once you chose one.
+pub fn ask_for_sound(title: str) needs { Mac } { Mac.ask_on(title) }
+
+/// The file you chose last.
+pub fn chosen_sound() -> str needs { Mac } {
+    let out = Vec.filled<u8>(4096, 0)
+    let length = Mac.chosen(mut out)
+    std.text.from_utf8_lossy(out[0..length])
+}
 
 /// As in `0.2.0`. A build that isn't in a bundle has none.
 pub fn version() -> Option<str> needs { Mac } {

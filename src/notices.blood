@@ -10,8 +10,10 @@ pub service Notices {
     fn ask();
     /// In place of the one before.
     fn show(title: str, text: str, offer: Option<Offer>);
+    /// Takes it away, and ends the sound.
     fn clear();
     /// Whether you said no when it asked, or later in the settings of the Mac.
     fn are_off() -> bool;
-    fn ring();
+    /// Plays this file, for 10 seconds at most and in place of the one before. False if it can't be played.
+    fn ring(file: str) -> bool;
 }

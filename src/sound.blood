@@ -1,0 +1,25 @@
+namespace pomodoro
+
+/// One of the sounds that come with macOS.
+@derive(Copy, Eq)
+pub struct Tune { priv at: u64 }
+
+priv const TUNES: [str; 14] = [
+    "Basso", "Blow", "Bottle", "Frog", "Funk", "Glass", "Hero", "Morse", "Ping", "Pop", "Purr", "Sosumi", "Submarine", "Tink"
+]
+
+pub const USUAL_TUNE: Tune = Tune { at: 5 }
+
+pub fn tunes() -> Vec<Tune> { [Tune { at } for at in 0..TUNES.len] }
+
+pub fn Tune.name(t: Tune) -> str { TUNES[t.at].clone() }
+
+pub fn Tune.file(t: Tune) -> str { "/System/Library/Sounds/${t.name()}.aiff" }
+
+/// What you hear when an interval ends. `Own` is the file you chose.
+@derive(Copy, Eq)
+pub enum Sound { Silence, Mac(Tune), Own }
+
+/// What a sound can come after.
+@derive(Copy, Eq)
+pub enum Ending { Focus, Rest }

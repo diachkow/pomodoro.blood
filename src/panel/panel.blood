@@ -145,13 +145,18 @@ priv fn draw_menu(s: State, p: Palette, menu: Menu, mut v: ui.View<Msg>) {
     }
 }
 
-/// Where the keyboard has to go while a menu opens or closes.
+/// Where the keyboard has to go while a menu or a list opens or closes.
 priv fn id_of(s: State, goal: Goal) -> ui.Id {
     let root = ui.key("root")
     match goal {
         .Edit => root.child("away").child("menu").child("edit")
         .Delete => root.child("away").child("menu").child("delete")
         .Preset(at) => root.child("page").child("presets").child("shelf").child("place${s.tags[at]}").child("preset")
+        .Sounds(after) => ui.key("window").child("page").child("lines").child(after_what(after)).child("field")
+        .Sound(at) => {
+            let list = ui.key("window").child("page").child("away").child("list")
+            if at < pomodoro.tunes().len() { list.child("pair${at / 2}").child("sound$at") } else { list.child("sound$at") }
+        }
     }
 }
 

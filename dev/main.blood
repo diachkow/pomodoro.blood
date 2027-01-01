@@ -60,7 +60,11 @@ priv layer Notices.Logged: pomodoro.Notices needs { std.sys.Fs, std.sys.Stdio } 
     fn clear() {}
     // Make this file to see what the settings say then.
     fn are_off() -> bool { std.sys.Fs.exists(std.path.join(FOLDER, "data/notices-off")) ?? false }
-    fn ring() { std.sys.Stdio.eprintln("would ring") }
+    // What isn't there can't be played.
+    fn ring(file: str) -> bool {
+        std.sys.Stdio.eprintln("would ring $file")
+        std.sys.Fs.exists(file) ?? false
+    }
 }
 
 /// Or it would take the keys away from you. Another app seems to have ⌃⌥⌘T.

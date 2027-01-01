@@ -5,6 +5,10 @@ pub service Storage {
     /// The usual ones if nothing was saved yet.
     fn load() -> Settings fails { Problem };
     fn save(settings: Settings) fails { Problem };
+    /// Copies the file of a sound, in place of the one before, so that you can move or delete yours. Gives its name.
+    fn keep_sound(file: str) -> str fails { Problem };
+    /// Where the copy with this name is.
+    fn sound_file(name: str) -> str;
 }
 
 /// The folder of the installed app.
@@ -23,7 +27,12 @@ priv struct Saved {
     only_minutes: bool = false
     starts_rest: bool
     starts_focus: bool
+    /// Whether there is any sound at all.
     rings: bool
+    /// The name of a sound of macOS, `none` or `own`.
+    after_focus: str = "Glass"
+    after_rest: str = "Glass"
+    own_sound: Option<str> = .None
     notifies: bool = true
     is_red: bool = false
     /// `null` if you don't want any.
@@ -36,6 +45,22 @@ priv struct Saved.Keys { code: u64, ctrl: bool, opt: bool, shift: bool, cmd: boo
 @derive(std.Json)
 priv struct Saved.Preset { name: str = "", focus: u64, rest: u64, long_rest: u64, rounds: u64 }
 
+priv fn word_of(sound: Sound) -> str {
+    match sound {
+        .Silence => "none"
+        .Mac(tune) => tune.name()
+        .Own => "own"
+    }
+}
+
+/// The usual one if macOS has none with this name.
+priv fn sound_of(word: str) -> Sound {
+    if word == "none" { return .Silence }
+    if word == "own" { return .Own }
+    for tune in tunes() { if tune.name() == word { return .Mac(tune) } }
+    .Mac(USUAL_TUNE)
+}
+
 priv fn written(s: Settings) -> str {
     let presets = [Saved.Preset {
         name: p.own_name() ?? ""
@@ -46,7 +71,10 @@ priv fn written(s: Settings) -> str {
     } else { .None }
     std.json.encode(Saved {
         presets, chosen: s.chosen(), shows_time: !(s.time is .Nothing), only_minutes: s.time is .Minutes
-        starts_rest: s.habits.starts_rest, starts_focus: s.habits.starts_focus, rings: s.rings, notifies: s.notifies, is_red: s.is_red, keys
+        starts_rest: s.habits.starts_rest, starts_focus: s.habits.starts_focus
+        rings: !(s.sound(.Focus) is .Silence && s.sound(.Rest) is .Silence)
+        after_focus: word_of(s.sound(.Focus)), after_rest: word_of(s.sound(.Rest)), own_sound: s.own_sound.clone()
+        notifies: s.notifies, is_red: s.is_red, keys
     })
 }
 
@@ -56,7 +84,9 @@ priv fn read(text: str) -> Settings fails { std.json.Bad } {
     let s = Settings.new().with_presets(move presets, saved.chosen)
     s.time = if !saved.shows_time { .Nothing } else if saved.only_minutes { .Minutes } else { .Seconds }
     s.habits = Habits { starts_rest: saved.starts_rest, starts_focus: saved.starts_focus }
-    s.rings = saved.rings
+    s.set_sound(.Focus, if saved.rings { sound_of(saved.after_focus) } else { .Silence })
+    s.set_sound(.Rest, if saved.rings { sound_of(saved.after_rest) } else { .Silence })
+    s.own_sound = saved.own_sound.clone()
     s.notifies = saved.notifies
     s.is_red = saved.is_red
     s.keys = if saved.keys is .Some(k) { Keys.new(k.code, Held { ctrl: k.ctrl, opt: k.opt, shift: k.shift, cmd: k.cmd }) } else { .None }
@@ -64,10 +94,10 @@ priv fn read(text: str) -> Settings fails { std.json.Bad } {
 }
 
 priv fn could_not(what: str, kind: std.sys.IoKind) -> Problem {
-    Problem { reason: "could not $what your settings: ${kind.message()}" }
+    Problem { reason: "could not $what: ${kind.message()}" }
 }
 
-/// In `settings.json` in this folder.
+/// In `settings.json` in this folder, and the sound in a folder `sound` next to it.
 pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
     fn load() -> Settings fails { Problem } {
         let file = std.path.join(folder, "settings.json")
@@ -75,10 +105,10 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
             if !std.sys.Fs.exists(file)? { return Settings.new() }
             read(std.sys.Fs.read_text(file)?)?
         } catch {
-            std.sys.IoError { kind, .. } => fail could_not("read", kind)
+            std.sys.IoError { kind, .. } => fail could_not("read your settings", kind)
             // Somebody wrote into it. Keep that, since the next change replaces the file.
             std.json.Bad { .. } | std.Malformed { .. } => {
-                std.sys.Fs.rename(file, "$file.broken") catch { std.sys.IoError { kind, .. } => fail could_not("read", kind) }
+                std.sys.Fs.rename(file, "$file.broken") catch { std.sys.IoError { kind, .. } => fail could_not("read your settings", kind) }
                 Settings.new()
             }
         }
@@ -88,6 +118,21 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
         try {
             std.sys.Fs.make_dir_all(folder)?
             std.sys.write_text(std.path.join(folder, "settings.json"), text)?
-        } catch { std.sys.IoError { kind, .. } => fail could_not("save", kind) }
+        } catch { std.sys.IoError { kind, .. } => fail could_not("save your settings", kind) }
     }
+    fn keep_sound(file: str) -> str fails { Problem } {
+        let kept = std.path.join(folder, "sound")
+        try {
+            let name = std.path.file_name(file)?
+            let copy = std.path.join(kept, name)
+            std.sys.Fs.make_dir_all(kept)?
+            if file != copy { let _ = std.sys.Fs.copy_file(file, copy)? }
+            for entry in std.sys.Fs.list(kept)? { if entry.name != name { std.sys.Fs.remove(std.path.join(kept, entry.name))? } }
+            name
+        } catch {
+            std.sys.IoError { kind, .. } => fail could_not("copy the sound", kind)
+            std.NotFound { .. } => fail Problem { reason: "that sound has no name" }
+        }
+    }
+    fn sound_file(name: str) -> str { std.path.join(std.path.join(folder, "sound"), name) }
 }

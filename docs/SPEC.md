@@ -30,7 +30,7 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 
 ## Settings
 
-They have a window of their own, with a column on the left: the general ones, every preset, and about, which says the version, who made the app and where its source is. ⌘W closes it. The app isn't in the Dock, so closing it gives the keyboard back to the app you came from.
+They have a window of their own, with a column on the left: the general ones, sounds, every preset, and about, which says the version, who made the app and where its source is. ⌘W closes it. The app isn't in the Dock, so closing it gives the keyboard back to the app you came from.
 
 | | At first |
 |---|---|
@@ -40,10 +40,13 @@ They have a window of their own, with a column on the left: the general ones, ev
 | Auto-start breaks | on |
 | Auto-start focus | off |
 | Notifications | on |
-| Sound at the end | on |
 | Open at login | off |
+| Sound after focus | Glass |
+| Sound after a break | Glass |
 
 **To change the shortcut,** click it and press other keys. They need ⌃, ⌥ or ⌘, unless it is one of F1 to F20, or you couldn't type any more. Esc keeps the old ones, and so does a click elsewhere. ⌫ leaves it empty. If another app has taken them, the settings say so, as far as macOS tells.
+
+**For the sounds,** you choose among the 14 that come with macOS, none, or a file of your own. A click plays one, and the list stays open, so you can compare. There is room for one file, which both can use. The app copies it, so you can move or delete yours, and plays 10 seconds of it at most. Whatever you do with the timer ends the sound. If the copy is gone, you hear Glass.
 
 If macOS doesn't allow notifications, the settings say so in place of the switch, with a link to where you can.
 
@@ -51,4 +54,4 @@ These are saved at once, in `~/Library/Application Support/Pomodoro/settings.jso
 
 ## Left out on purpose
 
-Ticking and winding up, which TomatoBar has. Statistics. More than one shortcut.
+Ticking and winding up, which TomatoBar has. Statistics. More than one shortcut. How loud the sound is, which the Mac sets. Ringing again if you don't come back, and more minutes before a break.

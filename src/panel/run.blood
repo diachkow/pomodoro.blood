@@ -113,8 +113,8 @@ priv fn find_keyboard(mut s: State, mut r: ui.app.Runner<Place, Msg>) needs { ui
 
 /// Nothing that wants a hand: a number to type, or the space around a menu.
 priv fn is_quiet(id: ui.Id) -> bool {
-    if id == ui.key("root").child("away") { return true }
     let page = ui.key("window").child("page")
+    if id == ui.key("root").child("away") || id == page.child("away") { return true }
     for label in ["focus", "break", "long break", "rounds"] { if id == page.child(label).child("field") { return true } }
     false
 }

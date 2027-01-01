@@ -6,11 +6,11 @@ pub enum Place { Panel, Settings }
 
 /// What the settings window shows. `Preset` is the one at this place.
 @derive(Copy, Eq)
-pub enum Page { General, Preset(u64), About }
+pub enum Page { General, Sounds, Preset(u64), About }
 
 /// What is on or off in the settings.
 @derive(Copy, Eq)
-pub enum Switch { StartsRest, StartsFocus, Rings, Notifies, AtLogin }
+pub enum Switch { StartsRest, StartsFocus, Notifies, AtLogin }
 
 /// One of several in the settings.
 @derive(Copy, Eq)
@@ -43,6 +43,12 @@ pub struct State {
     pub recording: Option<Recording> = .None
     /// `.None` for a build that isn't installed.
     pub version: Option<str>
+    /// The list of sounds that is open.
+    pub sounds: Option<pomodoro.Ending> = .None
+    /// What you are choosing a file for.
+    priv asked_for: pomodoro.Ending = .Focus
+    /// The file you chose isn't a sound, or couldn't be copied.
+    pub is_no_sound: bool = false
     /// You didn't allow notifications.
     pub notices_off: bool = false
     /// Where the keyboard is, if that is worth a ring.
@@ -85,7 +91,7 @@ pub struct Menu { pub at: u64, pub corner: Option<ui.app.Point> = .None }
 
 /// What the keyboard should be on.
 @derive(Copy)
-pub enum Goal { Edit, Delete, Preset(u64) }
+pub enum Goal { Edit, Delete, Preset(u64), Sounds(pomodoro.Ending), Sound(u64) }
 
 @derive(Copy)
 priv struct Hold { part: pomodoro.Part, more: bool, count: u64 = 0 }
@@ -137,6 +143,12 @@ pub enum Msg {
     Show(Page)
     Flip(Switch)
     Choose(Choice)
+    /// Opens the list of sounds.
+    OpenSounds(pomodoro.Ending)
+    CloseSounds
+    /// Takes it for the list that is open, and plays it.
+    Take(pomodoro.Sound)
+    AskForSound
     /// Waits for another shortcut, or stops waiting and keeps the old one.
     Record
     StopRecording
@@ -163,7 +175,6 @@ pub fn State.is_on(s: State, which: Switch) -> bool {
     match which {
         .StartsRest => s.settings.habits.starts_rest
         .StartsFocus => s.settings.habits.starts_focus
-        .Rings => s.settings.rings
         .Notifies => s.settings.notifies
         .AtLogin => s.opens_at_login
     }
@@ -182,6 +193,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
     match move msg {
         .Wake | .Tick => {}
         .Outside(event) => match event {
+            .ChoseSound => take_file(mut s, pomodoro.mac.chosen_sound())
             .Icon => if s.is_open { s.is_open = false } else if std.sys.Clock.now() - s.left > MOMENT { open(mut s) }
             .Away => s.is_open = false
             .Reopen => open(mut s)
@@ -295,7 +307,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             if menu.corner is .None { cmds.after(std.time.millis(40), .Reach(.Edit)) }
         }
         .CloseMenu => s.menu = .None
-        .Reach(goal) => if s.menu is .Some(_) { cmds.focus(id_of(s, goal)) }
+        .Reach(goal) => if s.menu is .Some(_) || s.sounds is .Some(_) { cmds.focus(id_of(s, goal)) }
         .Delete(at) => {
             s.menu = .None
             if s.tags.len() > 1 {
@@ -318,6 +330,30 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             }
             save(mut s)
         }
+        .OpenSounds(after) => {
+            s.sounds = .Some(after)
+            s.is_no_sound = false
+            // If a key opened it, a key will choose, beginning with the one you have. It has to be drawn first.
+            let at: u64 = 0
+            for sound in sounds(s) {
+                if !s.ring.is_none() && sound == s.settings.sound(after) { cmds.after(std.time.millis(40), .Reach(.Sound(at))) }
+                at += 1
+            }
+        }
+        .CloseSounds => if s.sounds is .Some(after) {
+            s.sounds = .None
+            if !s.ring.is_none() { cmds.focus(id_of(s, .Sounds(after))) }
+        }
+        .Take(sound) => if s.sounds is .Some(after) {
+            s.settings.set_sound(after, sound)
+            save(mut s)
+            play(s, after)
+        }
+        .AskForSound => if s.sounds is .Some(after) {
+            s.asked_for = after
+            s.sounds = .None
+            pomodoro.mac.ask_for_sound(WINDOW_TITLE)
+        }
         .Record => {
             // Or you couldn't press the one you have.
             let _ = pomodoro.mac.Shortcut.listen(.None)
@@ -334,7 +370,44 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         s.menu = .None
     }
     if s.page is .None { s.hold = .None }
+    if s.page != .Some(.Sounds) { s.sounds = .None }
     if s.page != .Some(.General) { stop_recording(mut s) }
+}
+
+/// Everything you can choose, in the order of the list.
+priv fn sounds(s: State) -> Vec<pomodoro.Sound> {
+    let all = [pomodoro.Sound.Mac(tune) for tune in pomodoro.tunes()]
+    all.push(.Silence)
+    if s.settings.own_sound is .Some(_) { all.push(.Own) }
+    all
+}
+
+/// Plays what you chose for this.
+priv fn play(s: State, after: pomodoro.Ending) needs { pomodoro.Notices, pomodoro.Storage } {
+    let file = match s.settings.sound(after) {
+        .Silence => {
+            pomodoro.Notices.clear()
+            return
+        }
+        .Mac(tune) => tune.file()
+        .Own => pomodoro.Storage.sound_file(s.settings.own_sound ?? "")
+    }
+    // Somebody may have deleted it. The end of an interval must not pass in silence then.
+    if !pomodoro.Notices.ring(file) { let _ = pomodoro.Notices.ring(pomodoro.USUAL_TUNE.file()) }
+}
+
+/// Takes a file of your own, if it can be played.
+priv fn take_file(mut s: State, file: str) needs { pomodoro.Notices, pomodoro.Storage } {
+    s.is_no_sound = !pomodoro.Notices.ring(file)
+    if s.is_no_sound { return }
+    s.settings.own_sound = try { .Some(pomodoro.Storage.keep_sound(file)?) } catch {
+        pomodoro.Problem { .. } => {
+            s.is_no_sound = true
+            return
+        }
+    }
+    s.settings.set_sound(s.asked_for, .Own)
+    save(mut s)
 }
 
 /// Where the number of `part` is in `fields`.
@@ -399,6 +472,8 @@ priv fn show(mut s: State, page: Page) needs { pomodoro.mac.AtLogin } {
 
 priv fn turn_to(mut s: State, page: Page) {
     s.page = .Some(page)
+    s.sounds = .None
+    s.is_no_sound = false
     s.typing = .None
     s.is_naming = false
     if page is .Preset(_) {
@@ -433,12 +508,12 @@ priv fn let_go(mut s: State) {
 }
 
 /// Looks at the clock, and tells you if that ended an interval.
-priv fn pass_time(mut s: State) needs { pomodoro.Notices, std.sys.Clock } {
+priv fn pass_time(mut s: State) needs { pomodoro.Notices, pomodoro.Storage, std.sys.Clock } {
     s.now = std.sys.Clock.wall()
     // Without a time zone it is the time of UTC, which is still better than none.
     s.zone = std.sys.Clock.zone_offset(s.now) ?? 0
     let .Some(ended) = s.timer.advance(s.settings.habits, s.now) else { return }
-    if s.settings.rings { pomodoro.Notices.ring() }
+    play(s, if ended.phase is .Focus { .Focus } else { .Rest })
     if !s.settings.notifies { return }
     let (title, text, offer) = news(s, ended)
     pomodoro.Notices.show(title, text, offer)
@@ -464,7 +539,6 @@ priv fn flip(mut s: State, which: Switch) needs { pomodoro.Notices, pomodoro.Sto
     match which {
         .StartsRest => s.settings.habits.starts_rest = on
         .StartsFocus => s.settings.habits.starts_focus = on
-        .Rings => s.settings.rings = on
         .Notifies => {
             s.settings.notifies = on
             pomodoro.Notices.clear()

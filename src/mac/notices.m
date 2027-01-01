@@ -76,14 +76,19 @@ void pomodoro_mac_notices_show(const uint8_t *title, size_t title_length, const 
         addNotificationRequest:[UNNotificationRequest requestWithIdentifier:@"interval" content:content trigger:nil] withCompletionHandler:nil];
 }
 
+static NSSound *g_sound;
+
 void pomodoro_mac_notices_clear(void) {
+    [g_sound stop];
     [UNUserNotificationCenter.currentNotificationCenter removeDeliveredNotificationsWithIdentifiers:@[ @"interval" ]];
 }
 
-// Not the sound of the notification, which stays silent if you don't allow notifications or while you focus.
-void pomodoro_mac_ring(void) {
-    static NSSound *sound;
-    if (!sound) sound = [NSSound soundNamed:@"Glass"];
-    [sound stop];
-    [sound play];
+// Plays this file, in place of the one before. False if it isn't a sound. Not the sound of the notification, which stays silent if
+// you don't allow notifications or while you focus.
+bool pomodoro_mac_ring(const uint8_t *file, size_t length) {
+    [g_sound stop];
+    NSSound *sound = g_sound = [[NSSound alloc] initWithContentsOfFile:text_of(file, length) byReference:YES];
+    // Your own may be a whole song.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [sound stop]; });
+    return [sound play];
 }

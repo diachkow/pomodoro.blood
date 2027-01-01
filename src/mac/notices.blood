@@ -7,7 +7,7 @@ pub extern service NotificationCentre {
     priv fn show(title: [u8], text: [u8], offer: u32) = "pomodoro_mac_notices_show";
     priv fn are_off() -> bool = "pomodoro_mac_notices_are_off";
     priv fn clear() = "pomodoro_mac_notices_clear";
-    priv fn ring() = "pomodoro_mac_ring";
+    priv fn ring(file: [u8]) -> bool = "pomodoro_mac_ring";
 }
 
 priv fn begin() -> bool needs { NotificationCentre } { NotificationCentre.start() }
@@ -26,5 +26,5 @@ pub layer Notices.Live: pomodoro.Notices needs { NotificationCentre } {
     }
     fn clear() { NotificationCentre.clear() }
     fn are_off() -> bool { NotificationCentre.are_off() }
-    fn ring() { NotificationCentre.ring() }
+    fn ring(file: str) -> bool { NotificationCentre.ring(file) }
 }

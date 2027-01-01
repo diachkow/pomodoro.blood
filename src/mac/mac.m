@@ -3,6 +3,7 @@
 #import <Carbon/Carbon.h>
 #import <QuartzCore/QuartzCore.h>
 #import <ServiceManagement/ServiceManagement.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <fcntl.h>
 #include <objc/runtime.h>
 #include <unistd.h>
@@ -238,17 +239,45 @@ size_t pomodoro_mac_key_name(uint32_t code, uint8_t *out, size_t room) {
     return length;
 }
 
+static NSWindow *window_called(const uint8_t *title, size_t length) {
+    NSString *wanted = [[NSString alloc] initWithBytes:title length:length encoding:NSUTF8StringEncoding];
+    for (NSWindow *window in NSApp.windows) if ([window.title isEqual:wanted]) return window;
+    return nil;
+}
+
+static NSString *g_chosen;
+
+// Asks for the file of a sound, on the window called `title`. Tells when you have chosen one.
+void pomodoro_mac_ask_for_sound(const uint8_t *title, size_t length) {
+    NSWindow *window = window_called(title, length);
+    if (!window) return;
+    NSOpenPanel *files = [NSOpenPanel openPanel];
+    files.allowedContentTypes = @[ UTTypeAudio ];
+    [files beginSheetModalForWindow:window completionHandler:^(NSModalResponse answer) {
+        if (answer != NSModalResponseOK) return;
+        g_chosen = files.URL.path;
+        pomodoro_mac_tell(POMODORO_CHOSE);
+    }];
+}
+
+// The file you chose last. Gives the length of its path, or 0 if it doesn't fit.
+size_t pomodoro_mac_chosen(uint8_t *out, size_t room) {
+    const char *path = g_chosen.fileSystemRepresentation;
+    size_t length = path ? strlen(path) : 0;
+    if (length > room) return 0;
+    if (length > 0) memcpy(out, path, length);
+    return length;
+}
+
 // Brings the window called `title` to the front, with the keyboard. Its size is fixed, and without a place in the Dock there is
 // nowhere to put it away.
 void pomodoro_mac_to_front(const uint8_t *title, size_t length) {
-    NSString *wanted = [[NSString alloc] initWithBytes:title length:length encoding:NSUTF8StringEncoding];
-    for (NSWindow *window in NSApp.windows) {
-        if (![window.title isEqual:wanted]) continue;
-        window.styleMask &= ~(NSWindowStyleMaskResizable | NSWindowStyleMaskMiniaturizable);
-        window.collectionBehavior = NSWindowCollectionBehaviorFullScreenNone | NSWindowCollectionBehaviorMoveToActiveSpace;
-        [NSApp activateIgnoringOtherApps:YES];
-        [window makeKeyAndOrderFront:nil];
-    }
+    NSWindow *window = window_called(title, length);
+    if (!window) return;
+    window.styleMask &= ~(NSWindowStyleMaskResizable | NSWindowStyleMaskMiniaturizable);
+    window.collectionBehavior = NSWindowCollectionBehaviorFullScreenNone | NSWindowCollectionBehaviorMoveToActiveSpace;
+    [NSApp activateIgnoringOtherApps:YES];
+    [window makeKeyAndOrderFront:nil];
 }
 
 // Gives the keyboard back to the app you came from. macOS does that by itself only for apps in the Dock.
@@ -353,8 +382,7 @@ void pomodoro_mac_dress(const uint8_t *title, size_t length, float high, uint32_
     g_arrow = high;
     g_edge_color = edge;
     if (!g_panel) {
-        NSString *wanted = [[NSString alloc] initWithBytes:title length:length encoding:NSUTF8StringEncoding];
-        for (NSWindow *window in NSApp.windows) if ([window.title isEqual:wanted]) g_panel = window;
+        g_panel = window_called(title, length);
         if (!g_panel) return;
         g_panel.animationBehavior = NSWindowAnimationBehaviorUtilityWindow;
         g_panel.contentView.layer.mask = [CAShapeLayer layer];
