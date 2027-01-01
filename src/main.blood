@@ -2,18 +2,18 @@ namespace pomodoro
 
 /// The installed app. This is the only place that says which implementations it uses.
 pub fn main() -> u8 {
-    provide { std.sys.Host, pomodoro.mac.Mac, pomodoro.mac.NotificationCentre, ui.WindowHost } {
+    provide { std.sys.Host, pomodoro.desktop.Desktop, pomodoro.desktop.NotificationCentre, ui.WindowHost } {
         try {
             provide {
                 Storage.File(settings_folder()?)
-                pomodoro.mac.AtLogin.Live
-                pomodoro.mac.Notices.Live
-                pomodoro.mac.Shortcut.Live
-            } { pomodoro.panel.run(std.path.join(pomodoro.mac.resources(), "fonts"))? }
+                pomodoro.desktop.AtLogin.Live
+                pomodoro.desktop.Notices.Live
+                pomodoro.desktop.Shortcut.Live
+            } { pomodoro.panel.run(std.path.join(pomodoro.desktop.resources(), "fonts"))? }
         } catch {
             problem => {
                 // Or the moon would just never appear: nobody sees what an app prints.
-                pomodoro.mac.Mac.complain(problem.reason)
+                pomodoro.desktop.Desktop.complain(problem.reason)
                 pomodoro.panel.complain(problem)
             }
         }

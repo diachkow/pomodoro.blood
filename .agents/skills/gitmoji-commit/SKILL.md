@@ -26,13 +26,13 @@ If a feature is too big, slice it so that each part is useful alone: a timer tha
 
 - Use the emoji itself, not the `:shortcode:`.
 - Imperative, capitalised, no final full stop, about 50 characters and 72 at most.
-- Scope is optional: `timer`, `panel`, `mac`, `dev` or `site`.
+- Scope is optional: `timer`, `popover`, `settings`, `desktop`, `dev` or `site`.
 - Choose by intention, not by file type. A bug fixed in a stylesheet is 🐛.
 
 ```
-✨ (panel): Add a button to skip a break
+✨ (popover): Add a button to skip a break
 🐛 (timer): End an interval on time after sleep
-💄 (panel): Give the time room to breathe
+💄 (popover): Give the time room to breathe
 ```
 
 | | Use for | | Use for |
@@ -64,7 +64,7 @@ The full list is at https://gitmoji.dev. Don't use 🚧 (work in progress) or �
 git status --short
 git add <the files of this increment>    # never `git add -A`
 git diff --cached
-git commit -m "✨ (panel): Add a button to skip a break"
+git commit -m "✨ (popover): Add a button to skip a break"
 git push
 ```
 

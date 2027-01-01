@@ -13,7 +13,7 @@ Let the language carry the design: a signature with `needs` and `fails` instead 
 
 This is one small app. Write the least structure that works today, and add more once something real needs it, not in case it might.
 
-- **A new file goes into `src/`,** or into `src/panel` or `src/mac` if it belongs there. A new folder is for several files about one thing.
+- **A new file goes into `src/`,** or into `src/panel` or `src/desktop` if it belongs there. A new folder is for several files about one thing.
 - **Don't add a package** unless something must stay out of the installed app, or needs a dependency or rights that the app must not have. "It is a layer of its own", "it has C code" and "it could be reused" are no reasons.
 - **Don't split into libraries and apps,** with a `pkg/` and an `apps/`. This project had that, nine packages for one app, and it was taken out. `../chill` has it because its programs share code.
 - **Don't add a `service` with a single implementation** that nothing replaces. A plain function with `needs { std.sys.Fs }` does the same. `Storage` is the one exception: it remembers its folder, which is another one in the development build.
@@ -80,7 +80,7 @@ priv fn explain(input: str) -> str {
 
 ## Files and names
 
-- A file per topic (`timer.blood`, `settings.blood`). Its namespace is that of its folder: `pomodoro`, `pomodoro.panel` or `pomodoro.mac`. Not per kind of code: no `types`, `utils`, `helpers`.
+- A file per topic (`timer.blood`, `settings.blood`). Its namespace is that of its folder: `pomodoro`, `pomodoro.panel` or `pomodoro.desktop`. Not per kind of code: no `types`, `utils`, `helpers`.
 - Name the namespace once: `pomodoro.settings.Error`, not `SettingsError`. A type that belongs to one other is `Owner.Companion`, as in `ParseError.Kind`.
 - Prefixes are as in `blood guide naming`.
 - `pub` for what another folder or package uses, `priv` for everything else. Never leave an item bare: that is public today and private in a later version.

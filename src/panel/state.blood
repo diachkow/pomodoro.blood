@@ -17,7 +17,7 @@ pub enum Switch { StartsRest, StartsFocus, Notifies, AtLogin }
 pub enum Choice { Moon { is_red: bool }, Time(pomodoro.TimeShown) }
 
 pub struct State {
-    pub looks: pomodoro.mac.Looks
+    pub looks: pomodoro.desktop.Looks
     pub settings: pomodoro.Settings
     pub timer: pomodoro.Timer = .Idle
     /// The name of the preset that the timer was started with, if you gave it one.
@@ -33,7 +33,7 @@ pub struct State {
     /// The last change. The panel and the settings say so until one can be saved again.
     pub could_not_save: bool = false
     pub is_open: bool = false
-    pub panel_at: pomodoro.mac.Corner = pomodoro.mac.Corner {}
+    pub panel_at: pomodoro.desktop.Corner = pomodoro.desktop.Corner {}
     pub opens_at_login: bool
     /// Another app may have taken it.
     pub has_shortcut: bool = true
@@ -101,7 +101,7 @@ pub enum Msg {
     Wake
     /// The next second.
     Tick
-    Outside(pomodoro.mac.Event)
+    Outside(pomodoro.desktop.Event)
     Window(ui.WindowInfo)
     /// The same for the settings.
     SettingsWindow(ui.WindowInfo)
@@ -164,11 +164,11 @@ priv const MOMENT: u64 = 300_000_000
 priv const ESCAPE: u64 = 53
 priv const BACKSPACE: u64 = 51
 
-pub fn State.new(looks: pomodoro.mac.Looks, move settings: pomodoro.Settings) -> State
-    needs { pomodoro.mac.AtLogin, pomodoro.mac.Mac, std.sys.Clock } {
+pub fn State.new(looks: pomodoro.desktop.Looks, move settings: pomodoro.Settings) -> State
+    needs { pomodoro.desktop.AtLogin, pomodoro.desktop.Desktop, std.sys.Clock } {
     let tags = [at for at in 0..settings.presets().len]
-    let key_name = if settings.keys is .Some(keys) { pomodoro.mac.key_name(keys) } else { "" }
-    State { looks, key_name, settings: move settings, tags, now: std.sys.Clock.wall(), opens_at_login: pomodoro.mac.AtLogin.is_on(), version: pomodoro.mac.version() }
+    let key_name = if settings.keys is .Some(keys) { pomodoro.desktop.key_name(keys) } else { "" }
+    State { looks, key_name, settings: move settings, tags, now: std.sys.Clock.wall(), opens_at_login: pomodoro.desktop.AtLogin.is_on(), version: pomodoro.desktop.version() }
 }
 
 pub fn State.is_on(s: State, which: Switch) -> bool {
@@ -188,12 +188,12 @@ pub fn State.has_chosen(s: State, choice: Choice) -> bool {
 }
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
-    needs { pomodoro.Notices, pomodoro.Storage, pomodoro.mac.AtLogin, pomodoro.mac.Mac, pomodoro.mac.Shortcut, std.sys.Clock } {
+    needs { pomodoro.Notices, pomodoro.Storage, pomodoro.desktop.AtLogin, pomodoro.desktop.Desktop, pomodoro.desktop.Shortcut, std.sys.Clock } {
     pass_time(mut s)
     match move msg {
         .Wake | .Tick => {}
         .Outside(event) => match event {
-            .ChoseSound => take_file(mut s, pomodoro.mac.chosen_sound())
+            .ChoseSound => take_file(mut s, pomodoro.desktop.chosen_sound())
             .Icon => if s.is_open { s.is_open = false } else if std.sys.Clock.now() - s.left > MOMENT { open(mut s) }
             .Away => s.is_open = false
             // The one with the keyboard. Only "quit" in the panel ends the app, and the timer with it.
@@ -354,16 +354,16 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         .AskForSound => if s.sounds is .Some(after) {
             s.asked_for = after
             s.sounds = .None
-            pomodoro.mac.ask_for_sound(WINDOW_TITLE)
+            pomodoro.desktop.ask_for_sound(WINDOW_TITLE)
         }
         .Record => {
             // Or you couldn't press the one you have.
-            let _ = pomodoro.mac.Shortcut.listen(.None)
-            pomodoro.mac.Mac.record(true)
+            let _ = pomodoro.desktop.Shortcut.listen(.None)
+            pomodoro.desktop.Desktop.record(true)
             s.recording = .Some(Recording {})
         }
         .StopRecording => stop_recording(mut s)
-        .Visit(link) => pomodoro.mac.Mac.visit(link)
+        .Visit(link) => pomodoro.desktop.Desktop.visit(link)
         .Quit => cmds.quit()
     }
     // Whoever left can't be holding anything.
@@ -464,11 +464,11 @@ priv fn settle(mut s: State, part: pomodoro.Part) needs { pomodoro.Storage } {
 }
 
 /// Opens the settings window, which takes the place of the panel.
-priv fn show(mut s: State, page: Page) needs { pomodoro.mac.AtLogin } {
+priv fn show(mut s: State, page: Page) needs { pomodoro.desktop.AtLogin } {
     s.is_wanted = s.is_open
     s.is_open = false
     // It can also be changed in the settings of the Mac.
-    s.opens_at_login = pomodoro.mac.AtLogin.is_on()
+    s.opens_at_login = pomodoro.desktop.AtLogin.is_on()
     turn_to(mut s, page)
 }
 
@@ -536,7 +536,7 @@ priv fn skip(mut s: State) needs { pomodoro.Notices } {
     pomodoro.Notices.clear()
 }
 
-priv fn flip(mut s: State, which: Switch) needs { pomodoro.Notices, pomodoro.Storage, pomodoro.mac.AtLogin } {
+priv fn flip(mut s: State, which: Switch) needs { pomodoro.Notices, pomodoro.Storage, pomodoro.desktop.AtLogin } {
     let on = !s.is_on(which)
     match which {
         .StartsRest => s.settings.habits.starts_rest = on
@@ -546,9 +546,9 @@ priv fn flip(mut s: State, which: Switch) needs { pomodoro.Notices, pomodoro.Sto
             pomodoro.Notices.clear()
         }
         .AtLogin => {
-            pomodoro.mac.AtLogin.set(on)
+            pomodoro.desktop.AtLogin.set(on)
             // macOS may have refused.
-            s.opens_at_login = pomodoro.mac.AtLogin.is_on()
+            s.opens_at_login = pomodoro.desktop.AtLogin.is_on()
             return
         }
     }
@@ -556,7 +556,7 @@ priv fn flip(mut s: State, which: Switch) needs { pomodoro.Notices, pomodoro.Sto
 }
 
 /// You pressed a key while the settings waited for one.
-priv fn hear(mut s: State, code: u64, held: pomodoro.Held) needs { pomodoro.Storage, pomodoro.mac.Mac, pomodoro.mac.Shortcut } {
+priv fn hear(mut s: State, code: u64, held: pomodoro.Held) needs { pomodoro.Storage, pomodoro.desktop.Desktop, pomodoro.desktop.Shortcut } {
     let is_alone = held == pomodoro.Held {}
     if code == ESCAPE && is_alone {
         stop_recording(mut s)
@@ -568,25 +568,25 @@ priv fn hear(mut s: State, code: u64, held: pomodoro.Held) needs { pomodoro.Stor
         return
     }
     s.settings.keys = keys
-    s.key_name = if keys is .Some(k) { pomodoro.mac.key_name(k) } else { "" }
+    s.key_name = if keys is .Some(k) { pomodoro.desktop.key_name(k) } else { "" }
     save(mut s)
     stop_recording(mut s)
 }
 
-priv fn stop_recording(mut s: State) needs { pomodoro.mac.Mac, pomodoro.mac.Shortcut } {
+priv fn stop_recording(mut s: State) needs { pomodoro.desktop.Desktop, pomodoro.desktop.Shortcut } {
     if s.recording is .None { return }
     s.recording = .None
-    pomodoro.mac.Mac.record(false)
-    s.has_shortcut = pomodoro.mac.Shortcut.listen(s.settings.keys)
+    pomodoro.desktop.Desktop.record(false)
+    s.has_shortcut = pomodoro.desktop.Shortcut.listen(s.settings.keys)
 }
 
 priv fn save(mut s: State) needs { pomodoro.Storage } {
     s.could_not_save = try { pomodoro.Storage.save(s.settings)?; false } catch { pomodoro.Problem { .. } => true }
 }
 
-priv fn open(mut s: State) needs { pomodoro.mac.Mac } {
+priv fn open(mut s: State) needs { pomodoro.desktop.Desktop } {
     if s.is_open { return }
-    s.panel_at = pomodoro.mac.under_icon(WIDTH)
+    s.panel_at = pomodoro.desktop.under_icon(WIDTH)
     s.had_keyboard = false
     s.is_open = true
 }

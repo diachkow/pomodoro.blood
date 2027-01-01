@@ -10,9 +10,9 @@ Package {
         Dep { name: "ui.tokens", source: .Blood }
     ]
     ffi: Ffi {
-        symbols: ["pomodoro_mac_*"]
+        symbols: ["pomodoro_desktop_*"]
         macos: Link {
-            c_sources: ["src/mac/mac.m", "src/mac/notices.m"]
+            c_sources: ["src/desktop/desktop.m", "src/desktop/notices.m"]
             c_flags: ["-fobjc-arc", "-Wall", "-Wextra", "-Werror"]
             frameworks: ["AppKit", "Carbon", "QuartzCore", "ServiceManagement", "UniformTypeIdentifiers", "UserNotifications"]
         }

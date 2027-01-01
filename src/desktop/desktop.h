@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// What happened outside the panel. The numbers are those in `events` in mac.blood. `PRESSED` and `HELD` come with more, in the bits above
+// What happened outside the panel. The numbers are those in `events` in desktop.blood. `PRESSED` and `HELD` come with more, in the bits above
 // them: what is held, as in `held_in`, from bit 24 on, and the place of the key from bit 8 on.
 enum {
     POMODORO_ICON = 1, POMODORO_AWAY = 2, POMODORO_REOPEN = 3, POMODORO_SHORTCUT = 4, POMODORO_SKIP = 5, POMODORO_START = 6,
@@ -10,5 +10,5 @@ enum {
 };
 
 // Both only on the main thread. To wake it is enough when something else changed.
-void pomodoro_mac_tell(uint32_t what);
-void pomodoro_mac_wake(void);
+void pomodoro_desktop_tell(uint32_t what);
+void pomodoro_desktop_wake(void);

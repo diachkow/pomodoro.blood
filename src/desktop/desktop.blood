@@ -1,39 +1,39 @@
-namespace pomodoro.mac
+namespace pomodoro.desktop
 
 /// All of this belongs to the main thread.
-pub extern service Mac {
+pub extern service Desktop {
     /// Call once, before the first window opens. Gives a descriptor that becomes readable when there is an event, or when the
     /// looks changed.
-    fn start() -> i32 = "pomodoro_mac_start";
+    fn start() -> i32 = "pomodoro_desktop_start";
     /// Call once, after the first window opened.
-    fn show_icon() = "pomodoro_mac_show_icon";
-    priv fn next(mut what: u32) -> bool = "pomodoro_mac_next";
-    priv fn looks_bits() -> u32 = "pomodoro_mac_looks";
-    priv fn place_under_icon(width: f32, mut x: f32, mut top: f32) = "pomodoro_mac_place_under_icon";
-    priv fn dress_window(title: [u8], arrow: f32, edge: u32) = "pomodoro_mac_dress";
+    fn show_icon() = "pomodoro_desktop_show_icon";
+    priv fn next(mut what: u32) -> bool = "pomodoro_desktop_next";
+    priv fn looks_bits() -> u32 = "pomodoro_desktop_looks";
+    priv fn place_under_icon(width: f32, mut x: f32, mut top: f32) = "pomodoro_desktop_place_under_icon";
+    priv fn dress_window(title: [u8], arrow: f32, edge: u32) = "pomodoro_desktop_dress";
     /// Shows the icon in the menu bar, and `text` next to it. The icon is a square of cells, row by row: 1 is red, 2 is white, or
     /// black on a light menu bar, and 0 is nothing. A `plain` one has the colour of the icons next to it instead.
-    fn show_timer(cells: [u8], plain: bool, text: [u8], spoken: [u8]) = "pomodoro_mac_show_timer";
+    fn show_timer(cells: [u8], plain: bool, text: [u8], spoken: [u8]) = "pomodoro_desktop_show_timer";
     /// Keeps macOS from slowing the app down. Only while the timer runs.
-    fn stay_awake(on: bool) = "pomodoro_mac_stay_awake";
-    priv fn listen(code: u32, held: u32) -> bool = "pomodoro_mac_listen";
-    priv fn stop_listening() = "pomodoro_mac_stop_listening";
+    fn stay_awake(on: bool) = "pomodoro_desktop_stay_awake";
+    priv fn listen(code: u32, held: u32) -> bool = "pomodoro_desktop_listen";
+    priv fn stop_listening() = "pomodoro_desktop_stop_listening";
     /// While it is on, the keys you press in our windows come as `Event.Pressed` and `Event.Held`, and do nothing else.
-    fn record(on: bool) = "pomodoro_mac_record";
-    priv fn key_name(code: u32, mut out: [u8]) -> u64 = "pomodoro_mac_key_name";
-    priv fn bring(title: [u8]) = "pomodoro_mac_to_front";
+    fn record(on: bool) = "pomodoro_desktop_record";
+    priv fn key_name(code: u32, mut out: [u8]) -> u64 = "pomodoro_desktop_key_name";
+    priv fn bring(title: [u8]) = "pomodoro_desktop_to_front";
     /// Gives the keyboard back to the app you came from, once our window is gone.
-    fn go_back() = "pomodoro_mac_go_back";
+    fn go_back() = "pomodoro_desktop_go_back";
     /// Says why the app could not start, and waits until you have read it.
-    fn complain(reason: [u8]) = "pomodoro_mac_complain";
+    fn complain(reason: [u8]) = "pomodoro_desktop_complain";
     /// Opens a link in the app it belongs to.
-    fn visit(link: [u8]) = "pomodoro_mac_visit";
-    priv fn ask_on(title: [u8]) = "pomodoro_mac_ask_for_sound";
-    priv fn chosen(mut out: [u8]) -> u64 = "pomodoro_mac_chosen";
-    priv fn version(mut out: [u8]) -> u64 = "pomodoro_mac_version";
-    priv fn resources(mut out: [u8]) -> u64 = "pomodoro_mac_resources";
-    priv fn opens_at_login() -> bool = "pomodoro_mac_opens_at_login";
-    priv fn open_at_login(on: bool) -> bool = "pomodoro_mac_open_at_login";
+    fn visit(link: [u8]) = "pomodoro_desktop_visit";
+    priv fn ask_on(title: [u8]) = "pomodoro_desktop_ask_for_sound";
+    priv fn chosen(mut out: [u8]) -> u64 = "pomodoro_desktop_chosen";
+    priv fn version(mut out: [u8]) -> u64 = "pomodoro_desktop_version";
+    priv fn resources(mut out: [u8]) -> u64 = "pomodoro_desktop_resources";
+    priv fn opens_at_login() -> bool = "pomodoro_desktop_opens_at_login";
+    priv fn open_at_login(on: bool) -> bool = "pomodoro_desktop_open_at_login";
 }
 
 /// Something you did outside the panel.
@@ -50,7 +50,7 @@ pub enum Event {
     /// You pressed the button in a notification.
     Skip
     Start
-    /// You pressed a key, by its place on the keyboard, or changed what you hold. Only while `Mac.record` is on.
+    /// You pressed a key, by its place on the keyboard, or changed what you hold. Only while `Desktop.record` is on.
     Pressed { code: u64, held: pomodoro.Held }
     Held(pomodoro.Held)
     /// You chose the file for a sound, which `chosen_sound` gives.
@@ -69,10 +69,10 @@ priv fn bits_of(held: pomodoro.Held) -> u32 {
 }
 
 /// Every event since the last call.
-pub fn events() -> Vec<Event> needs { Mac } {
+pub fn events() -> Vec<Event> needs { Desktop } {
     let found: Vec<Event> = []
     let what: u32 = 0
-    while Mac.next(mut what) {
+    while Desktop.next(mut what) {
         match what & 255 {
             1 => found.push(.Icon)
             2 => found.push(.Away)
@@ -93,8 +93,8 @@ pub fn events() -> Vec<Event> needs { Mac } {
 @derive(Copy, Eq)
 pub struct Looks { pub dark: bool, pub less_motion: bool }
 
-pub fn looks() -> Looks needs { Mac } {
-    let bits = Mac.looks_bits()
+pub fn looks() -> Looks needs { Desktop } {
+    let bits = Desktop.looks_bits()
     Looks { dark: (bits & 1) != 0, less_motion: (bits & 2) != 0 }
 }
 
@@ -102,47 +102,47 @@ pub fn looks() -> Looks needs { Mac } {
 @derive(Copy, Eq)
 pub struct Corner { pub x: f32 = 0.0, pub top: f32 = 0.0 }
 
-pub fn under_icon(width: f32) -> Corner needs { Mac } {
+pub fn under_icon(width: f32) -> Corner needs { Desktop } {
     let at = Corner {}
-    Mac.place_under_icon(width, mut at.x, mut at.top)
+    Desktop.place_under_icon(width, mut at.x, mut at.top)
     at
 }
 
 /// Cuts the panel called `title` to its shape: round corners, and an arrow of this height at the top that points at the icon.
 /// `edge` is the colour of the line around it, as in `0x2c2a28`. Call it after everything that may have changed one of them.
-pub fn dress(title: str, arrow: f32, edge: u32) needs { Mac } { Mac.dress_window(title, arrow, edge) }
+pub fn dress(title: str, arrow: f32, edge: u32) needs { Desktop } { Desktop.dress_window(title, arrow, edge) }
 
 /// Brings the window called `title` to the front, with the keyboard, and fixes its size. Call it once the window is open.
-pub fn to_front(title: str) needs { Mac } { Mac.bring(title) }
+pub fn to_front(title: str) needs { Desktop } { Desktop.bring(title) }
 
 /// Asks for the file of a sound, on the window called `title`. `Event.ChoseSound` comes once you chose one.
-pub fn ask_for_sound(title: str) needs { Mac } { Mac.ask_on(title) }
+pub fn ask_for_sound(title: str) needs { Desktop } { Desktop.ask_on(title) }
 
 /// The file you chose last.
-pub fn chosen_sound() -> str needs { Mac } {
+pub fn chosen_sound() -> str needs { Desktop } {
     let out = Vec.filled<u8>(4096, 0)
-    let length = Mac.chosen(mut out)
+    let length = Desktop.chosen(mut out)
     std.text.from_utf8_lossy(out[0..length])
 }
 
 /// As in `0.2.0`. A build that isn't in a bundle has none.
-pub fn version() -> Option<str> needs { Mac } {
+pub fn version() -> Option<str> needs { Desktop } {
     let out = Vec.filled<u8>(64, 0)
-    let length = Mac.version(mut out)
+    let length = Desktop.version(mut out)
     if length == 0 { .None } else { .Some(std.text.from_utf8_lossy(out[0..length])) }
 }
 
 /// The folder in the app's bundle with what comes with it.
-pub fn resources() -> str needs { Mac } {
+pub fn resources() -> str needs { Desktop } {
     let out = Vec.filled<u8>(4096, 0)
-    let length = Mac.resources(mut out)
+    let length = Desktop.resources(mut out)
     std.text.from_utf8_lossy(out[0..length])
 }
 
 /// What is printed on the key of a shortcut, such as `P`.
-pub fn key_name(keys: pomodoro.Keys) -> str needs { Mac } {
+pub fn key_name(keys: pomodoro.Keys) -> str needs { Desktop } {
     let out = Vec.filled<u8>(16, 0)
-    let length = Mac.key_name(keys.code().to_u32(), mut out)
+    let length = Desktop.key_name(keys.code().to_u32(), mut out)
     if length == 0 { "?" } else { std.text.from_utf8_lossy(out[0..length]) }
 }
 
@@ -152,10 +152,10 @@ pub service Shortcut {
     fn listen(keys: Option<pomodoro.Keys>) -> bool;
 }
 
-pub layer Shortcut.Live: Shortcut needs { Mac } {
+pub layer Shortcut.Live: Shortcut needs { Desktop } {
     fn listen(keys: Option<pomodoro.Keys>) -> bool {
-        if keys is .Some(k) { return Mac.listen(k.code().to_u32(), bits_of(k.held())) }
-        Mac.stop_listening()
+        if keys is .Some(k) { return Desktop.listen(k.code().to_u32(), bits_of(k.held())) }
+        Desktop.stop_listening()
         true
     }
 }
@@ -167,7 +167,7 @@ pub service AtLogin {
     fn set(on: bool);
 }
 
-pub layer AtLogin.Live: AtLogin needs { Mac } {
-    fn is_on() -> bool { Mac.opens_at_login() }
-    fn set(on: bool) { let _ = Mac.open_at_login(on) }
+pub layer AtLogin.Live: AtLogin needs { Desktop } {
+    fn is_on() -> bool { Desktop.opens_at_login() }
+    fn set(on: bool) { let _ = Desktop.open_at_login(on) }
 }

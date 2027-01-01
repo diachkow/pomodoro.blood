@@ -6,7 +6,7 @@ priv const FOLDER: str = "build/desktop"
 /// The same as `pomodoro.main`, except that everything is in `FOLDER`, and that nothing reaches you: no window, no
 /// notification, no sound, no shortcut and no login item.
 pub fn main() -> u8 {
-    provide { std.sys.Host, Drive, pomodoro.mac.Mac, ui.WindowHost } {
+    provide { std.sys.Host, Drive, pomodoro.desktop.Desktop, ui.WindowHost } {
         try {
             // Before anything touches AppKit.
             if !Drive.start(c"build/desktop/drive") {
@@ -24,7 +24,7 @@ pub fn main() -> u8 {
 }
 
 /// Remembers the choice as a file, and leaves the Mac's own login items alone.
-priv layer AtLogin.Pretended: pomodoro.mac.AtLogin needs { std.sys.Fs, std.sys.Stdio } {
+priv layer AtLogin.Pretended: pomodoro.desktop.AtLogin needs { std.sys.Fs, std.sys.Stdio } {
     // What can't be read is off, as it is before the first choice.
     fn is_on() -> bool { std.sys.Fs.exists(std.path.join(FOLDER, "data/at-login")) ?? false }
     fn set(on: bool) {
@@ -68,6 +68,6 @@ priv layer Notices.Logged: pomodoro.Notices needs { std.sys.Fs, std.sys.Stdio } 
 }
 
 /// Or it would take the keys away from you. Another app seems to have ⌃⌥⌘T.
-priv layer Shortcut.Pretended: pomodoro.mac.Shortcut {
+priv layer Shortcut.Pretended: pomodoro.desktop.Shortcut {
     fn listen(keys: Option<pomodoro.Keys>) -> bool { keys != pomodoro.Keys.new(17, pomodoro.Held { ctrl: true, opt: true, cmd: true }) || keys is .None }
 }

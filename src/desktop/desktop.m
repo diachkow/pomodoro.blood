@@ -7,21 +7,21 @@
 #include <fcntl.h>
 #include <objc/runtime.h>
 #include <unistd.h>
-#include "mac.h"
+#include "desktop.h"
 
 static int g_pipe[2] = {-1, -1};
 static NSMutableArray<NSNumber *> *g_events;
 static NSStatusItem *g_icon;
 
-void pomodoro_mac_wake(void) { (void)!write(g_pipe[1], "w", 1); }
+void pomodoro_desktop_wake(void) { (void)!write(g_pipe[1], "w", 1); }
 
-void pomodoro_mac_tell(uint32_t what) {
+void pomodoro_desktop_tell(uint32_t what) {
     [g_events addObject:@(what)];
-    pomodoro_mac_wake();
+    pomodoro_desktop_wake();
 }
 
 // The oldest event that nobody has taken yet. False if there is none, and then the pipe is empty too.
-bool pomodoro_mac_next(uint32_t *what) {
+bool pomodoro_desktop_next(uint32_t *what) {
     if (g_events.count > 0) {
         *what = g_events[0].unsignedIntValue;
         [g_events removeObjectAtIndex:0];
@@ -39,11 +39,11 @@ static NSRunningApplication *g_before; // the last one in front that isn't ours
 @implementation PomodoroWatcher
 - (void)changed:(NSNotification *)note {
     (void)note;
-    pomodoro_mac_wake();
+    pomodoro_desktop_wake();
 }
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
     (void)path; (void)object; (void)change; (void)context;
-    pomodoro_mac_wake();
+    pomodoro_desktop_wake();
 }
 // Another app is in front.
 - (void)switched:(NSNotification *)note {
@@ -52,18 +52,18 @@ static NSRunningApplication *g_before; // the last one in front that isn't ours
 }
 - (void)pressed:(id)sender {
     (void)sender;
-    pomodoro_mac_tell(POMODORO_ICON);
+    pomodoro_desktop_tell(POMODORO_ICON);
 }
 // ⌘Q. Not while a window asks for a file, which has to be answered first.
 - (void)putAway:(id)sender {
     (void)sender;
     for (NSWindow *window in NSApp.windows) if (window.attachedSheet) return;
-    pomodoro_mac_tell(POMODORO_PUT_AWAY);
+    pomodoro_desktop_tell(POMODORO_PUT_AWAY);
 }
 // Opened again while it runs, from Spotlight or Finder.
 - (void)reopen:(NSAppleEventDescriptor *)event reply:(NSAppleEventDescriptor *)reply {
     (void)event; (void)reply;
-    pomodoro_mac_tell(POMODORO_REOPEN);
+    pomodoro_desktop_tell(POMODORO_REOPEN);
 }
 @end
 
@@ -77,7 +77,7 @@ static BOOL stay_out_of_dock(id self, SEL cmd, NSInteger policy) {
 }
 
 // Call once, before the first window opens. Gives a descriptor that becomes readable when something happened, or -1.
-int32_t pomodoro_mac_start(void) {
+int32_t pomodoro_desktop_start(void) {
     if (g_pipe[0] >= 0) return g_pipe[0];
     if (pipe(g_pipe) != 0) return -1;
     for (int i = 0; i < 2; i++) {
@@ -102,13 +102,13 @@ int32_t pomodoro_mac_start(void) {
     // A click anywhere else closes the panel. macOS lets every app see the mouse, though not the keyboard.
     [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown handler:^(NSEvent *event) {
         (void)event;
-        pomodoro_mac_tell(POMODORO_AWAY);
+        pomodoro_desktop_tell(POMODORO_AWAY);
     }];
     return g_pipe[0];
 }
 
 // Call once the app runs: AppKit and pkg/ui put their own handlers in place while it starts.
-void pomodoro_mac_show_icon(void) {
+void pomodoro_desktop_show_icon(void) {
     [NSAppleEventManager.sharedAppleEventManager setEventHandler:g_watcher andSelector:@selector(reopen:reply:)
         forEventClass:kCoreEventClass andEventID:kAEReopenApplication];
     // pkg/ui's menu would quit. Logging out still does, since macOS doesn't go through the menu.
@@ -130,7 +130,7 @@ static NSColor *color(uint32_t hex) {
 
 // The icon, and `text` next to it. The icon is a square of cells from the top left: 1 has the ink of focus, 2 that of rest, and 0
 // none. A `plain` one gets the colour of the icons next to it, whatever its ink. `spoken` is for VoiceOver.
-void pomodoro_mac_show_timer(const uint8_t *cells, size_t count, bool plain, const uint8_t *text, size_t length, const uint8_t *spoken, size_t spoken_length) {
+void pomodoro_desktop_show_timer(const uint8_t *cells, size_t count, bool plain, const uint8_t *text, size_t length, const uint8_t *spoken, size_t spoken_length) {
     NSData *inks = [NSData dataWithBytes:cells length:count];
     NSImage *image = [NSImage imageWithSize:NSMakeSize(18, 18) flipped:YES drawingHandler:^BOOL(NSRect room) {
         NSAppearanceName best = [NSAppearance.currentDrawingAppearance
@@ -157,7 +157,7 @@ void pomodoro_mac_show_timer(const uint8_t *cells, size_t count, bool plain, con
 
 // macOS slows down an app without a window, which would make the time in the menu bar stutter and the end come late. The Mac
 // may still go to sleep.
-void pomodoro_mac_stay_awake(bool on) {
+void pomodoro_desktop_stay_awake(bool on) {
     static id activity;
     if (on == (activity != nil)) return;
     if (on) {
@@ -170,7 +170,7 @@ void pomodoro_mac_stay_awake(bool on) {
 
 static OSStatus shortcut_pressed(EventHandlerCallRef next, EventRef event, void *context) {
     (void)next; (void)event; (void)context;
-    pomodoro_mac_tell(POMODORO_SHORTCUT);
+    pomodoro_desktop_tell(POMODORO_SHORTCUT);
     return noErr;
 }
 
@@ -183,17 +183,17 @@ static uint32_t held_in(NSEventModifierFlags flags) {
 static EventHotKeyRef g_hot_key;
 
 // From now on no shortcut works in every app.
-void pomodoro_mac_stop_listening(void) {
+void pomodoro_desktop_stop_listening(void) {
     if (g_hot_key) UnregisterEventHotKey(g_hot_key);
     g_hot_key = NULL;
 }
 
 // The key at the place `code`, with what is `held`, in every app and in place of the one before. False if another app has it.
-bool pomodoro_mac_listen(uint32_t code, uint32_t held) {
+bool pomodoro_desktop_listen(uint32_t code, uint32_t held) {
     static bool is_ready;
     EventTypeSpec pressed = {kEventClassKeyboard, kEventHotKeyPressed};
     if (!is_ready) is_ready = InstallApplicationEventHandler(shortcut_pressed, 1, &pressed, NULL, NULL) == noErr;
-    pomodoro_mac_stop_listening();
+    pomodoro_desktop_stop_listening();
     UInt32 with = (held & 1 ? controlKey : 0u) | (held & 2 ? optionKey : 0u) | (held & 4 ? shiftKey : 0u) | (held & 8 ? cmdKey : 0u);
     return is_ready && RegisterEventHotKey(code, with, (EventHotKeyID){'pomo', 1}, GetApplicationEventTarget(), 0, &g_hot_key) == noErr;
 }
@@ -205,15 +205,15 @@ static NSEvent *next_event(id self, SEL cmd, NSEventMask mask, NSDate *until, NS
     NSEvent *event = g_next_event(self, cmd, mask, until, mode, dequeue);
     if (!g_records || !dequeue) return event;
     if (event.type == NSEventTypeKeyDown) {
-        if (!event.isARepeat) pomodoro_mac_tell(POMODORO_PRESSED | (uint32_t)event.keyCode << 8 | held_in(event.modifierFlags) << 24);
+        if (!event.isARepeat) pomodoro_desktop_tell(POMODORO_PRESSED | (uint32_t)event.keyCode << 8 | held_in(event.modifierFlags) << 24);
         return nil;
     }
-    if (event.type == NSEventTypeFlagsChanged) pomodoro_mac_tell(POMODORO_HELD | held_in(event.modifierFlags) << 24);
+    if (event.type == NSEventTypeFlagsChanged) pomodoro_desktop_tell(POMODORO_HELD | held_in(event.modifierFlags) << 24);
     return event;
 }
 
 // While it is on, the keys you press in our windows do nothing. They come as events instead.
-void pomodoro_mac_record(bool on) {
+void pomodoro_desktop_record(bool on) {
     if (!g_next_event) {
         Method next = class_getInstanceMethod(NSApplication.class, @selector(nextEventMatchingMask:untilDate:inMode:dequeue:));
         g_next_event = (NSEvent *(*)(id, SEL, NSEventMask, NSDate *, NSRunLoopMode, BOOL))method_getImplementation(next);
@@ -223,7 +223,7 @@ void pomodoro_mac_record(bool on) {
 }
 
 // What is printed on the key at the place `code`, such as `P`, `F5` or `↩`. Gives its length, or 0 if nobody knows.
-size_t pomodoro_mac_key_name(uint32_t code, uint8_t *out, size_t room) {
+size_t pomodoro_desktop_key_name(uint32_t code, uint8_t *out, size_t room) {
     static NSDictionary<NSNumber *, NSString *> *named;
     if (!named) named = @{
         @36 : @"↩", @48 : @"⇥", @49 : @"space", @51 : @"⌫", @53 : @"esc", @76 : @"⌤", @115 : @"↖", @116 : @"⇞", @117 : @"⌦",
@@ -261,7 +261,7 @@ static NSWindow *window_called(const uint8_t *title, size_t length) {
 static NSString *g_chosen;
 
 // Asks for the file of a sound, on the window called `title`. Tells when you have chosen one.
-void pomodoro_mac_ask_for_sound(const uint8_t *title, size_t length) {
+void pomodoro_desktop_ask_for_sound(const uint8_t *title, size_t length) {
     NSWindow *window = window_called(title, length);
     if (!window) return;
     NSOpenPanel *files = [NSOpenPanel openPanel];
@@ -269,12 +269,12 @@ void pomodoro_mac_ask_for_sound(const uint8_t *title, size_t length) {
     [files beginSheetModalForWindow:window completionHandler:^(NSModalResponse answer) {
         if (answer != NSModalResponseOK) return;
         g_chosen = files.URL.path;
-        pomodoro_mac_tell(POMODORO_CHOSE);
+        pomodoro_desktop_tell(POMODORO_CHOSE);
     }];
 }
 
 // The file you chose last. Gives the length of its path, or 0 if it doesn't fit.
-size_t pomodoro_mac_chosen(uint8_t *out, size_t room) {
+size_t pomodoro_desktop_chosen(uint8_t *out, size_t room) {
     const char *path = g_chosen.fileSystemRepresentation;
     size_t length = path ? strlen(path) : 0;
     if (length > room) return 0;
@@ -284,7 +284,7 @@ size_t pomodoro_mac_chosen(uint8_t *out, size_t room) {
 
 // Brings the window called `title` to the front, with the keyboard. Its size is fixed, and without a place in the Dock there is
 // nowhere to put it away.
-void pomodoro_mac_to_front(const uint8_t *title, size_t length) {
+void pomodoro_desktop_to_front(const uint8_t *title, size_t length) {
     NSWindow *window = window_called(title, length);
     if (!window) return;
     window.styleMask &= ~(NSWindowStyleMaskResizable | NSWindowStyleMaskMiniaturizable);
@@ -294,14 +294,14 @@ void pomodoro_mac_to_front(const uint8_t *title, size_t length) {
 }
 
 // Gives the keyboard back to the app you came from. macOS does that by itself only for apps in the Dock.
-void pomodoro_mac_go_back(void) {
+void pomodoro_desktop_go_back(void) {
     if (!NSApp.isActive || !g_before || g_before.isTerminated) return;
     [NSApp yieldActivationToApplication:g_before];
     [g_before activateWithOptions:0];
 }
 
 // Says why the app could not start, and waits until you have read it. Works before `start` too.
-void pomodoro_mac_complain(const uint8_t *reason, size_t length) {
+void pomodoro_desktop_complain(const uint8_t *reason, size_t length) {
     NSString *text = [[NSString alloc] initWithBytes:reason length:length encoding:NSUTF8StringEncoding];
     [NSApplication.sharedApplication activateIgnoringOtherApps:YES];
     NSAlert *alert = [NSAlert new];
@@ -311,13 +311,13 @@ void pomodoro_mac_complain(const uint8_t *reason, size_t length) {
 }
 
 // Opens it in the app it belongs to: the browser, the mail or the settings of the Mac.
-void pomodoro_mac_visit(const uint8_t *link, size_t length) {
+void pomodoro_desktop_visit(const uint8_t *link, size_t length) {
     NSURL *url = [NSURL URLWithString:[[NSString alloc] initWithBytes:link length:length encoding:NSUTF8StringEncoding]];
     if (url) [NSWorkspace.sharedWorkspace openURL:url];
 }
 
 // The version, as in `0.2.0`. Gives its length, or 0 for a build that isn't in a bundle.
-size_t pomodoro_mac_version(uint8_t *out, size_t room) {
+size_t pomodoro_desktop_version(uint8_t *out, size_t room) {
     const char *version = [[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] UTF8String];
     size_t length = version ? strlen(version) : 0;
     if (length > room) return 0;
@@ -326,7 +326,7 @@ size_t pomodoro_mac_version(uint8_t *out, size_t room) {
 }
 
 // The folder of what comes with the app. Gives its length, or 0 if it doesn't fit.
-size_t pomodoro_mac_resources(uint8_t *out, size_t room) {
+size_t pomodoro_desktop_resources(uint8_t *out, size_t room) {
     const char *path = NSBundle.mainBundle.resourcePath.fileSystemRepresentation;
     size_t length = path ? strlen(path) : 0;
     if (length > room) return 0;
@@ -335,7 +335,7 @@ size_t pomodoro_mac_resources(uint8_t *out, size_t room) {
 }
 
 // Bit 0 is dark, 1 Reduce Motion.
-uint32_t pomodoro_mac_looks(void) {
+uint32_t pomodoro_desktop_looks(void) {
     NSAppearanceName best = [NSApp.effectiveAppearance
         bestMatchFromAppearancesWithNames:@[ NSAppearanceNameAqua, NSAppearanceNameDarkAqua ]];
     return ([best isEqual:NSAppearanceNameDarkAqua] ? 1u : 0u)
@@ -343,7 +343,7 @@ uint32_t pomodoro_mac_looks(void) {
 }
 
 // Where a panel `width` wide goes under the icon: its left edge, and its top edge counted from the bottom of the screen.
-void pomodoro_mac_place_under_icon(float width, float *x, float *top) {
+void pomodoro_desktop_place_under_icon(float width, float *x, float *top) {
     NSWindow *bar = g_icon.button.window;
     NSScreen *screen = bar.screen ?: NSScreen.screens.firstObject;
     NSRect room = screen.visibleFrame;
@@ -401,7 +401,7 @@ static void shape_panel(void) {
 
 // Turns the window called `title` into a panel with an arrow `high` that points at the icon, with a line of the colour `edge`
 // around it. pkg/ui makes its panels rectangles. Call it as often as you like.
-void pomodoro_mac_dress(const uint8_t *title, size_t length, float high, uint32_t edge) {
+void pomodoro_desktop_dress(const uint8_t *title, size_t length, float high, uint32_t edge) {
     g_arrow = high;
     g_edge_color = edge;
     if (!g_panel) {
@@ -421,10 +421,10 @@ void pomodoro_mac_dress(const uint8_t *title, size_t length, float high, uint32_
     shape_panel();
 }
 
-bool pomodoro_mac_opens_at_login(void) { return SMAppService.mainAppService.status == SMAppServiceStatusEnabled; }
+bool pomodoro_desktop_opens_at_login(void) { return SMAppService.mainAppService.status == SMAppServiceStatusEnabled; }
 
 // False if macOS refused.
-bool pomodoro_mac_open_at_login(bool on) {
+bool pomodoro_desktop_open_at_login(bool on) {
     SMAppService *app = SMAppService.mainAppService;
     return on ? [app registerAndReturnError:nil] : [app unregisterAndReturnError:nil];
 }

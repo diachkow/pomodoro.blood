@@ -53,7 +53,7 @@ Blood is pre-alpha, and nothing you remember about it is reliable. Look things u
 - The `blood` skill explains the language, its errors and its traps. It is an unchanged copy from [Blood's repository](https://github.com/anomalyco/blood/tree/v0.0.26/skills/blood) at the tag of our version, with the repository's licence.
 - The `blood-style` skill has our rules and the traps we already hit. They win where the two differ.
 
-The version is `0.0.26`, pinned in `workspace.blood` and `mise.toml`. Upgrade both together, and the `blood` skill with them, in a commit of its own, never on the way to something else. Blood's own packages follow with `source: .Blood`: run `blood pkg update`, then look at `dev/drive.m` and `src/mac/mac.m`, which rely on what pkg/ui does inside.
+The version is `0.0.26`, pinned in `workspace.blood` and `mise.toml`. Upgrade both together, and the `blood` skill with them, in a commit of its own, never on the way to something else. Blood's own packages follow with `source: .Blood`: run `blood pkg update`, then look at `dev/drive.m` and `src/desktop/desktop.m`, which rely on what pkg/ui does inside.
 
 ## Architecture
 
@@ -63,7 +63,7 @@ There are three packages:
 package.blood, src/   pomodoro        the app
   src/                                the timer, presets, settings, the shortcut, where they are saved, and `main`
   src/panel/                          the popover under the icon, the settings window, their pictures, and what they do
-  src/mac/                            what pkg/ui doesn't offer: the menu bar icon, the shortcut, notifications, opening at login, links
+  src/desktop/                          what pkg/ui doesn't offer: the menu bar icon, the shortcut, notifications, opening at login, links
 dev/                  pomodoro_dev    the app on throwaway data, in a hidden window that a script drives
 tests/                pomodoro_tests  the few tests there are
 assets/                               the fonts and Info.plist, for `mise run app`
@@ -71,7 +71,7 @@ tools/icon.swift                      draws the app's icon, for `mise run app`
 ```
 
 - **A folder is enough to keep things apart.** `dev` is a package so that nothing in it can end up in the installed app, and `tests` because it needs a dependency and rights that the app doesn't. A new package needs a reason like these.
-- **The timer knows nothing of the popover or the Mac.** Files directly in `src/`, except `main.blood`, use nothing from `src/panel`, `src/mac` or `pkg/ui`. No compiler checks this. The popover shows the timer's state and says what the user did.
+- **The timer knows nothing of the interface or the desktop.** Files directly in `src/`, except `main.blood`, use nothing from `src/panel`, `src/desktop` or `pkg/ui`. No compiler checks this. The popover shows the timer's state and says what the user did.
 - **A `service` is for what the development build has to replace:** notifications, the shortcut, opening at login, the clock, and the folder for the settings. The two `main` functions choose, in their `provide`.
 - **The app has to stay at the root of the workspace.** Blood gives the whole machine, `std.sys.Host`, only to a program that no other package depends on, or to the one in the root `package.blood`. `dev` depends on the app.
 - **The popover always exists, mostly hidden, and the settings window only while it is open.** pkg/ui listens to `wake` only while a window exists, and with a second one, even a hidden one, it wakes up 60 times a second.
