@@ -7,7 +7,7 @@ pub fn main() -> u8 {
             provide {
                 Storage.File(settings_folder()?)
                 pomodoro.desktop.AtLogin.Live
-                pomodoro.desktop.Notices.Live
+                pomodoro.desktop.Notifications.Live
                 pomodoro.desktop.Shortcut.Live
             } { pomodoro.interface.run(std.path.join(pomodoro.desktop.resources(), "fonts"))? }
         } catch {

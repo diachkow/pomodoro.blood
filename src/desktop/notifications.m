@@ -7,9 +7,9 @@ static NSString *text_of(const uint8_t *text, size_t length) {
     return [[NSString alloc] initWithBytes:text length:length encoding:NSUTF8StringEncoding] ?: @"";
 }
 
-@interface PomodoroNotices : NSObject <UNUserNotificationCenterDelegate>
+@interface PomodoroNotifications : NSObject <UNUserNotificationCenterDelegate>
 @end
-@implementation PomodoroNotices
+@implementation PomodoroNotifications
 - (void)userNotificationCenter:(UNUserNotificationCenter *)center willPresentNotification:(UNNotification *)notification
          withCompletionHandler:(void (^)(UNNotificationPresentationOptions))done {
     (void)center; (void)notification;
@@ -26,7 +26,7 @@ static NSString *text_of(const uint8_t *text, size_t length) {
 }
 @end
 
-static PomodoroNotices *g_notices;
+static PomodoroNotifications *g_notifications;
 static bool g_off;
 
 // Asks macOS whether they are allowed, which takes a moment.
@@ -42,7 +42,7 @@ static void look(void) {
 }
 
 // As of the last time our app came to the front, which the settings window does.
-bool pomodoro_desktop_notices_are_off(void) { return g_off; }
+bool pomodoro_desktop_notifications_are_off(void) { return g_off; }
 
 static UNNotificationCategory *category(NSString *name, NSString *title) {
     UNNotificationAction *action = [UNNotificationAction actionWithIdentifier:name title:title options:0];
@@ -50,10 +50,10 @@ static UNNotificationCategory *category(NSString *name, NSString *title) {
 }
 
 // Call once, before the app starts to run, or macOS drops the click that started it.
-bool pomodoro_desktop_notices_start(void) {
-    g_notices = [PomodoroNotices new];
+bool pomodoro_desktop_notifications_start(void) {
+    g_notifications = [PomodoroNotifications new];
     UNUserNotificationCenter *center = UNUserNotificationCenter.currentNotificationCenter;
-    center.delegate = g_notices;
+    center.delegate = g_notifications;
     [center setNotificationCategories:[NSSet setWithObjects:category(@"skip", @"Skip"), category(@"start", @"Start"), nil]];
     [NSNotificationCenter.defaultCenter addObserverForName:NSApplicationDidBecomeActiveNotification object:nil queue:nil
         usingBlock:^(NSNotification *note) { (void)note; look(); }];
@@ -61,31 +61,31 @@ bool pomodoro_desktop_notices_start(void) {
 }
 
 // Shows macOS's own question, unless you have answered it before.
-void pomodoro_desktop_notices_ask(void) {
+void pomodoro_desktop_notifications_ask(void) {
     [UNUserNotificationCenter.currentNotificationCenter requestAuthorizationWithOptions:UNAuthorizationOptionAlert
         completionHandler:^(BOOL granted, NSError *error) { (void)granted; (void)error; }];
 }
 
-// In place of the one before. `offer` gives it a button: 1 to skip, 2 to start, 0 none.
-void pomodoro_desktop_notices_show(const uint8_t *title, size_t title_length, const uint8_t *text, size_t length, uint32_t offer) {
+// In place of the one before. `button` gives it a button: 1 to skip, 2 to start, 0 none.
+void pomodoro_desktop_notifications_show(const uint8_t *title, size_t title_length, const uint8_t *text, size_t length, uint32_t button) {
     UNMutableNotificationContent *content = [UNMutableNotificationContent new];
     content.title = text_of(title, title_length);
     content.body = text_of(text, length);
-    content.categoryIdentifier = offer == 1 ? @"skip" : offer == 2 ? @"start" : @"";
+    content.categoryIdentifier = button == 1 ? @"skip" : button == 2 ? @"start" : @"";
     [UNUserNotificationCenter.currentNotificationCenter
         addNotificationRequest:[UNNotificationRequest requestWithIdentifier:@"interval" content:content trigger:nil] withCompletionHandler:nil];
 }
 
 static NSSound *g_sound;
 
-void pomodoro_desktop_notices_clear(void) {
+void pomodoro_desktop_notifications_clear(void) {
     [g_sound stop];
     [UNUserNotificationCenter.currentNotificationCenter removeDeliveredNotificationsWithIdentifiers:@[ @"interval" ]];
 }
 
 // Plays this file, in place of the one before. False if it isn't a sound. Not the sound of the notification, which stays silent if
 // you don't allow notifications or while you focus.
-bool pomodoro_desktop_ring(const uint8_t *file, size_t length) {
+bool pomodoro_desktop_play(const uint8_t *file, size_t length) {
     [g_sound stop];
     NSSound *sound = g_sound = [[NSSound alloc] initWithContentsOfFile:text_of(file, length) byReference:YES];
     // Your own may be a whole song.

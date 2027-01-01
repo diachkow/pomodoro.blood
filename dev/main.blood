@@ -15,7 +15,7 @@ pub fn main() -> u8 {
             provide {
                 AtLogin.Pretended
                 MovedClock
-                Notices.Logged
+                Notifications.Logged
                 Shortcut.Pretended
                 pomodoro.Storage.File(std.path.join(FOLDER, "data"))
             } { pomodoro.interface.run("assets/fonts")? }
@@ -47,22 +47,22 @@ priv layer MovedClock: std.sys.Clock needs { std.sys.Clock, std.sys.Fs } {
 }
 
 /// Writes to `build/dev/log` what you would see and hear.
-priv layer Notices.Logged: pomodoro.Notices needs { std.sys.Fs, std.sys.Stdio } {
+priv layer Notifications.Logged: pomodoro.Notifications needs { std.sys.Fs, std.sys.Stdio } {
     fn ask() { std.sys.Stdio.eprintln("would ask for notifications") }
-    fn show(title: str, text: str, offer: Option<pomodoro.Offer>) {
-        let button = match offer {
+    fn show(title: str, text: str, button: Option<pomodoro.Notifications.Button>) {
+        let label = match button {
             .None => "no button"
             .Some(.Skip) => "Skip"
             .Some(.Start) => "Start"
         }
-        std.sys.Stdio.eprintln("would notify: $title / $text / $button")
+        std.sys.Stdio.eprintln("would notify: $title / $text / $label")
     }
     fn clear() {}
     // Make this file to see what the settings say then.
-    fn are_off() -> bool { std.sys.Fs.exists(std.path.join(FOLDER, "data/notices-off")) ?? false }
+    fn are_off() -> bool { std.sys.Fs.exists(std.path.join(FOLDER, "data/notifications-off")) ?? false }
     // What isn't there can't be played.
-    fn ring(file: str) -> bool {
-        std.sys.Stdio.eprintln("would ring $file")
+    fn play(file: str) -> bool {
+        std.sys.Stdio.eprintln("would play $file")
         std.sys.Fs.exists(file) ?? false
     }
 }

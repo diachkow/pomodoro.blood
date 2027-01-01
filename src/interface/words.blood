@@ -56,7 +56,7 @@ priv fn main_button_label(s: State) -> str {
 }
 
 /// What a notification says about the interval that just ended.
-priv fn notification(s: State, ended: pomodoro.Interval) -> (str, str, Option<pomodoro.Offer>) {
+priv fn notification(s: State, ended: pomodoro.Interval) -> (str, str, Option<pomodoro.Notifications.Button>) {
     if !(ended.kind is .Focus) {
         return ("The break is over", "Next: ${s.running_name ?? ended.rhythm.pair()}", if s.timer.is_waiting() { .Some(.Start) } else { .None })
     }

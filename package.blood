@@ -12,7 +12,7 @@ Package {
     ffi: Ffi {
         symbols: ["pomodoro_desktop_*"]
         macos: Link {
-            c_sources: ["src/desktop/desktop.m", "src/desktop/notices.m"]
+            c_sources: ["src/desktop/desktop.m", "src/desktop/notifications.m"]
             c_flags: ["-fobjc-arc", "-Wall", "-Wextra", "-Werror"]
             frameworks: ["AppKit", "Carbon", "QuartzCore", "ServiceManagement", "UniformTypeIdentifiers", "UserNotifications"]
         }

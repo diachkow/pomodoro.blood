@@ -1,0 +1,30 @@
+namespace pomodoro.desktop
+
+pub extern service NotificationCentre {
+    priv fn start() -> bool = "pomodoro_desktop_notifications_start";
+    priv fn ask() = "pomodoro_desktop_notifications_ask";
+    /// The button: 1 to skip, 2 to start, 0 for none.
+    priv fn show(title: [u8], text: [u8], button: u32) = "pomodoro_desktop_notifications_show";
+    priv fn are_off() -> bool = "pomodoro_desktop_notifications_are_off";
+    priv fn clear() = "pomodoro_desktop_notifications_clear";
+    priv fn play(file: [u8]) -> bool = "pomodoro_desktop_play";
+}
+
+priv fn begin() -> bool needs { NotificationCentre } { NotificationCentre.start() }
+
+/// As macOS notifications. Only in an app bundle, and before the first window opens.
+pub layer Notifications.Live: pomodoro.Notifications needs { NotificationCentre } {
+    let _started: bool = begin()
+
+    fn ask() { NotificationCentre.ask() }
+    fn show(title: str, text: str, button: Option<pomodoro.Notifications.Button>) {
+        NotificationCentre.show(title, text, match button {
+            .None => 0
+            .Some(.Skip) => 1
+            .Some(.Start) => 2
+        })
+    }
+    fn clear() { NotificationCentre.clear() }
+    fn are_off() -> bool { NotificationCentre.are_off() }
+    fn play(file: str) -> bool { NotificationCentre.play(file) }
+}

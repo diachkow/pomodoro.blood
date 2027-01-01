@@ -2,18 +2,18 @@ namespace pomodoro
 
 /// What a notification lets you do right there.
 @derive(Copy, Eq)
-pub enum Offer { Skip, Start }
+pub enum Notifications.Button { Skip, Start }
 
 /// Tells you that an interval is over, wherever you are looking.
-pub service Notices {
+pub service Notifications {
     /// Asks whether it may, if you haven't been asked yet. Doesn't wait for your answer.
     fn ask();
     /// In place of the one before.
-    fn show(title: str, text: str, offer: Option<Offer>);
+    fn show(title: str, text: str, button: Option<Notifications.Button>);
     /// Takes it away, and ends the sound.
     fn clear();
     /// Whether you said no when it asked, or later in the settings of the Mac.
     fn are_off() -> bool;
     /// Plays this file, for 10 seconds at most and in place of the one before. False if it can't be played.
-    fn ring(file: str) -> bool;
+    fn play(file: str) -> bool;
 }
