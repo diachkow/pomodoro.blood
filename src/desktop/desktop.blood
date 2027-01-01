@@ -28,8 +28,8 @@ pub extern service Desktop {
     fn complain(reason: [u8]) = "pomodoro_desktop_complain";
     /// Opens a link in the app it belongs to.
     fn visit(link: [u8]) = "pomodoro_desktop_visit";
-    priv fn ask_on(title: [u8]) = "pomodoro_desktop_ask_for_sound";
-    priv fn chosen(mut out: [u8]) -> u64 = "pomodoro_desktop_chosen";
+    priv fn ask_on(title: [u8]) = "pomodoro_desktop_ask_for_file";
+    priv fn chosen(mut out: [u8]) -> u64 = "pomodoro_desktop_chosen_file";
     priv fn version(mut out: [u8]) -> u64 = "pomodoro_desktop_version";
     priv fn resources(mut out: [u8]) -> u64 = "pomodoro_desktop_resources";
     priv fn opens_at_login() -> bool = "pomodoro_desktop_opens_at_login";
@@ -53,8 +53,8 @@ pub enum Event {
     /// You pressed a key, by its place on the keyboard, or changed what you hold. Only while `Desktop.record` is on.
     Pressed { code: u64, held: pomodoro.Held }
     Held(pomodoro.Held)
-    /// You chose the file for a sound, which `chosen_sound` gives.
-    ChoseSound
+    /// You chose the file for a sound, which `chosen_file` gives.
+    ChoseFile
     /// You pressed ⌘Q.
     PutAway
 }
@@ -82,7 +82,7 @@ pub fn events() -> Vec<Event> needs { Desktop } {
             6 => found.push(.Start)
             8 => found.push(.Pressed { code: ((what >> 8) & 255).to_u64(), held: held_of(what >> 24) })
             9 => found.push(.Held(held_of(what >> 24)))
-            10 => found.push(.ChoseSound)
+            10 => found.push(.ChoseFile)
             11 => found.push(.PutAway)
             _ => {}
         }
@@ -115,11 +115,11 @@ pub fn shape_popover(title: str, arrow: f32, edge: u32) needs { Desktop } { Desk
 /// Brings the window called `title` to the front, with the keyboard, and fixes its size. Call it once the window is open.
 pub fn to_front(title: str) needs { Desktop } { Desktop.bring(title) }
 
-/// Asks for the file of a sound, on the window called `title`. `Event.ChoseSound` comes once you chose one.
-pub fn ask_for_sound(title: str) needs { Desktop } { Desktop.ask_on(title) }
+/// Asks for the file of a sound, on the window called `title`. `Event.ChoseFile` comes once you chose one.
+pub fn ask_for_file(title: str) needs { Desktop } { Desktop.ask_on(title) }
 
 /// The file you chose last.
-pub fn chosen_sound() -> str needs { Desktop } {
+pub fn chosen_file() -> str needs { Desktop } {
     let out = Vec.filled<u8>(4096, 0)
     let length = Desktop.chosen(mut out)
     std.text.from_utf8_lossy(out[0..length])

@@ -14,8 +14,8 @@ pub struct Settings {
     /// The moon in the menu bar has colours, and not only that of the icons next to it.
     pub is_red: bool = false
     pub auto_start: AutoStart = AutoStart { breaks: true, focus: false }
-    priv after_focus: Sound = .Mac(USUAL_TUNE)
-    priv after_break: Sound = .Mac(USUAL_TUNE)
+    priv after_focus: Sound = .Mac(USUAL_SOUND)
+    priv after_break: Sound = .Mac(USUAL_SOUND)
     /// The name of the one file you chose for a sound. `Storage` has a copy of it.
     pub own_sound: Option<str> = .None
     /// Shows a notification when an interval ends.

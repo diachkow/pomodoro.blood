@@ -6,9 +6,9 @@ pub service Storage {
     fn load() -> Settings fails { Problem };
     fn save(settings: Settings) fails { Problem };
     /// Copies the file of a sound, in place of the one before, so that you can move or delete yours. Gives its name.
-    fn keep_sound(file: str) -> str fails { Problem };
+    fn keep_own_sound(file: str) -> str fails { Problem };
     /// Where the copy with this name is.
-    fn sound_file(name: str) -> str;
+    fn own_sound_file(name: str) -> str;
 }
 
 /// The folder of the installed app.
@@ -49,7 +49,7 @@ priv struct Saved.Preset { name: str = "", focus: u64, rest: u64, long_rest: u64
 priv fn word_of(sound: Sound) -> str {
     match sound {
         .Silence => "none"
-        .Mac(tune) => tune.name()
+        .Mac(mac_sound) => mac_sound.name()
         .Own => "own"
     }
 }
@@ -58,8 +58,8 @@ priv fn word_of(sound: Sound) -> str {
 priv fn sound_of(word: str) -> Sound {
     if word == "none" { return .Silence }
     if word == "own" { return .Own }
-    for tune in tunes() { if tune.name() == word { return .Mac(tune) } }
-    .Mac(USUAL_TUNE)
+    for mac_sound in mac_sounds() { if mac_sound.name() == word { return .Mac(mac_sound) } }
+    .Mac(USUAL_SOUND)
 }
 
 priv fn written(s: Settings) -> str {
@@ -121,7 +121,7 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
             std.sys.write_text(std.path.join(folder, "settings.json"), text)?
         } catch { std.sys.IoError { kind, .. } => fail could_not("save your settings", kind) }
     }
-    fn keep_sound(file: str) -> str fails { Problem } {
+    fn keep_own_sound(file: str) -> str fails { Problem } {
         let kept = std.path.join(folder, "sound")
         try {
             let name = std.path.file_name(file)?
@@ -137,5 +137,5 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
             std.NotFound { .. } => fail Problem { reason: "that sound has no name" }
         }
     }
-    fn sound_file(name: str) -> str { std.path.join(std.path.join(folder, "sound"), name) }
+    fn own_sound_file(name: str) -> str { std.path.join(std.path.join(folder, "sound"), name) }
 }

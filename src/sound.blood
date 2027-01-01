@@ -2,23 +2,23 @@ namespace pomodoro
 
 /// One of the sounds that come with macOS.
 @derive(Copy, Eq)
-pub struct Tune { priv at: u64 }
+pub struct MacSound { priv at: u64 }
 
-priv const TUNES: [str; 14] = [
+priv const MAC_SOUNDS: [str; 14] = [
     "Basso", "Blow", "Bottle", "Frog", "Funk", "Glass", "Hero", "Morse", "Ping", "Pop", "Purr", "Sosumi", "Submarine", "Tink"
 ]
 
-pub const USUAL_TUNE: Tune = Tune { at: 5 }
+pub const USUAL_SOUND: MacSound = MacSound { at: 5 }
 
-pub fn tunes() -> Vec<Tune> { [Tune { at } for at in 0..TUNES.len] }
+pub fn mac_sounds() -> Vec<MacSound> { [MacSound { at } for at in 0..MAC_SOUNDS.len] }
 
-pub fn Tune.name(t: Tune) -> str { TUNES[t.at].clone() }
+pub fn MacSound.name(t: MacSound) -> str { MAC_SOUNDS[t.at].clone() }
 
-pub fn Tune.file(t: Tune) -> str { "/System/Library/Sounds/${t.name()}.aiff" }
+pub fn MacSound.file(t: MacSound) -> str { "/System/Library/Sounds/${t.name()}.aiff" }
 
 /// What you hear when an interval ends. `Own` is the file you chose.
 @derive(Copy, Eq)
-pub enum Sound { Silence, Mac(Tune), Own }
+pub enum Sound { Silence, Mac(MacSound), Own }
 
 /// What a sound can come after.
 @derive(Copy, Eq)

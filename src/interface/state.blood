@@ -44,11 +44,11 @@ pub struct State {
     /// `.None` for a build that isn't installed.
     pub version: Option<str>
     /// The list of sounds that is open.
-    pub sounds: Option<pomodoro.Ending> = .None
+    pub sound_list: Option<pomodoro.Ending> = .None
     /// What you are choosing a file for.
-    priv asked_for: pomodoro.Ending = .Focus
+    priv asked_after: pomodoro.Ending = .Focus
     /// The file you chose isn't a sound, or couldn't be copied.
-    pub is_no_sound: bool = false
+    pub is_file_unusable: bool = false
     /// You didn't allow notifications.
     pub notifications_off: bool = false
     /// Where the keyboard is, if that is worth a ring.
@@ -91,7 +91,7 @@ pub struct PresetMenu { pub at: u64, pub corner: Option<ui.app.Point> = .None }
 
 /// What the keyboard should be on.
 @derive(Copy)
-pub enum Goal { Edit, Delete, Preset(u64), Sounds(pomodoro.Ending), Sound(u64) }
+pub enum Goal { Edit, Delete, Preset(u64), SoundField(pomodoro.Ending), Sound(u64) }
 
 @derive(Copy)
 priv struct Hold { part: pomodoro.Part, more: bool, count: u64 = 0 }
@@ -144,11 +144,11 @@ pub enum Msg {
     Flip(Switch)
     Choose(Choice)
     /// Opens the list of sounds.
-    OpenSounds(pomodoro.Ending)
-    CloseSounds
+    OpenSoundList(pomodoro.Ending)
+    CloseSoundList
     /// Takes it for the list that is open, and plays it.
-    Take(pomodoro.Sound)
-    AskForSound
+    SelectSound(pomodoro.Sound)
+    AskForFile
     /// Waits for another shortcut, or stops waiting and keeps the old one.
     Record
     StopRecording
@@ -193,7 +193,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
     match move msg {
         .Wake | .Tick => {}
         .Outside(event) => match event {
-            .ChoseSound => take_file(mut s, pomodoro.desktop.chosen_sound())
+            .ChoseFile => use_own_sound(mut s, pomodoro.desktop.chosen_file())
             .Icon => if s.is_popover_open { s.is_popover_open = false } else if std.sys.Clock.now() - s.left > MOMENT { open_popover(mut s) }
             .Away => s.is_popover_open = false
             // The one with the keyboard. Only "quit" in the popover ends the app, and the timer with it.
@@ -309,7 +309,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             if menu.corner is .None { cmds.after(std.time.millis(40), .Reach(.Edit)) }
         }
         .ClosePresetMenu => s.preset_menu = .None
-        .Reach(goal) => if s.preset_menu is .Some(_) || s.sounds is .Some(_) { cmds.focus(id_of(s, goal)) }
+        .Reach(goal) => if s.preset_menu is .Some(_) || s.sound_list is .Some(_) { cmds.focus(id_of(s, goal)) }
         .DeletePreset(at) => {
             s.preset_menu = .None
             if s.tags.len() > 1 {
@@ -332,9 +332,9 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             }
             save(mut s)
         }
-        .OpenSounds(after) => {
-            s.sounds = .Some(after)
-            s.is_no_sound = false
+        .OpenSoundList(after) => {
+            s.sound_list = .Some(after)
+            s.is_file_unusable = false
             // If a key opened it, a key will choose, beginning with the one you have. It has to be drawn first.
             let at: u64 = 0
             for sound in sounds(s) {
@@ -342,19 +342,19 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
                 at += 1
             }
         }
-        .CloseSounds => if s.sounds is .Some(after) {
-            s.sounds = .None
-            if !s.ring.is_none() { cmds.focus(id_of(s, .Sounds(after))) }
+        .CloseSoundList => if s.sound_list is .Some(after) {
+            s.sound_list = .None
+            if !s.ring.is_none() { cmds.focus(id_of(s, .SoundField(after))) }
         }
-        .Take(sound) => if s.sounds is .Some(after) {
+        .SelectSound(sound) => if s.sound_list is .Some(after) {
             s.settings.set_sound(after, sound)
             save(mut s)
             play(s, after)
         }
-        .AskForSound => if s.sounds is .Some(after) {
-            s.asked_for = after
-            s.sounds = .None
-            pomodoro.desktop.ask_for_sound(SETTINGS_TITLE)
+        .AskForFile => if s.sound_list is .Some(after) {
+            s.asked_after = after
+            s.sound_list = .None
+            pomodoro.desktop.ask_for_file(SETTINGS_TITLE)
         }
         .Record => {
             // Or you couldn't press the one you have.
@@ -372,13 +372,13 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         s.preset_menu = .None
     }
     if s.page is .None { s.hold = .None }
-    if s.page != .Some(.Sounds) { s.sounds = .None }
+    if s.page != .Some(.Sounds) { s.sound_list = .None }
     if s.page != .Some(.General) { stop_recording(mut s) }
 }
 
 /// Everything you can choose, in the order of the list.
 priv fn sounds(s: State) -> Vec<pomodoro.Sound> {
-    let all = [pomodoro.Sound.Mac(tune) for tune in pomodoro.tunes()]
+    let all = [pomodoro.Sound.Mac(mac_sound) for mac_sound in pomodoro.mac_sounds()]
     all.push(.Silence)
     if s.settings.own_sound is .Some(_) { all.push(.Own) }
     all
@@ -391,24 +391,24 @@ priv fn play(s: State, after: pomodoro.Ending) needs { pomodoro.Notifications, p
             pomodoro.Notifications.clear()
             return
         }
-        .Mac(tune) => tune.file()
-        .Own => pomodoro.Storage.sound_file(s.settings.own_sound ?? "")
+        .Mac(mac_sound) => mac_sound.file()
+        .Own => pomodoro.Storage.own_sound_file(s.settings.own_sound ?? "")
     }
     // Somebody may have deleted it. The end of an interval must not pass in silence then.
-    if !pomodoro.Notifications.play(file) { let _ = pomodoro.Notifications.play(pomodoro.USUAL_TUNE.file()) }
+    if !pomodoro.Notifications.play(file) { let _ = pomodoro.Notifications.play(pomodoro.USUAL_SOUND.file()) }
 }
 
 /// Takes a file of your own, if it can be played.
-priv fn take_file(mut s: State, file: str) needs { pomodoro.Notifications, pomodoro.Storage } {
-    s.is_no_sound = !pomodoro.Notifications.play(file)
-    if s.is_no_sound { return }
-    s.settings.own_sound = try { .Some(pomodoro.Storage.keep_sound(file)?) } catch {
+priv fn use_own_sound(mut s: State, file: str) needs { pomodoro.Notifications, pomodoro.Storage } {
+    s.is_file_unusable = !pomodoro.Notifications.play(file)
+    if s.is_file_unusable { return }
+    s.settings.own_sound = try { .Some(pomodoro.Storage.keep_own_sound(file)?) } catch {
         pomodoro.Problem { .. } => {
-            s.is_no_sound = true
+            s.is_file_unusable = true
             return
         }
     }
-    s.settings.set_sound(s.asked_for, .Own)
+    s.settings.set_sound(s.asked_after, .Own)
     save(mut s)
 }
 
@@ -474,8 +474,8 @@ priv fn open_settings(mut s: State, page: Page) needs { pomodoro.desktop.AtLogin
 
 priv fn show_page(mut s: State, page: Page) {
     s.page = .Some(page)
-    s.sounds = .None
-    s.is_no_sound = false
+    s.sound_list = .None
+    s.is_file_unusable = false
     s.typing = .None
     s.is_naming = false
     if page is .Preset(_) {

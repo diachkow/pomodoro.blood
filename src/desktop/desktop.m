@@ -261,7 +261,7 @@ static NSWindow *window_called(const uint8_t *title, size_t length) {
 static NSString *g_chosen;
 
 // Asks for the file of a sound, on the window called `title`. Tells when you have chosen one.
-void pomodoro_desktop_ask_for_sound(const uint8_t *title, size_t length) {
+void pomodoro_desktop_ask_for_file(const uint8_t *title, size_t length) {
     NSWindow *window = window_called(title, length);
     if (!window) return;
     NSOpenPanel *files = [NSOpenPanel openPanel];
@@ -274,7 +274,7 @@ void pomodoro_desktop_ask_for_sound(const uint8_t *title, size_t length) {
 }
 
 // The file you chose last. Gives the length of its path, or 0 if it doesn't fit.
-size_t pomodoro_desktop_chosen(uint8_t *out, size_t room) {
+size_t pomodoro_desktop_chosen_file(uint8_t *out, size_t room) {
     const char *path = g_chosen.fileSystemRepresentation;
     size_t length = path ? strlen(path) : 0;
     if (length > room) return 0;
