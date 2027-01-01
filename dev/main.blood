@@ -17,7 +17,7 @@ pub fn main() -> u8 {
                 MovedClock
                 Notices.Logged
                 Shortcut.Pretended
-                pomodoro.Storage.File(std.path.join(FOLDER, "data"), std.path.join(FOLDER, "data/sound"))
+                pomodoro.Storage.File(std.path.join(FOLDER, "data"))
             } { pomodoro.panel.run("assets/fonts")? }
         } catch { problem => pomodoro.panel.complain(problem) }
     }
