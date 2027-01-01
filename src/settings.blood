@@ -14,7 +14,7 @@ pub struct Settings {
 pub const MOST_PRESETS: u64 = 4
 
 pub fn Settings.new() -> Settings {
-    Settings { presets: [Preset.new(25, 5, 15, 4), Preset.new(50, 10, 20, 3), Preset.new(40, 20, 30, 3)], chosen: 0 }
+    Settings { presets: [Preset.new("", Rhythm.new(25, 5, 15, 4)), Preset.new("", Rhythm.new(50, 10, 20, 3)), Preset.new("", Rhythm.new(40, 20, 30, 3))], chosen: 0 }
 }
 
 /// The settings with these presets instead, if there are any.
@@ -25,7 +25,7 @@ pub fn Settings.with_presets(move s: Settings, move presets: Vec<Preset>, chosen
     Settings { presets: move presets, chosen: std.num.min(chosen, last), ..move s }
 }
 
-pub fn Settings.preset(s: Settings) -> Preset { s.presets[s.chosen] }
+pub fn Settings.preset(s: Settings) -> Preset { s.presets[s.chosen].clone() }
 
 pub fn Settings.presets(s: Settings) -> [Preset] from s { s.presets.view_of() }
 
@@ -34,12 +34,12 @@ pub fn Settings.chosen(s: Settings) -> u64 { s.chosen }
 pub fn Settings.choose(mut s: Settings, at: u64) { if at < s.presets.len() { s.chosen = at } }
 
 /// Replaces the preset at this place, if there is one.
-pub fn Settings.change(mut s: Settings, at: u64, to: Preset) { if at < s.presets.len() { s.presets[at] = to } }
+pub fn Settings.change(mut s: Settings, at: u64, move to: Preset) { if at < s.presets.len() { s.presets[at] = move to } }
 
 pub fn Settings.has_room(s: Settings) -> bool { s.presets.len() < MOST_PRESETS }
 
 /// Adds one at the end.
-pub fn Settings.add(mut s: Settings, preset: Preset) { if s.has_room() { s.presets.push(preset) } }
+pub fn Settings.add(mut s: Settings, move preset: Preset) { if s.has_room() { s.presets.push(move preset) } }
 
 /// Puts the preset at `from` to the place `to`. The chosen one stays chosen.
 pub fn Settings.reorder(mut s: Settings, from_: u64, to: u64) {
@@ -54,7 +54,7 @@ pub fn moved_to(at: u64, from_: u64, to: u64) -> u64 {
 }
 
 /// The items with the one at `from_` put at `to`. Both have to be places of an item.
-pub fn moved<T: std.Copy>(items: [T], from_: u64, to: u64) -> Vec<T> {
+pub fn moved<T: std.Clone>(items: [T], from_: u64, to: u64) -> Vec<T> {
     // Backwards: the way from `to` to `from_` leads to where an item was.
     [items[moved_to(at, to, from_)].clone() for at in 0..items.len]
 }
@@ -62,6 +62,6 @@ pub fn moved<T: std.Copy>(items: [T], from_: u64, to: u64) -> Vec<T> {
 /// Removes the one at this place, unless it is the only one. If it was chosen, the one that takes its place is.
 pub fn Settings.remove(mut s: Settings, at: u64) {
     if s.presets.len() < 2 || at >= s.presets.len() { return }
-    s.presets = [s.presets[each] for each in 0..s.presets.len() if each != at]
+    s.presets = [s.presets[each].clone() for each in 0..s.presets.len() if each != at]
     if s.chosen > at || s.chosen == s.presets.len() { s.chosen -= 1 }
 }

@@ -9,6 +9,7 @@ What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds. T
 
 - **Red is focus, bone is rest, grey is what isn't chosen or is gone.** Bone is white by night and black by day. There is no other colour.
 - **A preset is a small moon.** A full one is an hour: first the focus in red, then the break in bone. So 50/10 and 40/20 look different, though they take equally long.
+- **In the panel every preset is a line,** as the commands below, since under a small moon there is room for five letters only. The moon stands in front of the name, and how long it takes on the right, unless the name says it already.
 - **The style is that of [blood-lang.org](https://blood-lang.org):** engraved pictures, rough stamps, a poster face for the time, small letters. The word blood, drops and splashes stay out.
 
 ## Look
@@ -22,7 +23,7 @@ The colours are in `src/panel/look.blood`, by role. Light and dark follow the sy
 - **Whatever you can press answers to the pointer:** the hand, and a change of its own. A stamp gets darker, a word redder, and everything else gets a ground.
 - **Commands are lines,** with their keys on the right, as in every menu of the Mac.
 - **The time** has a rim in the colour of the ground, which cuts it out of the moon. Every digit has a column of its own, so nothing trembles.
-- **The panel** is 280 points wide, and 358 high. While the timer runs it is 271, since there is less to choose from. The arrow on top adds 9, and always points at the icon.
+- **The panel** is 280 points wide, and 398 high with three presets, 28 for each of them. While the timer runs it is 271, since there is less to choose from. The arrow on top adds 9, and always points at the icon.
 - **The settings window** is 600 × 400 on every page, and can't be resized or minimised: without a place in the Dock, it would be hard to find again. On the left is a column for the pages, a little lighter. About has the moon of the panel in the upper right, and its words opposite, in the lower left.
 - **The app's icon** is the full moon with the leaves of a tomato. `tools/icon.swift` draws it, every size with cells of its own. It is the only tomato: the menu bar keeps its moon, which has to show the time.
 

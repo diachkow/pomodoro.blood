@@ -16,6 +16,8 @@ pub struct State {
     pub looks: pomodoro.mac.Looks
     pub settings: pomodoro.Settings
     pub timer: pomodoro.Timer = .Idle
+    /// The name of the preset that the timer was started with, if you gave it one.
+    pub doing: Option<str> = .None
     /// As of the last look at the clock.
     pub now: std.time.Timestamp
     /// Seconds from UTC to the clock on the wall.
@@ -48,6 +50,9 @@ pub struct State {
     pub fields: Vec<ui.TextField> = []
     /// The one the keyboard is in.
     pub typing: Option<pomodoro.Part> = .None
+    /// The name on that page, as typed, and whether the keyboard is in it.
+    pub name: ui.TextField = ui.TextField {}
+    pub is_naming: bool = false
     /// The button you hold.
     priv hold: Option<Hold> = .None
     /// Counts what you pressed, to tell a hold from the one before it.
@@ -60,7 +65,7 @@ pub struct State {
 
 /// A preset on its way to another place. Until `is_held`, it may still be a click.
 @derive(Copy)
-pub struct Drag { pub from_: u64, pub to: u64, pub dx: f32 = 0.0, pub is_held: bool = false }
+pub struct Drag { pub from_: u64, pub to: u64, pub dy: f32 = 0.0, pub is_held: bool = false }
 
 /// The menu of the preset at `at`, with its corner at this point of the panel. Without one it is under the preset.
 @derive(Copy)
@@ -101,11 +106,14 @@ pub enum Msg {
     /// The keyboard came into this number, or left it.
     Typing(pomodoro.Part)
     Settle(pomodoro.Part)
+    Rename(ui.FieldChange)
+    /// The keyboard came into the name, or left it.
+    Naming(bool)
     Grab(u64)
-    Drag { dx: f32 }
+    Drag { dy: f32 }
     Drop
-    /// Puts the preset at this place one further.
-    Shift { at: u64, right: bool }
+    /// Puts the preset at this place one further down or up.
+    Shift { at: u64, down: bool }
     OpenMenu(Menu)
     CloseMenu
     Reach(Goal)
@@ -175,7 +183,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
                 s.tags.push(tag)
                 break
             } }
-            s.settings.add(pomodoro.Preset.new(15, 5, 15, 4))
+            s.settings.add(pomodoro.Preset.new("", pomodoro.Rhythm.new(15, 5, 15, 4)))
             save(mut s)
             show(mut s, .Preset(s.settings.presets().len - 1))
         }
@@ -207,7 +215,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             let digits = ""
             for ch in s.fields[place_of(part)].value.chars() { if ch >= 48 && ch <= 57 && digits.len() < 2 { digits.push(std.text.from_scalar(ch)) } }
             if digits != s.fields[place_of(part)].value { s.fields[place_of(part)].set(digits) }
-            if typed(s.fields[place_of(part)], part) is .Some(count) { change_preset(mut s, edited(s).with(part, count)) }
+            if typed(s.fields[place_of(part)], part) is .Some(count) { change_rhythm(mut s, edited(s).rhythm.with(part, count)) }
         }
         .Typing(part) => {
             s.typing = .Some(part)
@@ -218,24 +226,34 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             settle(mut s, part)
             if s.typing == .Some(part) { s.typing = .None }
         }
+        .Rename(change) => {
+            let _ = s.name.apply_change(change)
+            let short = pomodoro.first_letters(s.name.value)
+            if short != s.name.value { s.name.set(short) }
+            change_preset(mut s, pomodoro.Preset.new(s.name.value, edited(s).rhythm))
+        }
+        .Naming(is_naming) => {
+            s.is_naming = is_naming
+            if is_naming { s.name.select_all() } else { fill_name(mut s) }
+        }
         .Grab(at) => {
             s.presses += 1
             s.drag = .Some(Drag { from_: at, to: at })
             cmds.after(std.time.millis(220), .StillHeld(s.presses))
         }
-        .Drag { dx } => if s.drag is .Some(drag) {
+        .Drag { dy } => if s.drag is .Some(drag) {
             let last = (s.settings.presets().len - 1).to_f32()
-            let to = std.f32.clamp((drag.from_.to_f32() + dx / pitch(s)).round(), 0.0, last).to_u64()
-            s.drag = .Some(Drag { dx, to, is_held: drag.is_held || dx.abs() > 4.0, ..drag })
+            let to = std.f32.clamp((drag.from_.to_f32() + dy / ROW).round(), 0.0, last).to_u64()
+            s.drag = .Some(Drag { dy, to, is_held: drag.is_held || dy.abs() > 4.0, ..drag })
         }
         .Drop => {
             if s.drag is .Some(drag) { if drag.is_held { reorder(mut s, drag.from_, drag.to) } else { pick(mut s, drag.from_) } }
             s.drag = .None
             s.presses += 1
         }
-        .Shift { at, right } => {
+        .Shift { at, down } => {
             let last = s.settings.presets().len - 1
-            reorder(mut s, at, if right { std.num.min(at + 1, last) } else { at.saturating_sub(1) })
+            reorder(mut s, at, if down { std.num.min(at + 1, last) } else { at.saturating_sub(1) })
         }
         .OpenMenu(menu) => if s.timer is .Idle && menu.at < s.tags.len() {
             let_go(mut s)
@@ -290,27 +308,35 @@ priv fn typed(field: ui.TextField, part: pomodoro.Part) -> Option<u64> {
 
 /// Writes the number that counts into its field.
 priv fn fill(mut s: State, part: pomodoro.Part) {
-    let text = "${edited(s).get(part)}"
+    let text = "${edited(s).rhythm.get(part)}"
     if s.fields[place_of(part)].value != text { s.fields[place_of(part)].set(text) }
     // So that you can type over it.
     if s.typing == .Some(part) { s.fields[place_of(part)].select_all() }
 }
 
+/// Writes the name that counts into its field.
+priv fn fill_name(mut s: State) {
+    let name = edited(s).own_name() ?? ""
+    if s.name.value != name { s.name.set(name) }
+}
+
 /// The preset on the page of a preset.
-priv fn edited(s: State) -> pomodoro.Preset { if s.page is .Some(.Preset(at)) { s.settings.presets()[at] } else { s.settings.preset() } }
+priv fn edited(s: State) -> pomodoro.Preset { if s.page is .Some(.Preset(at)) { s.settings.presets()[at].clone() } else { s.settings.preset() } }
 
 /// Changes that one. The timer goes on with what it started with.
-priv fn change_preset(mut s: State, preset: pomodoro.Preset) needs { pomodoro.Storage } {
+priv fn change_preset(mut s: State, move preset: pomodoro.Preset) needs { pomodoro.Storage } {
     if s.page is .Some(.Preset(at)) && edited(s) != preset {
-        s.settings.change(at, preset)
+        s.settings.change(at, move preset)
         save(mut s)
     }
 }
 
+priv fn change_rhythm(mut s: State, rhythm: pomodoro.Rhythm) needs { pomodoro.Storage } { change_preset(mut s, edited(s).with(rhythm)) }
+
 /// Too much becomes the most there can be. Nothing at all changes nothing.
 priv fn settle(mut s: State, part: pomodoro.Part) needs { pomodoro.Storage } {
     let text = s.fields[place_of(part)].value.clone()
-    if typed(s.fields[place_of(part)], part) is .None && !text.is_empty() { change_preset(mut s, edited(s).with(part, std.num.parse_u64(text) ?? 1)) }
+    if typed(s.fields[place_of(part)], part) is .None && !text.is_empty() { change_rhythm(mut s, edited(s).rhythm.with(part, std.num.parse_u64(text) ?? 1)) }
     fill(mut s, part)
 }
 
@@ -326,12 +352,16 @@ priv fn show(mut s: State, page: Page) needs { pomodoro.mac.AtLogin } {
 priv fn turn_to(mut s: State, page: Page) {
     s.page = .Some(page)
     s.typing = .None
-    if page is .Preset(_) { s.fields = [ui.TextField { value: "${edited(s).get(part)}" } for part in pomodoro.PARTS] }
+    s.is_naming = false
+    if page is .Preset(_) {
+        s.fields = [ui.TextField { value: "${edited(s).rhythm.get(part)}" } for part in pomodoro.PARTS]
+        s.name = ui.TextField { value: edited(s).own_name() ?? "" }
+    }
 }
 
 priv fn step(mut s: State, part: pomodoro.Part, more: bool) needs { pomodoro.Storage } {
-    let count = edited(s).get(part)
-    change_preset(mut s, edited(s).with(part, if more { count + 1 } else { count - 1 }))
+    let count = edited(s).rhythm.get(part)
+    change_rhythm(mut s, edited(s).rhythm.with(part, if more { count + 1 } else { count - 1 }))
     fill(mut s, part)
 }
 
@@ -367,7 +397,8 @@ priv fn pass_time(mut s: State) needs { pomodoro.Notices, std.sys.Clock } {
 
 priv fn toggle(mut s: State) needs { pomodoro.Notices } {
     if s.timer is .Idle {
-        s.timer = pomodoro.Timer.start(s.settings.preset(), s.now)
+        s.timer = pomodoro.Timer.start(s.settings.preset().rhythm, s.now)
+        s.doing = s.settings.preset().own_name()
         // Now you know what for.
         pomodoro.Notices.ask()
     } else { s.timer = s.timer.toggle(s.now) }

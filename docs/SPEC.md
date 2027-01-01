@@ -4,8 +4,9 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 
 ## The timer
 
-- **A preset** says how long you focus and how long you rest: `25/5`. It also has a long break, and how many rounds of focus come before it.
+- **A preset** says how long you focus and how long you rest: `25/5`. It also has a long break, and how many rounds of focus come before it. You can give it a name of up to 14 letters, such as `deep work`. Without one it is called `25/5`.
 - **Start** begins with the first round. After every focus there is a break, and after the last round of the set a long one. Then the set begins again.
+- **While you focus,** the panel says which round it is and when it ends: `deep work 2/3 until 17:21`.
 - **Pause** keeps what is left. **Skip** goes on to the next interval, which starts at once. **Stop** goes back to the beginning.
 - **When an interval ends** you hear a sound and see a notification. Then the break starts by itself, but the next focus waits for you. Both can be changed.
 - The button in the notification skips the break, or starts what waits. A click on the notification opens the panel.
@@ -16,8 +17,8 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 
 - At first there are 25/5, 50/10 and 40/20. You can have up to four. One always stays.
 - **A click with the right button** opens a menu on a preset, where the pointer is: edit, which opens the settings window on that preset, or delete. ⌃ and a click does too, and ⌃Return for the one the keyboard is on.
-- **A change counts at once,** as everywhere in the settings. Only the timer goes on with what it started with, until you start again. `+` adds one of 15/5 and opens it.
-- Drag them into the order you like, or move the one the keyboard is on with ⌥← and ⌥→.
+- **A change counts at once,** as everywhere in the settings. Only the timer goes on with what it started with, until you start again. "new preset" there adds one of 15/5 and opens it.
+- Drag them into the order you like, or move the one the keyboard is on with ⌥↑ and ⌥↓.
 - Type a number, or press − and + for one more or less. Holding them goes on until you let go, and gets faster. ↑ and ↓ do the same in the field. Too much becomes the most there can be.
 - Focus and the long break take 1 to 60 minutes, a break 1 to 30, and a set 1 to 8 rounds.
 - The one you used last is chosen the next time.

@@ -3,7 +3,7 @@ namespace pomodoro.panel
 
 /// What is left, as `16:24`. A second that has begun still counts.
 priv fn clock(s: State) -> str {
-    let left = if s.timer is .Idle { s.settings.preset().get(.Focus).to_i64() * 60 } else { seconds_left(s) }
+    let left = if s.timer is .Idle { s.settings.preset().rhythm.get(.Focus).to_i64() * 60 } else { seconds_left(s) }
     "${two(left / 60)}:${two(left % 60)}"
 }
 
@@ -22,8 +22,11 @@ priv fn is_resting(s: State) -> bool { if s.timer.interval() is .Some(i) { !(i.p
 /// What is going on, under the time.
 priv fn line(s: State) -> str {
     match s.timer {
-        .Idle => if s.could_not_save { "settings could not be saved" } else { "then ${s.settings.preset().get(.Rest)} min of rest" }
-        .Running { .. } => "${if is_resting(s) { "rest" } else { "focus" }} until ${time_in(s, s.timer.left(s.now))}"
+        .Idle => if s.could_not_save { "could not save settings" } else { "then ${s.settings.preset().rhythm.get(.Rest)} min of rest" }
+        .Running { interval, .. } => {
+            let what = if is_resting(s) { "rest" } else { "${s.doing ?? "focus"} ${interval.round}/${interval.rhythm.get(.Rounds)}" }
+            "$what until ${time_in(s, s.timer.left(s.now))}"
+        }
         .Paused { .. } => if s.timer.is_waiting() { if is_resting(s) { "time for a break" } else { "the break is over" } } else { "paused" }
     }
 }
@@ -32,7 +35,7 @@ priv fn line(s: State) -> str {
 priv fn spoken(s: State) -> str {
     let left = seconds_left(s)
     match s.timer {
-        .Idle => "${s.settings.preset().get(.Focus)} minutes"
+        .Idle => "${s.settings.preset().rhythm.get(.Focus)} minutes"
         .Running { .. } | .Paused { .. } => "${if is_resting(s) { "Rest" } else { "Focus" }}, ${left / 60} minutes ${left % 60} seconds left"
     }
 }
@@ -56,7 +59,7 @@ priv fn deed(s: State) -> str {
 /// What a notification says about the interval that just ended.
 priv fn news(s: State, ended: pomodoro.Interval) -> (str, str, Option<pomodoro.Offer>) {
     if !(ended.phase is .Focus) {
-        return ("The break is over", "Next: ${ended.preset.name()}", if s.timer.is_waiting() { .Some(.Start) } else { .None })
+        return ("The break is over", "Next: ${s.doing ?? ended.rhythm.pair()}", if s.timer.is_waiting() { .Some(.Start) } else { .None })
     }
     let minutes = ended.next().length() / 60_000_000_000
     match s.timer {
