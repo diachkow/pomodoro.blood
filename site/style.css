@@ -52,10 +52,12 @@ h3 { font-size: 17px; font-weight: 700; }
 .time { position: relative; font-size: min(15.6vw, 40vh); line-height: 1; margin-left: -.02em; white-space: nowrap; }
 .time > span { display: block; } .time b { display: inline-block; width: .494em; text-align: center; font-weight: 400; } .time b.k { width: .242em; }
 .time .rim { position: absolute; inset: 0; color: var(--ground); -webkit-text-stroke: .06em var(--ground); stroke-linejoin: round; } .time .fill { position: relative; }
-.controls { display: flex; align-items: flex-end; gap: 28px; height: 78px; margin-top: 18px; } #go { margin-left: auto; }
-.presets { display: flex; gap: 12px; margin-left: -8px; } .presets button { padding: 8px; color: var(--quiet); } .presets [aria-pressed=true] { color: var(--ink); font-weight: 700; }
-.presets canvas { display: block; margin: 0 auto 4px; width: 36px; height: 36px; image-rendering: pixelated; }
-@media (hover: hover) { .presets button:hover { background: var(--page); color: var(--ink); } }
+/* As in the app: the presets are lines below start, and while the timer runs there is only what you can do with it. */
+.controls { display: grid; grid: "says go" auto "list list" 1fr / 1fr auto; row-gap: 16px; align-items: start; height: 196px; margin-top: 10px; } #says { grid-area: says; justify-self: start; padding-right: 10px; background: var(--ground); } #go { grid-area: go; margin-top: 8px; }
+.running .controls { grid: "says says says" 40px "go skip stop" auto / auto 1fr auto; align-items: center; align-content: start; } .running #go { margin-top: 0; } #skip { justify-self: center; }
+.presets { grid-area: list; margin: 0 -12px; } .presets button { display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px; border-radius: 8px; } .presets [aria-pressed=true] { font-weight: 700; }
+.presets canvas { display: block; width: 28px; height: 28px; image-rendering: pixelated; }
+@media (hover: hover) { .presets button:hover { background: var(--page); } }
 
 /* The part that moves */
 main { position: relative; padding-top: var(--bar-h); pointer-events: none; } main > * { pointer-events: auto; }
@@ -80,11 +82,11 @@ h3 { padding-top: 32px; }
 
 @media (max-width: 860px) {
   nav a:not([href="#install"]) { display: none; } .bar { gap: 20px; }
-  .stage { position: relative; inset: auto; height: 46svh; min-height: 330px; }
-  .time { font-size: min(34vw, 22svh); } .controls { height: 70px; margin-top: 8px; gap: 20px; } .presets { gap: 0; } .panel { bottom: 16px; }
+  .stage { position: relative; inset: auto; height: 50svh; min-height: 360px; }
+  .time { font-size: min(34vw, 22svh); } .controls { height: 164px; margin-top: 4px; row-gap: 8px; } #go { margin-top: 2px; } .presets button { height: 34px; } .panel { bottom: 12px; }
   .part { width: 100%; padding-block: 72px; } .hero { min-height: 0; padding-block: 36px 40px; } .part > * + * { margin-top: 20px; }
   h1 { font-size: min(44px, 12vw); } .lead { font-size: 18px; }
   .stamp { padding: 13px 18px; } .shots { justify-content: center; } .command { flex-direction: column; align-items: flex-start; gap: 0; padding-top: 16px; }
 }
 @media (max-width: 350px) { nav { display: none; } }
-html:not(.js) .controls { display: none; }
+html:not(.js) .controls button { display: none; }
