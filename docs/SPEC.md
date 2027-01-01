@@ -50,7 +50,7 @@ They have a window of their own, with a column on the left: the general ones, so
 
 If macOS doesn't allow notifications, the settings say so in place of the switch, with a link to where you can.
 
-These are saved at once, in `~/Library/Application Support/Pomodoro/settings.json`. If that file can't be understood, it is kept as `settings.json.broken`, and the app starts with the usual settings.
+These are saved at once, in `~/Library/Application Support/Pomodoro/settings.json`. If that file can't be understood, it is kept as `settings.json.broken`, and the app starts with the usual settings. If it can't be read at all, the app says why and doesn't start, so that nothing replaces it.
 
 ## Left out on purpose
 

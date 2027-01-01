@@ -142,7 +142,7 @@ priv fn settings_window(s: State) -> ui.app.WindowSpec {
     }
 }
 
-/// For whoever looks into the system's log. There is no window to say it in.
+/// For whoever looks into the log. Gives the exit code.
 pub fn complain(problem: pomodoro.Problem) -> u8 needs { std.sys.Stdio } {
     std.sys.Stdio.eprintln("pomodoro: ${problem.reason}")
     1

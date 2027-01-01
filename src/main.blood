@@ -10,6 +10,12 @@ pub fn main() -> u8 {
                 pomodoro.mac.Notices.Live
                 pomodoro.mac.Shortcut.Live
             } { pomodoro.panel.run(std.path.join(pomodoro.mac.resources(), "fonts"))? }
-        } catch { problem => pomodoro.panel.complain(problem) }
+        } catch {
+            problem => {
+                // Or the moon would just never appear: nobody sees what an app prints.
+                pomodoro.mac.Mac.complain(problem.reason)
+                pomodoro.panel.complain(problem)
+            }
+        }
     }
 }

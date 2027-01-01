@@ -24,6 +24,8 @@ pub extern service Mac {
     priv fn bring(title: [u8]) = "pomodoro_mac_to_front";
     /// Gives the keyboard back to the app you came from, once our window is gone.
     fn go_back() = "pomodoro_mac_go_back";
+    /// Says why the app could not start, and waits until you have read it.
+    fn complain(reason: [u8]) = "pomodoro_mac_complain";
     /// Opens a link in the app it belongs to.
     fn visit(link: [u8]) = "pomodoro_mac_visit";
     priv fn ask_on(title: [u8]) = "pomodoro_mac_ask_for_sound";

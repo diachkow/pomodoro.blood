@@ -300,6 +300,16 @@ void pomodoro_mac_go_back(void) {
     [g_before activateWithOptions:0];
 }
 
+// Says why the app could not start, and waits until you have read it. Works before `start` too.
+void pomodoro_mac_complain(const uint8_t *reason, size_t length) {
+    NSString *text = [[NSString alloc] initWithBytes:reason length:length encoding:NSUTF8StringEncoding];
+    [NSApplication.sharedApplication activateIgnoringOtherApps:YES];
+    NSAlert *alert = [NSAlert new];
+    alert.messageText = @"pomodoro.blood could not start";
+    if (text.length > 0) alert.informativeText = [[[text substringToIndex:1] uppercaseString] stringByAppendingFormat:@"%@.", [text substringFromIndex:1]];
+    [alert runModal];
+}
+
 // Opens it in the app it belongs to: the browser, the mail or the settings of the Mac.
 void pomodoro_mac_visit(const uint8_t *link, size_t length) {
     NSURL *url = [NSURL URLWithString:[[NSString alloc] initWithBytes:link length:length encoding:NSUTF8StringEncoding]];
