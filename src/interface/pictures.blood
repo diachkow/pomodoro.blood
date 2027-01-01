@@ -72,7 +72,7 @@ priv fn Subject.engrave(subject: Subject) -> Picture {
 
 /// Every picture the popover can show right now.
 priv fn popover_subjects(s: State) -> Vec<(Slot, Subject)> {
-    let dark = s.looks.dark
+    let dark = s.appearance.dark
     let wanted = listed(s)
     wanted.push((.Moon, .Moon { is_red: !is_break(s), dark }))
     for word in [Word.Start, .Resume] {
@@ -85,7 +85,7 @@ priv fn popover_subjects(s: State) -> Vec<(Slot, Subject)> {
 
 /// The same for the settings window. Its moon is always red.
 priv fn settings_subjects(s: State) -> Vec<(Slot, Subject)> {
-    let dark = s.looks.dark
+    let dark = s.appearance.dark
     let wanted = listed(s)
     wanted.push((.Moon, .Moon { is_red: true, dark }))
     wanted.push((.Edited, .Small { rhythm: edited(s).rhythm, is_selected: true, cells: EDITED, dark }))
@@ -98,7 +98,7 @@ priv fn listed(s: State) -> Vec<(Slot, Subject)> {
     let at: u64 = 0
     for preset in s.settings.presets() {
         for is_selected in [false, true] {
-            let moon = Subject.Small { rhythm: preset.rhythm, is_selected, cells: LISTED, dark: s.looks.dark }
+            let moon = Subject.Small { rhythm: preset.rhythm, is_selected, cells: LISTED, dark: s.appearance.dark }
             wanted.push((.Listed { tag: s.tags[at], is_selected }, moon))
         }
         at += 1

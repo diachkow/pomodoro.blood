@@ -1,4 +1,4 @@
-// The icon in the menu bar, how its popover looks and where it goes, the settings window, and light or dark.
+// The icon in the menu bar, how the popover looks and where it goes, the settings window, and light or dark.
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
 #import <QuartzCore/QuartzCore.h>
@@ -335,7 +335,7 @@ size_t pomodoro_desktop_resources(uint8_t *out, size_t room) {
 }
 
 // Bit 0 is dark, 1 Reduce Motion.
-uint32_t pomodoro_desktop_looks(void) {
+uint32_t pomodoro_desktop_appearance(void) {
     NSAppearanceName best = [NSApp.effectiveAppearance
         bestMatchFromAppearancesWithNames:@[ NSAppearanceNameAqua, NSAppearanceNameDarkAqua ]];
     return ([best isEqual:NSAppearanceNameDarkAqua] ? 1u : 0u)

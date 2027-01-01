@@ -21,7 +21,7 @@ priv const FIELD: f32 = NUMBER + UNIT + 2.0 * SIDE + 5.0
 
 pub fn draw_settings(s: State, mut v: ui.View<Msg>) {
     let .Some(page) = s.page else { return }
-    let p = palette(s.looks.dark)
+    let p = palette(s.appearance.dark)
     v.row("window", ui.Box { style: v.style(ui.Style { bg: .Some(p.ground) }), w: .Fill, h: .Fill }) { mut v =>
         sidebar(s, p, page, mut v)
         match page {

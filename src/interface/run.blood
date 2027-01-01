@@ -6,7 +6,7 @@ pub fn run(fonts: str) -> u8
     fails { pomodoro.Problem } {
     let wake = pomodoro.desktop.Desktop.start()
     if wake < 0 { fail pomodoro.Problem { reason: "could not listen to macOS" } }
-    let s = State.new(pomodoro.desktop.looks(), pomodoro.Storage.load()?)
+    let s = State.new(pomodoro.desktop.appearance(), pomodoro.Storage.load()?)
     let r = ui.app.Runner.open<Window, Msg>()
     defer r.close()
     r.set_quit_policy(.Explicit)
@@ -53,9 +53,9 @@ pub fn run(fonts: str) -> u8
             s.notifications_off = notifications_off
             r.invalidate_all()
         }
-        let looks = pomodoro.desktop.looks()
-        if looks != s.looks {
-            s.looks = looks
+        let appearance = pomodoro.desktop.appearance()
+        if appearance != s.appearance {
+            s.appearance = appearance
             r.invalidate_all()
         }
         pass_time(mut s)
@@ -85,7 +85,7 @@ pub fn run(fonts: str) -> u8
             pomodoro.desktop.Desktop.go_back()
         }
         find_keyboard(mut s, mut r)
-        if s.is_popover_open { pomodoro.desktop.shape_popover(TITLE, ARROW, edge_of(s.looks.dark)) }
+        if s.is_popover_open { pomodoro.desktop.shape_popover(TITLE, ARROW, edge_of(s.appearance.dark)) }
     }
     0
 }
@@ -126,8 +126,8 @@ priv fn popover_spec(s: State) -> ui.app.WindowSpec {
             close: .Ask
             visible: s.is_popover_open
         }
-        theme: if s.looks.dark { .Dark } else { .Light }
-        motion: if s.looks.less_motion { .Reduced } else { .Full }
+        theme: if s.appearance.dark { .Dark } else { .Light }
+        motion: if s.appearance.less_motion { .Reduced } else { .Full }
     }
 }
 
@@ -135,8 +135,8 @@ priv fn settings_spec(s: State) -> ui.app.WindowSpec {
     let size = ui.Size { w: SETTINGS_WIDTH, h: SETTINGS_HEIGHT }
     ui.app.WindowSpec {
         kind: .Standard { initial_size: size, min: .Some(size), close: .Ask }
-        theme: if s.looks.dark { .Dark } else { .Light }
-        motion: if s.looks.less_motion { .Reduced } else { .Full }
+        theme: if s.appearance.dark { .Dark } else { .Light }
+        motion: if s.appearance.less_motion { .Reduced } else { .Full }
     }
 }
 

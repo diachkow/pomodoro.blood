@@ -17,7 +17,7 @@ pub enum Switch { AutoStartBreaks, AutoStartFocus, Notifies, AtLogin }
 pub enum Choice { Moon { is_red: bool }, Time(pomodoro.TimeShown) }
 
 pub struct State {
-    pub looks: pomodoro.desktop.Looks
+    pub appearance: pomodoro.desktop.Appearance
     pub settings: pomodoro.Settings
     pub timer: pomodoro.Timer = .Idle
     /// The name of the preset that the timer was started with, if you gave it one.
@@ -164,11 +164,11 @@ priv const MOMENT: u64 = 300_000_000
 priv const ESCAPE: u64 = 53
 priv const BACKSPACE: u64 = 51
 
-pub fn State.new(looks: pomodoro.desktop.Looks, move settings: pomodoro.Settings) -> State
+pub fn State.new(appearance: pomodoro.desktop.Appearance, move settings: pomodoro.Settings) -> State
     needs { pomodoro.desktop.AtLogin, pomodoro.desktop.Desktop, std.sys.Clock } {
     let tags = [at for at in 0..settings.presets().len]
     let key_name = if settings.shortcut is .Some(shortcut) { pomodoro.desktop.key_name(shortcut) } else { "" }
-    State { looks, key_name, settings: move settings, tags, now: std.sys.Clock.wall(), opens_at_login: pomodoro.desktop.AtLogin.is_on(), version: pomodoro.desktop.version() }
+    State { appearance, key_name, settings: move settings, tags, now: std.sys.Clock.wall(), opens_at_login: pomodoro.desktop.AtLogin.is_on(), version: pomodoro.desktop.version() }
 }
 
 pub fn State.is_on(s: State, which: Switch) -> bool {

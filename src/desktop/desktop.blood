@@ -3,12 +3,12 @@ namespace pomodoro.desktop
 /// All of this belongs to the main thread.
 pub extern service Desktop {
     /// Call once, before the first window opens. Gives a descriptor that becomes readable when there is an event, or when the
-    /// looks changed.
+    /// appearance changed.
     fn start() -> i32 = "pomodoro_desktop_start";
     /// Call once, after the first window opened.
     fn show_icon() = "pomodoro_desktop_show_icon";
     priv fn next(mut what: u32) -> bool = "pomodoro_desktop_next";
-    priv fn looks_bits() -> u32 = "pomodoro_desktop_looks";
+    priv fn appearance_bits() -> u32 = "pomodoro_desktop_appearance";
     priv fn place_under_icon(width: f32, mut x: f32, mut top: f32) = "pomodoro_desktop_place_under_icon";
     priv fn shape_window(title: [u8], arrow: f32, edge: u32) = "pomodoro_desktop_shape_popover";
     /// Shows the icon in the menu bar, and `text` next to it. The icon is a square of cells, row by row: 1 is red, 2 is white, or
@@ -91,11 +91,11 @@ pub fn events() -> Vec<Event> needs { Desktop } {
 }
 
 @derive(Copy, Eq)
-pub struct Looks { pub dark: bool, pub less_motion: bool }
+pub struct Appearance { pub dark: bool, pub less_motion: bool }
 
-pub fn looks() -> Looks needs { Desktop } {
-    let bits = Desktop.looks_bits()
-    Looks { dark: (bits & 1) != 0, less_motion: (bits & 2) != 0 }
+pub fn appearance() -> Appearance needs { Desktop } {
+    let bits = Desktop.appearance_bits()
+    Appearance { dark: (bits & 1) != 0, less_motion: (bits & 2) != 0 }
 }
 
 /// The left and the top edge of a popover. macOS counts from the bottom of the screen.
