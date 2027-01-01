@@ -18,8 +18,8 @@ pub fn main() -> u8 {
                 Notices.Logged
                 Shortcut.Pretended
                 pomodoro.Storage.File(std.path.join(FOLDER, "data"))
-            } { pomodoro.panel.run("assets/fonts")? }
-        } catch { problem => pomodoro.panel.complain(problem) }
+            } { pomodoro.interface.run("assets/fonts")? }
+        } catch { problem => pomodoro.interface.complain(problem) }
     }
 }
 

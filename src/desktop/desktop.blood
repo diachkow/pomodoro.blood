@@ -10,7 +10,7 @@ pub extern service Desktop {
     priv fn next(mut what: u32) -> bool = "pomodoro_desktop_next";
     priv fn looks_bits() -> u32 = "pomodoro_desktop_looks";
     priv fn place_under_icon(width: f32, mut x: f32, mut top: f32) = "pomodoro_desktop_place_under_icon";
-    priv fn dress_window(title: [u8], arrow: f32, edge: u32) = "pomodoro_desktop_dress";
+    priv fn shape_window(title: [u8], arrow: f32, edge: u32) = "pomodoro_desktop_shape_popover";
     /// Shows the icon in the menu bar, and `text` next to it. The icon is a square of cells, row by row: 1 is red, 2 is white, or
     /// black on a light menu bar, and 0 is nothing. A `plain` one has the colour of the icons next to it instead.
     fn show_timer(cells: [u8], plain: bool, text: [u8], spoken: [u8]) = "pomodoro_desktop_show_timer";
@@ -36,7 +36,7 @@ pub extern service Desktop {
     priv fn open_at_login(on: bool) -> bool = "pomodoro_desktop_open_at_login";
 }
 
-/// Something you did outside the panel.
+/// Something you did outside the popover.
 @derive(Copy, Eq)
 pub enum Event {
     /// You clicked the icon in the menu bar.
@@ -98,7 +98,7 @@ pub fn looks() -> Looks needs { Desktop } {
     Looks { dark: (bits & 1) != 0, less_motion: (bits & 2) != 0 }
 }
 
-/// The left and the top edge of a panel. macOS counts from the bottom of the screen.
+/// The left and the top edge of a popover. macOS counts from the bottom of the screen.
 @derive(Copy, Eq)
 pub struct Corner { pub x: f32 = 0.0, pub top: f32 = 0.0 }
 
@@ -108,9 +108,9 @@ pub fn under_icon(width: f32) -> Corner needs { Desktop } {
     at
 }
 
-/// Cuts the panel called `title` to its shape: round corners, and an arrow of this height at the top that points at the icon.
+/// Cuts the popover called `title` to its shape: round corners, and an arrow of this height at the top that points at the icon.
 /// `edge` is the colour of the line around it, as in `0x2c2a28`. Call it after everything that may have changed one of them.
-pub fn dress(title: str, arrow: f32, edge: u32) needs { Desktop } { Desktop.dress_window(title, arrow, edge) }
+pub fn shape_popover(title: str, arrow: f32, edge: u32) needs { Desktop } { Desktop.shape_window(title, arrow, edge) }
 
 /// Brings the window called `title` to the front, with the keyboard, and fixes its size. Call it once the window is open.
 pub fn to_front(title: str) needs { Desktop } { Desktop.bring(title) }

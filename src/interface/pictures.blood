@@ -1,5 +1,5 @@
 /// The engraved pictures as images on the graphics card. Made again only when something about them changes.
-namespace pomodoro.panel
+namespace pomodoro.interface
 
 /// What a picture shows. The same subject always gives the same picture.
 @derive(Copy, Eq)
@@ -70,8 +70,8 @@ priv fn Subject.engrave(subject: Subject) -> Picture {
     }
 }
 
-/// Every picture the panel can show right now.
-priv fn subjects(s: State) -> Vec<(Slot, Subject)> {
+/// Every picture the popover can show right now.
+priv fn popover_subjects(s: State) -> Vec<(Slot, Subject)> {
     let dark = s.looks.dark
     let wanted = listed(s)
     wanted.push((.Moon, .Moon { is_red: !is_resting(s), dark }))
@@ -84,7 +84,7 @@ priv fn subjects(s: State) -> Vec<(Slot, Subject)> {
 }
 
 /// The same for the settings window. Its moon is always red.
-priv fn window_subjects(s: State) -> Vec<(Slot, Subject)> {
+priv fn settings_subjects(s: State) -> Vec<(Slot, Subject)> {
     let dark = s.looks.dark
     let wanted = listed(s)
     wanted.push((.Moon, .Moon { is_red: true, dark }))
@@ -107,8 +107,8 @@ priv fn listed(s: State) -> Vec<(Slot, Subject)> {
 }
 
 /// Both bring the pictures of a window up to date, and give whether any of them changed.
-priv fn prepare(mut s: State, mut w: ui.Window) -> bool needs { ui.WindowHost } { print(mut s.pictures, subjects(s), mut w) }
-priv fn prepare_window(mut s: State, mut w: ui.Window) -> bool needs { ui.WindowHost } { print(mut s.window_pictures, window_subjects(s), mut w) }
+priv fn prepare_popover(mut s: State, mut w: ui.Window) -> bool needs { ui.WindowHost } { print(mut s.popover_pictures, popover_subjects(s), mut w) }
+priv fn prepare_settings(mut s: State, mut w: ui.Window) -> bool needs { ui.WindowHost } { print(mut s.settings_pictures, settings_subjects(s), mut w) }
 
 priv fn print(mut pictures: Pictures, wanted: [(Slot, Subject)], mut w: ui.Window) -> bool needs { ui.WindowHost } {
     if pictures.prints.is_empty() { pictures.prints = [Print {} for _ in 0..place(.Stamp { word: .Resume, is_red: true, is_hovered: true }) + 1] }

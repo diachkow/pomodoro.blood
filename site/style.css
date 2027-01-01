@@ -3,7 +3,7 @@
 @font-face { font-family: OpenMono; src: url(fonts/openmono-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: OpenMono; src: url(fonts/openmono-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
 
-/* The colours of the app, from src/panel/look.blood. */
+/* The colours of the app, from src/interface/look.blood. */
 :root {
   color-scheme: light dark;
   --ground: #efede7; --page: #e2dfd7; --bar: #faf9f6; --ink: #14120f; --quiet: #5a554d; --link: #a80f26; --bone: #14120f; --on-bone: #efede7;
@@ -42,7 +42,7 @@ h3 { font-size: 17px; font-weight: 700; }
 /* The part that stays */
 .stage { position: fixed; z-index: 0; inset: var(--bar-h) 0 0 55%; background: var(--ground); overflow: hidden; }
 #moon { position: absolute; inset: 0; image-rendering: pixelated; }
-.panel { position: absolute; inset: auto var(--side) clamp(20px, 4vh, 40px); }
+.popover { position: absolute; inset: auto var(--side) clamp(20px, 4vh, 40px); }
 .time { position: relative; font-size: min(15.6vw, 40vh); line-height: 1; margin-left: -.02em; white-space: nowrap; }
 .time > span { display: block; } .time b { display: inline-block; width: .494em; text-align: center; font-weight: 400; } .time b.k { width: .242em; }
 .time .rim { position: absolute; inset: 0; color: var(--ground); -webkit-text-stroke: .06em var(--ground); stroke-linejoin: round; } .time .fill { position: relative; }
@@ -77,7 +77,7 @@ h3 { padding-top: 32px; }
 @media (max-width: 860px) {
   nav a:not([href="#install"]) { display: none; } .bar { gap: 20px; }
   .stage { position: relative; inset: auto; height: 50svh; min-height: 360px; }
-  .time { font-size: min(34vw, 22svh); } .controls { height: 164px; margin-top: 4px; row-gap: 8px; } #go { margin-top: 2px; } .presets button { height: 34px; } .panel { bottom: 12px; }
+  .time { font-size: min(34vw, 22svh); } .controls { height: 164px; margin-top: 4px; row-gap: 8px; } #go { margin-top: 2px; } .presets button { height: 34px; } .popover { bottom: 12px; }
   .part { width: 100%; padding-block: 72px; } .hero { min-height: 0; padding-block: 36px 40px; } .part > * + * { margin-top: 20px; }
   h1 { font-size: min(44px, 12vw); } .lead { font-size: 18px; }
   .stamp { padding: 13px 18px; } .shots { justify-content: center; } .command { flex-direction: column; align-items: flex-start; gap: 0; padding-top: 16px; }

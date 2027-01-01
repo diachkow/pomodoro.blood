@@ -1,0 +1,53 @@
+/// The icon in the menu bar and the time next to it.
+namespace pomodoro.interface
+
+priv fn show_in_menu_bar(s: State) needs { pomodoro.desktop.Desktop } {
+    let cells = icon(share_left(s), is_resting(s), !s.settings.is_red)
+    pomodoro.desktop.Desktop.show_timer(cells, !s.settings.is_red, menu_bar_time(s), if s.timer is .Idle { TITLE } else { spoken(s) })
+}
+
+/// What is left, as `16:24`, or without seconds as `17m`. The last minute that has begun is `1m`.
+priv fn menu_bar_time(s: State) -> str {
+    if s.timer is .Idle { return "" }
+    match s.settings.time {
+        .Nothing => ""
+        .Minutes => "${(seconds_left(s) + 59) / 60}m"
+        .Seconds => time_left(s)
+    }
+}
+
+/// How many cells wide the icon in the menu bar is. Each is half a point, so a pixel on most screens.
+priv const ICON: u64 = 36
+
+/// Fewer and larger ones than in the popover, or they would only be grey at this size.
+priv const ICON_CRATERS: [Crater; 7] = [
+    Crater { x: -0.4, y: -0.36, r: 0.24 }, Crater { x: 0.34, y: 0.34, r: 0.28 }, Crater { x: 0.4, y: -0.38, r: 0.17 }
+    Crater { x: -0.34, y: 0.42, r: 0.18 }, Crater { x: -0.02, y: -0.02, r: 0.12 }, Crater { x: 0.02, y: -0.7, r: 0.11 }
+    Crater { x: -0.72, y: 0.1, r: 0.1 }
+]
+
+/// The icon in the menu bar, row by row: 1 where it has the ink of focus, 2 for that of rest, and 0 for none. `left` is what is
+/// left of now, from 0 to 1. That is on the left, and what comes next on the right. In a plain one, rest is only an outline.
+priv fn icon(left: f32, is_resting: bool, is_plain: bool) -> Vec<u8> {
+    let (now, next): (u8, u8) = if is_resting { (2, 1) } else { (1, 2) }
+    // Neither part is ever thinner than what can be seen, except at the very ends.
+    let wide: f32 = if left > 0.985 { 2.0 } else if left < 0.015 { -2.0 } else { std.f32.clamp(2.0 * left - 1.0, -0.74, 0.74) }
+    let radius = ICON.to_f32() / 2.0
+    let cells = Vec.with_capacity<u8>(ICON * ICON)
+    for row in 0..ICON {
+        for column in 0..ICON {
+            let (x, y) = ((column.to_f32() + 0.5) / radius - 1.0, (row.to_f32() + 0.5) / radius - 1.0)
+            let from_center = x * x + y * y
+            let edge = wide * std.f32.sqrt(1.0 - y * y)
+            let ink = if x < edge { now } else { next }
+            // The rim is solid, so that a thin moon is still a clear one.
+            let is_inked = if from_center > 1.0 { false } else if from_center > 0.85 { true } else if is_plain && ink == 2 { false } else {
+                brightness(x, y, ICON_CRATERS, Surface { base: 0.68, seas: 0.5, depth: 0.6 }) > threshold(column, row)
+            }
+            // Two inks need a dark line between them.
+            let is_between = !is_plain && (x - edge).abs() < 0.07
+            cells.push(if is_inked && !is_between { ink } else { 0 })
+        }
+    }
+    cells
+}

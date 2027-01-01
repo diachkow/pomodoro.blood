@@ -1,5 +1,5 @@
 /// Colours and type by role. Views never name a colour themselves.
-namespace pomodoro.panel
+namespace pomodoro.interface
 
 /// OpenMono Kinky for words and Anton for the time. `run` loads them into these places.
 priv const PLAIN: u8 = ui.FACE_USER
@@ -28,7 +28,7 @@ priv struct Palette {
     red: ui.Color
 }
 
-/// The line around the panel, and around what only needs to be set apart.
+/// The line around the popover, and around what only needs to be set apart.
 priv fn edge_of(dark: bool) -> u32 { if dark { 0x3a3734 } else { 0xbab5aa } }
 
 priv fn rgb(hex: u32) -> ui.Color { ui.Color.from_rgb(hex, 1.0) }

@@ -9,12 +9,12 @@ pub fn main() -> u8 {
                 pomodoro.desktop.AtLogin.Live
                 pomodoro.desktop.Notices.Live
                 pomodoro.desktop.Shortcut.Live
-            } { pomodoro.panel.run(std.path.join(pomodoro.desktop.resources(), "fonts"))? }
+            } { pomodoro.interface.run(std.path.join(pomodoro.desktop.resources(), "fonts"))? }
         } catch {
             problem => {
                 // Or the moon would just never appear: nobody sees what an app prints.
                 pomodoro.desktop.Desktop.complain(problem.reason)
-                pomodoro.panel.complain(problem)
+                pomodoro.interface.complain(problem)
             }
         }
     }

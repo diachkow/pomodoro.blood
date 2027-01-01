@@ -7,7 +7,7 @@ let chosen = 0;
 /** What runs, or null while the page is scrolled by hand: phase, round, how many seconds it lasts, and when it ends or what is left while paused. */
 let run = null;
 
-// ---- The moon, as in src/panel/engraving.blood
+// ---- The moon, as in src/interface/engraving.blood
 
 const INKS = {
   dark: { red: [220, 31, 58], glint: [255, 226, 218], bone: [227, 225, 221], gone: [84, 80, 75], dark: null },
@@ -155,7 +155,7 @@ function show() {
   const ends = run?.until && new Date(run.until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   $("#says").textContent = ends ? `${phase === "focus" ? `focus ${run.round}/${PRESETS[chosen][3]}` : "rest"} until ${ends}` : run ? "paused" : phase === "rest" ? "time for a break" : `then ${PRESETS[chosen][1]} min of rest`;
   $("#go").textContent = !run ? "start" : run.until !== null ? "pause" : run.left === run.length ? "start" : "resume";
-  $(".panel").classList.toggle("running", !!run); $(".presets").hidden = !!run; $("#skip").hidden = $("#stop").hidden = !run;
+  $(".popover").classList.toggle("running", !!run); $(".presets").hidden = !!run; $("#skip").hidden = $("#stop").hidden = !run;
   document.title = run ? `${words} ${phase}` : title;
 }
 const title = document.title;

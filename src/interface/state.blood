@@ -1,8 +1,8 @@
-/// What the panel and the settings window show, and what each key and click does to it. Knows nothing about drawing.
-namespace pomodoro.panel
+/// What the popover and the settings window show, and what each key and click does to it. Knows nothing about drawing.
+namespace pomodoro.interface
 
 @derive(Copy, Eq)
-pub enum Place { Panel, Settings }
+pub enum Window { Popover, Settings }
 
 /// What the settings window shows. `Preset` is the one at this place.
 @derive(Copy, Eq)
@@ -29,11 +29,11 @@ pub struct State {
     /// What the settings window shows, if it is open.
     pub page: Option<Page> = .None
     /// The settings window should come to the front.
-    pub is_wanted: bool = false
-    /// The last change. The panel and the settings say so until one can be saved again.
+    pub brings_settings_to_front: bool = false
+    /// The last change. The popover and the settings say so until one can be saved again.
     pub could_not_save: bool = false
-    pub is_open: bool = false
-    pub panel_at: pomodoro.desktop.Corner = pomodoro.desktop.Corner {}
+    pub is_popover_open: bool = false
+    pub popover_at: pomodoro.desktop.Corner = pomodoro.desktop.Corner {}
     pub opens_at_login: bool
     /// Another app may have taken it.
     pub has_shortcut: bool = true
@@ -53,13 +53,13 @@ pub struct State {
     pub notices_off: bool = false
     /// Where the keyboard is, if that is worth a ring.
     pub ring: ui.Id = ui.Id.none()
-    pub pictures: Pictures = Pictures {}
+    pub popover_pictures: Pictures = Pictures {}
     /// Those in the settings window. They end with it.
-    pub window_pictures: Pictures = Pictures {}
+    pub settings_pictures: Pictures = Pictures {}
     /// A name for every preset that it keeps wherever you drag it. Below `MOST_PRESETS`.
     pub tags: Vec<u64>
     pub drag: Option<Drag> = .None
-    pub menu: Option<Menu> = .None
+    pub preset_menu: Option<PresetMenu> = .None
     /// The numbers on the page of a preset, as typed, in the order of `PARTS`.
     pub fields: Vec<ui.TextField> = []
     /// The one the keyboard is in.
@@ -71,9 +71,9 @@ pub struct State {
     priv hold: Option<Hold> = .None
     /// Counts what you pressed, to tell a hold from the one before it.
     priv presses: u64 = 0
-    /// When the panel lost the keyboard, which a click on its own icon may do a moment before it counts as one.
+    /// When the popover lost the keyboard, which a click on its own icon may do a moment before it counts as one.
     priv left: u64 = 0
-    /// The panel had the keyboard since it opened, so losing it means you left.
+    /// The popover had the keyboard since it opened, so losing it means you left.
     priv had_keyboard: bool = false
 }
 
@@ -85,9 +85,9 @@ pub struct Drag { pub from_: u64, pub to: u64, pub dy: f32 = 0.0, pub is_held: b
 @derive(Copy)
 pub struct Recording { pub held: pomodoro.Held = pomodoro.Held {}, pub is_bare: bool = false }
 
-/// The menu of the preset at `at`, with its corner at this point of the panel. Without one it is under the preset.
+/// The menu of the preset at `at`, with its corner at this point of the popover. Without one it is under the preset.
 @derive(Copy)
-pub struct Menu { pub at: u64, pub corner: Option<ui.app.Point> = .None }
+pub struct PresetMenu { pub at: u64, pub corner: Option<ui.app.Point> = .None }
 
 /// What the keyboard should be on.
 @derive(Copy)
@@ -97,17 +97,17 @@ pub enum Goal { Edit, Delete, Preset(u64), Sounds(pomodoro.Ending), Sound(u64) }
 priv struct Hold { part: pomodoro.Part, more: bool, count: u64 = 0 }
 
 pub enum Msg {
-    /// Something happened outside the panel.
+    /// Something happened outside the popover.
     Wake
     /// The next second.
     Tick
     Outside(pomodoro.desktop.Event)
-    Window(ui.WindowInfo)
+    PopoverChanged(ui.WindowInfo)
     /// The same for the settings.
-    SettingsWindow(ui.WindowInfo)
-    Close
+    SettingsChanged(ui.WindowInfo)
+    ClosePopover
     /// Closes the settings window.
-    Leave
+    CloseSettings
     /// Starts, pauses, or goes on.
     Toggle
     Skip
@@ -134,13 +134,13 @@ pub enum Msg {
     Drop
     /// Puts the preset at this place one further down or up.
     Shift { at: u64, down: bool }
-    OpenMenu(Menu)
-    CloseMenu
+    OpenPresetMenu(PresetMenu)
+    ClosePresetMenu
     Reach(Goal)
     /// The preset at this place.
     Delete(u64)
     /// Opens the settings window on this page.
-    Show(Page)
+    OpenSettings(Page)
     Flip(Switch)
     Choose(Choice)
     /// Opens the list of sounds.
@@ -194,11 +194,11 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         .Wake | .Tick => {}
         .Outside(event) => match event {
             .ChoseSound => take_file(mut s, pomodoro.desktop.chosen_sound())
-            .Icon => if s.is_open { s.is_open = false } else if std.sys.Clock.now() - s.left > MOMENT { open(mut s) }
-            .Away => s.is_open = false
-            // The one with the keyboard. Only "quit" in the panel ends the app, and the timer with it.
-            .PutAway => if s.is_open { s.is_open = false } else { s.page = .None }
-            .Reopen => open(mut s)
+            .Icon => if s.is_popover_open { s.is_popover_open = false } else if std.sys.Clock.now() - s.left > MOMENT { open_popover(mut s) }
+            .Away => s.is_popover_open = false
+            // The one with the keyboard. Only "quit" in the popover ends the app, and the timer with it.
+            .PutAway => if s.is_popover_open { s.is_popover_open = false } else { s.page = .None }
+            .Reopen => open_popover(mut s)
             .Shortcut => toggle(mut s)
             // The notification may be older than what the timer does now.
             .Skip => if s.timer is .Running { interval, .. } && !(interval.phase is .Focus) { skip(mut s) }
@@ -206,18 +206,18 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             .Held(held) => if s.recording is .Some(_) { s.recording = .Some(Recording { held }) }
             .Pressed { code, held } => if s.recording is .Some(_) { hear(mut s, code, held) }
         }
-        .Window(info) => if s.is_open {
+        .PopoverChanged(info) => if s.is_popover_open {
             if info.focused { s.had_keyboard = true } else if s.had_keyboard {
                 s.left = std.sys.Clock.now()
-                s.is_open = false
+                s.is_popover_open = false
             }
         }
-        .Close => if s.menu is .Some(menu) {
-            s.menu = .None
+        .ClosePopover => if s.preset_menu is .Some(menu) {
+            s.preset_menu = .None
             cmds.focus(id_of(s, .Preset(menu.at)))
-        } else { s.is_open = false }
-        .SettingsWindow(info) => if !info.focused { stop_recording(mut s) }
-        .Leave => s.page = .None
+        } else { s.is_popover_open = false }
+        .SettingsChanged(info) => if !info.focused { stop_recording(mut s) }
+        .CloseSettings => s.page = .None
         .Toggle => toggle(mut s)
         .Skip => skip(mut s)
         .Stop => {
@@ -232,7 +232,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             } }
             s.settings.add(pomodoro.Preset.new("", pomodoro.Rhythm.new(15, 5, 15, 4)))
             save(mut s)
-            show(mut s, .Preset(s.settings.presets().len - 1))
+            open_settings(mut s, .Preset(s.settings.presets().len - 1))
         }
         .Step { part, more } => step(mut s, part, more)
         .Hold { part, more } => {
@@ -302,16 +302,16 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             let last = s.settings.presets().len - 1
             reorder(mut s, at, if down { std.num.min(at + 1, last) } else { at.saturating_sub(1) })
         }
-        .OpenMenu(menu) => if s.timer is .Idle && menu.at < s.tags.len() {
+        .OpenPresetMenu(menu) => if s.timer is .Idle && menu.at < s.tags.len() {
             let_go(mut s)
-            s.menu = .Some(menu)
+            s.preset_menu = .Some(menu)
             // Without a place a key opened it, and a key will choose. It has to be drawn first.
             if menu.corner is .None { cmds.after(std.time.millis(40), .Reach(.Edit)) }
         }
-        .CloseMenu => s.menu = .None
-        .Reach(goal) => if s.menu is .Some(_) || s.sounds is .Some(_) { cmds.focus(id_of(s, goal)) }
+        .ClosePresetMenu => s.preset_menu = .None
+        .Reach(goal) => if s.preset_menu is .Some(_) || s.sounds is .Some(_) { cmds.focus(id_of(s, goal)) }
         .Delete(at) => {
-            s.menu = .None
+            s.preset_menu = .None
             if s.tags.len() > 1 {
                 s.tags = [s.tags[each] for each in 0..s.tags.len() if each != at]
                 s.settings.remove(at)
@@ -319,11 +319,11 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
                 // The one that takes its place, or the last.
                 if s.page is .Some(.Preset(shown)) {
                     let place = if shown > at { shown - 1 } else { shown }
-                    turn_to(mut s, .Preset(std.num.min(place, s.tags.len() - 1)))
+                    show_page(mut s, .Preset(std.num.min(place, s.tags.len() - 1)))
                 }
             }
         }
-        .Show(page) => show(mut s, page)
+        .OpenSettings(page) => open_settings(mut s, page)
         .Flip(which) => flip(mut s, which)
         .Choose(choice) => {
             match choice {
@@ -354,7 +354,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         .AskForSound => if s.sounds is .Some(after) {
             s.asked_for = after
             s.sounds = .None
-            pomodoro.desktop.ask_for_sound(WINDOW_TITLE)
+            pomodoro.desktop.ask_for_sound(SETTINGS_TITLE)
         }
         .Record => {
             // Or you couldn't press the one you have.
@@ -367,9 +367,9 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         .Quit => cmds.quit()
     }
     // Whoever left can't be holding anything.
-    if !s.is_open {
+    if !s.is_popover_open {
         s.drag = .None
-        s.menu = .None
+        s.preset_menu = .None
     }
     if s.page is .None { s.hold = .None }
     if s.page != .Some(.Sounds) { s.sounds = .None }
@@ -463,16 +463,16 @@ priv fn settle(mut s: State, part: pomodoro.Part) needs { pomodoro.Storage } {
     fill(mut s, part)
 }
 
-/// Opens the settings window, which takes the place of the panel.
-priv fn show(mut s: State, page: Page) needs { pomodoro.desktop.AtLogin } {
-    s.is_wanted = s.is_open
-    s.is_open = false
+/// Opens the settings window, which takes the place of the popover.
+priv fn open_settings(mut s: State, page: Page) needs { pomodoro.desktop.AtLogin } {
+    s.brings_settings_to_front = s.is_popover_open
+    s.is_popover_open = false
     // It can also be changed in the settings of the Mac.
     s.opens_at_login = pomodoro.desktop.AtLogin.is_on()
-    turn_to(mut s, page)
+    show_page(mut s, page)
 }
 
-priv fn turn_to(mut s: State, page: Page) {
+priv fn show_page(mut s: State, page: Page) {
     s.page = .Some(page)
     s.sounds = .None
     s.is_no_sound = false
@@ -517,7 +517,7 @@ priv fn pass_time(mut s: State) needs { pomodoro.Notices, pomodoro.Storage, std.
     let .Some(ended) = s.timer.advance(s.settings.habits, s.now) else { return }
     play(s, if ended.phase is .Focus { .Focus } else { .Rest })
     if !s.settings.notifies { return }
-    let (title, text, offer) = news(s, ended)
+    let (title, text, offer) = notification(s, ended)
     pomodoro.Notices.show(title, text, offer)
 }
 
@@ -584,9 +584,9 @@ priv fn save(mut s: State) needs { pomodoro.Storage } {
     s.could_not_save = try { pomodoro.Storage.save(s.settings)?; false } catch { pomodoro.Problem { .. } => true }
 }
 
-priv fn open(mut s: State) needs { pomodoro.desktop.Desktop } {
-    if s.is_open { return }
-    s.panel_at = pomodoro.desktop.under_icon(WIDTH)
+priv fn open_popover(mut s: State) needs { pomodoro.desktop.Desktop } {
+    if s.is_popover_open { return }
+    s.popover_at = pomodoro.desktop.under_icon(POPOVER_WIDTH)
     s.had_keyboard = false
-    s.is_open = true
+    s.is_popover_open = true
 }

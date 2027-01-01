@@ -60,7 +60,7 @@ pub fn Rhythm.pair(p: Rhythm) -> str { "${p.focus}/${p.rest}" }
 @derive(Eq)
 pub struct Preset { priv own_name: Option<str>, pub rhythm: Rhythm }
 
-/// The most letters a name can have. With them, `deep work 2/3 until 17:21` still fits into the panel.
+/// The most letters a name can have. With them, `deep work 2/3 until 17:21` still fits into the popover.
 pub const MOST_LETTERS: u64 = 14
 
 /// Without spaces around the name, which can't be longer than `MOST_LETTERS`. Nothing is no name.

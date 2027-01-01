@@ -1,20 +1,10 @@
-/// What the panel, the menu bar and the notifications say.
-namespace pomodoro.panel
+/// What the popover and the notifications say.
+namespace pomodoro.interface
 
 /// What is left, as `16:24`. A second that has begun still counts.
-priv fn clock(s: State) -> str {
+priv fn time_left(s: State) -> str {
     let left = if s.timer is .Idle { s.settings.preset().rhythm.get(.Focus).to_i64() * 60 } else { seconds_left(s) }
     "${two(left / 60)}:${two(left % 60)}"
-}
-
-/// The same next to the icon. Without seconds it is `17m`, and the last one that has begun is `1m`.
-priv fn beside_icon(s: State) -> str {
-    if s.timer is .Idle { return "" }
-    match s.settings.time {
-        .Nothing => ""
-        .Minutes => "${(seconds_left(s) + 59) / 60}m"
-        .Seconds => clock(s)
-    }
 }
 
 priv fn seconds_left(s: State) -> i64 { (s.timer.left(s.now) + 999_999_999) / 1_000_000_000 }
@@ -30,7 +20,7 @@ priv fn time_in(s: State, later: i64) -> str {
 priv fn is_resting(s: State) -> bool { if s.timer.interval() is .Some(i) { !(i.phase is .Focus) } else { false } }
 
 /// What is going on, under the time.
-priv fn line(s: State) -> str {
+priv fn status_line(s: State) -> str {
     match s.timer {
         .Idle => if s.could_not_save { "could not save settings" } else { "then ${s.settings.preset().rhythm.get(.Rest)} min of rest" }
         .Running { interval, .. } => {
@@ -51,14 +41,13 @@ priv fn spoken(s: State) -> str {
 }
 
 /// What is left of the interval, from 0 to 1.
-priv fn part_left(s: State) -> f32 {
+priv fn share_left(s: State) -> f32 {
     let .Some(interval) = s.timer.interval() else { return 1.0 }
     (s.timer.left(s.now).to_f64() / interval.length().to_f64()).to_f32()
 }
 
-
 /// What the main button does.
-priv fn deed(s: State) -> str {
+priv fn main_button_label(s: State) -> str {
     match s.timer {
         .Idle => "start"
         .Running { .. } => "pause"
@@ -67,7 +56,7 @@ priv fn deed(s: State) -> str {
 }
 
 /// What a notification says about the interval that just ended.
-priv fn news(s: State, ended: pomodoro.Interval) -> (str, str, Option<pomodoro.Offer>) {
+priv fn notification(s: State, ended: pomodoro.Interval) -> (str, str, Option<pomodoro.Offer>) {
     if !(ended.phase is .Focus) {
         return ("The break is over", "Next: ${s.doing ?? ended.rhythm.pair()}", if s.timer.is_waiting() { .Some(.Start) } else { .None })
     }

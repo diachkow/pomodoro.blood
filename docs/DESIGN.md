@@ -15,7 +15,7 @@ What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds, i
 
 ## Look
 
-The colours are in `src/panel/look.blood`, by role. Light and dark follow the system, without a setting.
+The colours are in `src/interface/look.blood`, by role. Light and dark follow the system, without a setting.
 
 - **Type:** Anton for the time, 74 in the popover. OpenMono Kinky for words, 13. Both come with the app, under the SIL Open Font License. The menu bar and the notifications use the system's typeface and ordinary capitals, like their neighbours.
 - **The pictures** are computed in `engraving.blood`: a brightness for every cell of 1.5 points, turned into flat ink by a pattern of 8 × 8. They must stand exactly on the pixels of the screen, or they blur. The icon is made the same way, with cells of half a point, and has fewer and deeper craters, or it would only be grey.

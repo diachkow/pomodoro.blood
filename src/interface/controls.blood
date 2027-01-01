@@ -1,5 +1,5 @@
 /// What you can press.
-namespace pomodoro.panel
+namespace pomodoro.interface
 
 /// The ring around what the keyboard acts on. Call it first in a container of that size.
 priv fn ring(s: State, p: Palette, wide: f32, high: f32, mut v: ui.View<Msg>, out: f32 = 3.0) {
@@ -9,7 +9,7 @@ priv fn ring(s: State, p: Palette, wide: f32, high: f32, mut v: ui.View<Msg>, ou
 }
 
 /// A command as a plain word. `label` is what VoiceOver says.
-priv fn word(s: State, p: Palette, words: str, label: str, size: f32, color: ui.Color, move msg: Msg, mut v: ui.View<Msg>) {
+priv fn text_button(s: State, p: Palette, words: str, label: str, size: f32, color: ui.Color, move msg: Msg, mut v: ui.View<Msg>) {
     let wide = width_of(words, size)
     v.row(label, ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: 22.0 }, align: .Center }) { mut v =>
         v.on_click(move msg)
@@ -27,12 +27,12 @@ priv fn link(s: State, p: Palette, words: str, address: str, mut v: ui.View<Msg>
     v.row(words, ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: 22.0 } }) { mut v =>
         let ink = if v.is_hovered(v.scope_id()) { p.red } else { p.ink }
         let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(0.0, 18.0, wide, 1.0), fill: ink })
-        word(s, p, words, words, TEXT, p.ink, .Visit(address.clone()), mut v)
+        text_button(s, p, words, words, TEXT, p.ink, .Visit(address.clone()), mut v)
     }
 }
 
 /// The main button: a stamp, red or in the colour of rest. It has `ROUGH` around it that isn't part of it.
-priv fn stamped(s: State, p: Palette, words: str, kind: Word, is_red: bool, move msg: Msg, mut v: ui.View<Msg>) {
+priv fn main_button(s: State, p: Palette, words: str, kind: Word, is_red: bool, move msg: Msg, mut v: ui.View<Msg>) {
     let wide = width_of_stamp(letters(kind)) + 2.0 * ROUGH
     let high = BUTTON.to_f32() + 2.0 * ROUGH
     v.stack("stamp", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high } }) { mut v =>
@@ -41,7 +41,7 @@ priv fn stamped(s: State, p: Palette, words: str, kind: Word, is_red: bool, move
         ring(s, p, wide, high, mut v)
         // A picture doesn't change with what it stands on, so there is another one.
         let is_hovered = v.is_hovered(v.scope_id())
-        v.image("ink", ui.Size { w: wide, h: high }, picture(s.pictures, .Stamp { word: kind, is_red, is_hovered }))
+        v.image("ink", ui.Size { w: wide, h: high }, picture(s.popover_pictures, .Stamp { word: kind, is_red, is_hovered }))
         v.decorative()
         v.row("over", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high }, align: .Center, justify: .Center }) { mut v =>
             text(mut v, "word", std.text.ascii_upper_str(words), TEXT, BOLD, if is_red { rgb(WHITE) } else { p.ground })

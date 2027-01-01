@@ -1,13 +1,13 @@
-namespace pomodoro.panel
+namespace pomodoro.interface
 
-/// Shows the icon and its panel until you quit, and gives the exit code. The typefaces are in the folder `fonts`.
+/// Shows the icon and its popover until you quit, and gives the exit code. The typefaces are in the folder `fonts`.
 pub fn run(fonts: str) -> u8
     needs { pomodoro.Notices, pomodoro.Storage, pomodoro.desktop.AtLogin, pomodoro.desktop.Desktop, pomodoro.desktop.Shortcut, std.sys.Clock, ui.WindowHost }
     fails { pomodoro.Problem } {
     let wake = pomodoro.desktop.Desktop.start()
     if wake < 0 { fail pomodoro.Problem { reason: "could not listen to macOS" } }
     let s = State.new(pomodoro.desktop.looks(), pomodoro.Storage.load()?)
-    let r = ui.app.Runner.open<Place, Msg>()
+    let r = ui.app.Runner.open<Window, Msg>()
     defer r.close()
     r.set_quit_policy(.Explicit)
     r.font(PLAIN, std.path.join(fonts, "OpenMonoKinky-Regular.ttf"))
@@ -20,34 +20,34 @@ pub fn run(fonts: str) -> u8
     while r.next(mut s
         , { s, sh =>
             // It always exists, even while it is hidden, or nothing could watch `wake`.
-            sh.window_with(.Panel, TITLE, window(s))
-            sh.on_close(.Close)
-            sh.on_change { info => .Window(info) }
+            sh.window_with(.Popover, TITLE, popover_spec(s))
+            sh.on_close(.ClosePopover)
+            sh.on_change { info => .PopoverChanged(info) }
             sh.on_quit(.Quit)
             sh.fd(wake, .Wake)
             // Only while it is open: with a second window, even a hidden one, pkg/ui wakes up 60 times a second.
             if s.page is .Some(_) {
-                sh.window_with(.Settings, WINDOW_TITLE, settings_window(s))
-                sh.on_close(.Leave)
-                sh.on_change { info => .SettingsWindow(info) }
+                sh.window_with(.Settings, SETTINGS_TITLE, settings_spec(s))
+                sh.on_close(.CloseSettings)
+                sh.on_change { info => .SettingsChanged(info) }
             }
             if s.timer is .Running { .. } { sh.at("second", next_second, .Tick) }
         }
-        , { place, s, mut v =>
-            match place {
-                .Panel => draw(s, mut v)
-                .Settings => draw_window(s, mut v)
+        , { window, s, mut v =>
+            match window {
+                .Popover => draw_popover(s, mut v)
+                .Settings => draw_settings(s, mut v)
             }
         }
         , on
     ) {
         if is_new {
             is_new = false
-            if !r.is_open(.Panel) { fail pomodoro.Problem { reason: "could not open a window" } }
+            if !r.is_open(.Popover) { fail pomodoro.Problem { reason: "could not open a window" } }
             pomodoro.desktop.Desktop.show_icon()
             s.has_shortcut = pomodoro.desktop.Shortcut.listen(s.settings.keys)
         }
-        for event in pomodoro.desktop.events() { let _ = r.send(mut s, .Panel, .Outside(event), on) }
+        for event in pomodoro.desktop.events() { let _ = r.send(mut s, .Popover, .Outside(event), on) }
         let notices_off = pomodoro.Notices.are_off()
         if notices_off != s.notices_off {
             s.notices_off = notices_off
@@ -62,49 +62,47 @@ pub fn run(fonts: str) -> u8
         // A little after the second changed, so that it did for certain.
         next_second = std.sys.Clock.now() + (s.timer.left(s.now) % 1_000_000_000).to_u64() + 2_000_000
         pomodoro.desktop.Desktop.stay_awake(s.timer is .Running { .. })
-        let time = beside_icon(s)
-        let now_shown = "${clock(s)} $time ${(part_left(s) * 500.0).round().to_u64()} ${is_resting(s)} ${s.timer is .Idle} ${s.settings.is_red}"
+        let now_shown = "${time_left(s)} ${menu_bar_time(s)} ${(share_left(s) * 500.0).round().to_u64()} ${is_resting(s)} ${s.timer is .Idle} ${s.settings.is_red}"
         if now_shown != shown {
             shown = now_shown
-            let cells = icon(part_left(s), is_resting(s), !s.settings.is_red)
-            pomodoro.desktop.Desktop.show_timer(cells, !s.settings.is_red, time, if s.timer is .Idle { TITLE } else { spoken(s) })
-            r.invalidate(.Panel)
+            show_in_menu_bar(s)
+            r.invalidate(.Popover)
         }
         let is_redrawn = false
         // Also right before it opens, so it never opens with an old moon.
-        if s.is_open { let _ = r.with_window(.Panel) { mut w => is_redrawn = prepare(mut s, mut w) } }
-        if is_redrawn { r.invalidate(.Panel) }
+        if s.is_popover_open { let _ = r.with_window(.Popover) { mut w => is_redrawn = prepare_popover(mut s, mut w) } }
+        if is_redrawn { r.invalidate(.Popover) }
         if r.is_open(.Settings) {
             has_window = true
             is_redrawn = false
-            let _ = r.with_window(.Settings) { mut w => is_redrawn = prepare_window(mut s, mut w) }
+            let _ = r.with_window(.Settings) { mut w => is_redrawn = prepare_settings(mut s, mut w) }
             if is_redrawn { r.invalidate(.Settings) }
-            if s.is_wanted { pomodoro.desktop.to_front(WINDOW_TITLE) }
-            s.is_wanted = false
+            if s.brings_settings_to_front { pomodoro.desktop.to_front(SETTINGS_TITLE) }
+            s.brings_settings_to_front = false
         } else if has_window {
             has_window = false
-            s.window_pictures = Pictures {}
+            s.settings_pictures = Pictures {}
             pomodoro.desktop.Desktop.go_back()
         }
         find_keyboard(mut s, mut r)
-        if s.is_open { pomodoro.desktop.dress(TITLE, ARROW, edge_of(s.looks.dark)) }
+        if s.is_popover_open { pomodoro.desktop.shape_popover(TITLE, ARROW, edge_of(s.looks.dark)) }
     }
     0
 }
 
 /// Finds out what the keyboard acts on, and whether it was moved there by the keyboard.
-priv fn find_keyboard(mut s: State, mut r: ui.app.Runner<Place, Msg>) needs { ui.WindowHost } {
+priv fn find_keyboard(mut s: State, mut r: ui.app.Runner<Window, Msg>) needs { ui.WindowHost } {
     let ring = ui.Id.none()
-    for place in [Place.Panel, .Settings] {
-        let .Some(at) = r.find_slot(place) else { continue }
+    for window in [Window.Popover, .Settings] {
+        let .Some(at) = r.find_slot(window) else { continue }
         let .Some(slot) = r.take_slot(at) else { continue }
         let hovered = slot.session.scene.hovered()
-        // The panel has the keyboard as long as it is open.
-        if s.is_open == (place is .Panel) && slot.session.scene.focus_visible() { ring = slot.session.scene.focused() }
+        // The popover has the keyboard as long as it is open.
+        if s.is_popover_open == (window is .Popover) && slot.session.scene.focus_visible() { ring = slot.session.scene.focused() }
         r.restore_slot(at, move slot)
         // Over a field, pkg/ui shows the text cursor by itself.
         let is_hand = !hovered.is_none() && !is_quiet(hovered)
-        let _ = r.with_window(place) { mut w => let _ = w.set_cursor(if is_hand { .Pointer } else { .Default }) }
+        let _ = r.with_window(window) { mut w => let _ = w.set_cursor(if is_hand { .Pointer } else { .Default }) }
     }
     if ring == s.ring { return }
     s.ring = ring
@@ -119,22 +117,22 @@ priv fn is_quiet(id: ui.Id) -> bool {
     false
 }
 
-priv fn window(s: State) -> ui.app.WindowSpec {
-    let height = height(s)
+priv fn popover_spec(s: State) -> ui.app.WindowSpec {
+    let height = popover_height(s)
     ui.app.WindowSpec {
         kind: .FloatingPanel {
-            size: ui.Size { w: WIDTH, h: height }
-            origin: .Some(ui.app.Point.new(s.panel_at.x, s.panel_at.top - height))
+            size: ui.Size { w: POPOVER_WIDTH, h: height }
+            origin: .Some(ui.app.Point.new(s.popover_at.x, s.popover_at.top - height))
             close: .Ask
-            visible: s.is_open
+            visible: s.is_popover_open
         }
         theme: if s.looks.dark { .Dark } else { .Light }
         motion: if s.looks.less_motion { .Reduced } else { .Full }
     }
 }
 
-priv fn settings_window(s: State) -> ui.app.WindowSpec {
-    let size = ui.Size { w: WINDOW_WIDTH, h: WINDOW_HEIGHT }
+priv fn settings_spec(s: State) -> ui.app.WindowSpec {
+    let size = ui.Size { w: SETTINGS_WIDTH, h: SETTINGS_HEIGHT }
     ui.app.WindowSpec {
         kind: .Standard { initial_size: size, min: .Some(size), close: .Ask }
         theme: if s.looks.dark { .Dark } else { .Light }

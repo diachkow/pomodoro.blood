@@ -1,4 +1,4 @@
-// The icon in the menu bar, how its panel looks and where it goes, the settings window, and light or dark.
+// The icon in the menu bar, how its popover looks and where it goes, the settings window, and light or dark.
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
 #import <QuartzCore/QuartzCore.h>
@@ -99,7 +99,7 @@ int32_t pomodoro_desktop_start(void) {
     g_before = NSWorkspace.sharedWorkspace.frontmostApplication;
     [NSWorkspace.sharedWorkspace.notificationCenter addObserver:g_watcher selector:@selector(switched:)
         name:NSWorkspaceDidActivateApplicationNotification object:nil];
-    // A click anywhere else closes the panel. macOS lets every app see the mouse, though not the keyboard.
+    // A click anywhere else closes the popover. macOS lets every app see the mouse, though not the keyboard.
     [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown handler:^(NSEvent *event) {
         (void)event;
         pomodoro_desktop_tell(POMODORO_AWAY);
@@ -342,7 +342,7 @@ uint32_t pomodoro_desktop_looks(void) {
         | (NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 2u : 0u);
 }
 
-// Where a panel `width` wide goes under the icon: its left edge, and its top edge counted from the bottom of the screen.
+// Where a popover `width` wide goes under the icon: its left edge, and its top edge counted from the bottom of the screen.
 void pomodoro_desktop_place_under_icon(float width, float *x, float *top) {
     NSWindow *bar = g_icon.button.window;
     NSScreen *screen = bar.screen ?: NSScreen.screens.firstObject;
@@ -354,8 +354,8 @@ void pomodoro_desktop_place_under_icon(float width, float *x, float *top) {
     *top = (float)round(NSMinY(icon) - 1);
 }
 
-// The outline of a panel of this size: round corners, and at the top an arrow `high` with its tip at `tip`, from the left.
-static CGPathRef panel_shape(CGSize size, CGFloat high, CGFloat tip) CF_RETURNS_RETAINED {
+// The outline of a popover of this size: round corners, and at the top an arrow `high` with its tip at `tip`, from the left.
+static CGPathRef popover_shape(CGSize size, CGFloat high, CGFloat tip) CF_RETURNS_RETAINED {
     const CGFloat r = 10, half = 1.15 * high, top = size.height - high;
     CGMutablePathRef path = CGPathCreateMutable();
     CGPathMoveToPoint(path, NULL, r, 0);
@@ -370,55 +370,55 @@ static CGPathRef panel_shape(CGSize size, CGFloat high, CGFloat tip) CF_RETURNS_
     return path;
 }
 
-static __weak NSWindow *g_panel;
+static __weak NSWindow *g_popover;
 static CAShapeLayer *g_edge;
 static CGFloat g_arrow;
 static uint32_t g_edge_color;
 
-// Cuts the panel to its shape, if that changed.
-static void shape_panel(void) {
+// Cuts the popover to its shape, if that changed.
+static void shape_popover(void) {
     static CGSize size;
     static CGFloat tip;
     static uint32_t drawn;
-    if (!g_panel) return;
-    CGSize now = g_panel.contentView.bounds.size;
-    // The icon moves when the time appears next to it, and at the edge of the screen the panel isn't centred under it.
+    if (!g_popover) return;
+    CGSize now = g_popover.contentView.bounds.size;
+    // The icon moves when the time appears next to it, and at the edge of the screen the popover isn't centred under it.
     NSWindow *bar = g_icon.button.window;
-    CGFloat at = bar ? NSMidX(bar.frame) - NSMinX(g_panel.frame) : now.width / 2;
+    CGFloat at = bar ? NSMidX(bar.frame) - NSMinX(g_popover.frame) : now.width / 2;
     at = round(fmax(26, fmin(at, now.width - 26)));
     if (CGSizeEqualToSize(now, size) && at == tip && g_edge_color == drawn) return;
     size = now; tip = at; drawn = g_edge_color;
-    CGPathRef path = panel_shape(size, g_arrow, tip);
+    CGPathRef path = popover_shape(size, g_arrow, tip);
     [CATransaction begin];
     CATransaction.disableActions = YES;
-    ((CAShapeLayer *)g_panel.contentView.layer.mask).path = path;
+    ((CAShapeLayer *)g_popover.contentView.layer.mask).path = path;
     g_edge.path = path;
     g_edge.strokeColor = color(g_edge_color).CGColor;
     [CATransaction commit];
     CGPathRelease(path);
-    [g_panel invalidateShadow];
+    [g_popover invalidateShadow];
 }
 
-// Turns the window called `title` into a panel with an arrow `high` that points at the icon, with a line of the colour `edge`
+// Turns the window called `title` into a popover with an arrow `high` that points at the icon, with a line of the colour `edge`
 // around it. pkg/ui makes its panels rectangles. Call it as often as you like.
-void pomodoro_desktop_dress(const uint8_t *title, size_t length, float high, uint32_t edge) {
+void pomodoro_desktop_shape_popover(const uint8_t *title, size_t length, float high, uint32_t edge) {
     g_arrow = high;
     g_edge_color = edge;
-    if (!g_panel) {
-        g_panel = window_called(title, length);
-        if (!g_panel) return;
-        g_panel.animationBehavior = NSWindowAnimationBehaviorUtilityWindow;
-        g_panel.contentView.layer.mask = [CAShapeLayer layer];
+    if (!g_popover) {
+        g_popover = window_called(title, length);
+        if (!g_popover) return;
+        g_popover.animationBehavior = NSWindowAnimationBehaviorUtilityWindow;
+        g_popover.contentView.layer.mask = [CAShapeLayer layer];
         g_edge = [CAShapeLayer layer];
         g_edge.fillColor = NULL;
         g_edge.lineWidth = 2; // the outer half is cut off
         g_edge.zPosition = 1000;
-        [g_panel.contentView.layer addSublayer:g_edge];
+        [g_popover.contentView.layer addSublayer:g_edge];
         // At once, or it would keep the shape of its old size until something else happens.
-        [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidResizeNotification object:g_panel queue:nil
-            usingBlock:^(NSNotification *note) { (void)note; shape_panel(); }];
+        [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidResizeNotification object:g_popover queue:nil
+            usingBlock:^(NSNotification *note) { (void)note; shape_popover(); }];
     }
-    shape_panel();
+    shape_popover();
 }
 
 bool pomodoro_desktop_opens_at_login(void) { return SMAppService.mainAppService.status == SMAppServiceStatusEnabled; }
