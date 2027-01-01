@@ -11,10 +11,27 @@ pub service Storage {
     fn sound_file(name: str) -> str;
 }
 
-/// The folder of the installed app.
-priv fn settings_folder() -> str needs { std.sys.Env } fails { Problem } {
+/// The folder of the installed app, unless an XDG variable names another place.
+priv fn usual_folder() -> str needs { std.sys.Env } fails { Problem } {
     let .Some(home) = std.sys.home_dir() else { fail Problem { reason: "could not find your home folder" } }
     std.path.join(home, "Library/Application Support/Pomodoro")
+}
+
+/// Our folder in the one that `variable` names, such as `XDG_CONFIG_HOME`. XDG says to ignore a path that isn't absolute.
+priv fn xdg_folder(variable: str) -> str needs { std.sys.Env } fails { Problem } {
+    if std.sys.Env.var_non_empty(variable) is .Some(base) && std.path.is_abs(base) { return std.path.join(base, "pomodoro-blood") }
+    usual_folder()?
+}
+
+/// Copies the files in `old` to `new` if there is no `new` yet, so that nothing you set is lost when an XDG variable appears.
+priv fn take_along(old: str, new: str) needs { std.sys.Fs } fails { Problem } {
+    try {
+        if std.sys.Fs.exists(new)? || !std.sys.Fs.exists(old)? { return }
+        std.sys.Fs.make_dir_all(new)?
+        for entry in std.sys.Fs.list(old)? {
+            if entry.kind is .File { let _ = std.sys.Fs.copy_file(std.path.join(old, entry.name), std.path.join(new, entry.name))? }
+        }
+    } catch { std.sys.IoError { kind, .. } => fail could_not("copy your settings", kind) }
 }
 
 /// What the file looks like. Older files must stay readable, so only add to it, with a default.
@@ -97,8 +114,8 @@ priv fn could_not(what: str, kind: std.sys.IoKind) -> Problem {
     Problem { reason: "could not $what: ${kind.message()}" }
 }
 
-/// In `settings.json` in this folder, and the sound in a folder `sound` next to it.
-pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
+/// In `settings.json` in `folder`, and the sound in `sounds`, where nothing else may be.
+pub layer Storage.File(folder: str, sounds: str): Storage needs { std.sys.Fs } {
     fn load() -> Settings fails { Problem } {
         let file = std.path.join(folder, "settings.json")
         try {
@@ -121,18 +138,17 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
         } catch { std.sys.IoError { kind, .. } => fail could_not("save your settings", kind) }
     }
     fn keep_sound(file: str) -> str fails { Problem } {
-        let kept = std.path.join(folder, "sound")
         try {
             let name = std.path.file_name(file)?
-            let copy = std.path.join(kept, name)
-            std.sys.Fs.make_dir_all(kept)?
+            let copy = std.path.join(sounds, name)
+            std.sys.Fs.make_dir_all(sounds)?
             if file != copy { let _ = std.sys.Fs.copy_file(file, copy)? }
-            for entry in std.sys.Fs.list(kept)? { if entry.name != name { std.sys.Fs.remove(std.path.join(kept, entry.name))? } }
+            for entry in std.sys.Fs.list(sounds)? { if entry.name != name { std.sys.Fs.remove(std.path.join(sounds, entry.name))? } }
             name
         } catch {
             std.sys.IoError { kind, .. } => fail could_not("copy the sound", kind)
             std.NotFound { .. } => fail Problem { reason: "that sound has no name" }
         }
     }
-    fn sound_file(name: str) -> str { std.path.join(std.path.join(folder, "sound"), name) }
+    fn sound_file(name: str) -> str { std.path.join(sounds, name) }
 }

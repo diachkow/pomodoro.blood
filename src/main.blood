@@ -4,8 +4,12 @@ namespace pomodoro
 pub fn main() -> u8 {
     provide { std.sys.Host, pomodoro.mac.Mac, pomodoro.mac.NotificationCentre, ui.WindowHost } {
         try {
+            let settings = xdg_folder("XDG_CONFIG_HOME")?
+            let sounds = std.path.join(xdg_folder("XDG_DATA_HOME")?, "sound")
+            take_along(usual_folder()?, settings)?
+            take_along(std.path.join(usual_folder()?, "sound"), sounds)?
             provide {
-                Storage.File(settings_folder()?)
+                Storage.File(settings, sounds)
                 pomodoro.mac.AtLogin.Live
                 pomodoro.mac.Notices.Live
                 pomodoro.mac.Shortcut.Live

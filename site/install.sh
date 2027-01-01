@@ -34,7 +34,8 @@ main() {
   ditto "$tmp/pomodoro.blood.app" "$app.new"
   rm -rf "$app"
   mv "$app.new" "$app"
-  open "$app"
+  # Without this shell's XDG folders: the app won't get them when it opens at login, and would look for your settings elsewhere.
+  env -u XDG_CONFIG_HOME -u XDG_DATA_HOME open "$app"
   echo "Installed $(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist"). It is in your menu bar: look for the moon."
 }
 

@@ -50,7 +50,7 @@ They have a window of their own, with a column on the left: the general ones, so
 
 If macOS doesn't allow notifications, the settings say so in place of the switch, with a link to where you can.
 
-These are saved at once, in `~/Library/Application Support/Pomodoro/settings.json`. If that file can't be understood, it is kept as `settings.json.broken`, and the app starts with the usual settings.
+These are saved at once, in `settings.json`, and your own sound in a folder `sound`. Both are in `~/Library/Application Support/Pomodoro`. If `XDG_CONFIG_HOME` is set, the settings are in `$XDG_CONFIG_HOME/pomodoro-blood` instead, and if `XDG_DATA_HOME` is, the sound is in `$XDG_DATA_HOME/pomodoro-blood`. What was in the usual folder is copied there the first time. macOS doesn't give apps the variables of your shell, so set them with `launchctl setenv` at every login, before the app opens. If `settings.json` can't be understood, it is kept as `settings.json.broken`, and the app starts with the usual settings.
 
 ## Left out on purpose
 
