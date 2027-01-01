@@ -16,7 +16,7 @@ pub fn main() -> u8 {
                 AtLogin.Pretended
                 MovedClock
                 Notices.Logged
-                Shortcut.Never
+                Shortcut.Pretended
                 pomodoro.Storage.File(std.path.join(FOLDER, "data"))
             } { pomodoro.panel.run("assets/fonts")? }
         } catch { problem => pomodoro.panel.complain(problem) }
@@ -63,5 +63,7 @@ priv layer Notices.Logged: pomodoro.Notices needs { std.sys.Fs, std.sys.Stdio } 
     fn ring() { std.sys.Stdio.eprintln("would ring") }
 }
 
-/// Or it would take ⌃⌥P away from you.
-priv layer Shortcut.Never: pomodoro.mac.Shortcut { fn listen() -> bool { true } }
+/// Or it would take the keys away from you. Another app seems to have ⌃⌥⌘T.
+priv layer Shortcut.Pretended: pomodoro.mac.Shortcut {
+    fn listen(keys: Option<pomodoro.Keys>) -> bool { keys != pomodoro.Keys.new(17, pomodoro.Held { ctrl: true, opt: true, cmd: true }) || keys is .None }
+}

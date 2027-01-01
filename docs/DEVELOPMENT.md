@@ -61,7 +61,7 @@ There are three packages:
 
 ```
 package.blood, src/   pomodoro        the app
-  src/                                the timer, presets, settings, where they are saved, and `main`
+  src/                                the timer, presets, settings, the shortcut, where they are saved, and `main`
   src/panel/                          the panel under the icon, the settings window, their pictures, and what they do
   src/mac/                            what pkg/ui doesn't offer: the menu bar icon, the shortcut, notifications, opening at login, links
 dev/                  pomodoro_dev    the app on throwaway data, in a hidden window that a script drives

@@ -26,7 +26,7 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 ## The menu bar
 
 - The icon shows how much is left, and whether you focus or rest. While the timer runs, or is paused, minutes and seconds stand next to it.
-- A click opens the panel. ⌘, opens the settings from there, and ⌘Q quits the app. ⌃⌥P starts, pauses and goes on from anywhere, without opening it. If another app has taken it, the settings say so.
+- A click opens the panel. ⌘, opens the settings from there, and ⌘Q quits the app. ⌃⌥P starts, pauses and goes on from anywhere, without opening it.
 
 ## Settings
 
@@ -34,11 +34,14 @@ They have a window of their own, with a column on the left: the general ones, ev
 
 | | At first |
 |---|---|
+| Start/pause anywhere | ⌃⌥P |
 | Time in the menu bar | on |
 | Auto-start breaks | on |
 | Auto-start focus | off |
 | Sound at the end | on |
 | Open at login | off |
+
+**To change the shortcut,** click it and press other keys. They need ⌃, ⌥ or ⌘, unless it is one of F1 to F20, or you couldn't type any more. Esc keeps the old ones, and so does a click elsewhere. ⌫ leaves it empty. If another app has taken them, the settings say so, as far as macOS tells.
 
 If you didn't allow notifications, the settings say so, with a link to the place where you can.
 
@@ -46,4 +49,4 @@ These are saved at once, in `~/Library/Application Support/Pomodoro/settings.jso
 
 ## Left out on purpose
 
-Ticking and winding up, which TomatoBar has. Statistics. Another shortcut than ⌃⌥P.
+Ticking and winding up, which TomatoBar has. Statistics. More than one shortcut.

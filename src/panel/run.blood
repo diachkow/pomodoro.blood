@@ -29,6 +29,7 @@ pub fn run(fonts: str) -> u8
             if s.page is .Some(_) {
                 sh.window_with(.Settings, WINDOW_TITLE, settings_window(s))
                 sh.on_close(.Leave)
+                sh.on_change { info => .SettingsWindow(info) }
             }
             if s.timer is .Running { .. } { sh.at("second", next_second, .Tick) }
         }
@@ -44,7 +45,7 @@ pub fn run(fonts: str) -> u8
             is_new = false
             if !r.is_open(.Panel) { fail pomodoro.Problem { reason: "could not open a window" } }
             pomodoro.mac.Mac.show_icon()
-            s.has_shortcut = pomodoro.mac.Shortcut.listen()
+            s.has_shortcut = pomodoro.mac.Shortcut.listen(s.settings.keys)
         }
         for event in pomodoro.mac.events() { let _ = r.send(mut s, .Panel, .Outside(event), on) }
         let notices_off = pomodoro.Notices.are_off()

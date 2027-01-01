@@ -205,12 +205,81 @@ static OSStatus shortcut_pressed(EventHandlerCallRef next, EventRef event, void 
     return noErr;
 }
 
-// ⌃⌥P in every app. False if another app has it.
-bool pomodoro_mac_listen(void) {
+// What is held: bit 0 is ⌃, 1 ⌥, 2 ⇧ and 3 ⌘.
+static uint32_t held_in(NSEventModifierFlags flags) {
+    return (flags & NSEventModifierFlagControl ? 1u : 0u) | (flags & NSEventModifierFlagOption ? 2u : 0u)
+        | (flags & NSEventModifierFlagShift ? 4u : 0u) | (flags & NSEventModifierFlagCommand ? 8u : 0u);
+}
+
+static EventHotKeyRef g_hot_key;
+
+// From now on no shortcut works in every app.
+void pomodoro_mac_stop_listening(void) {
+    if (g_hot_key) UnregisterEventHotKey(g_hot_key);
+    g_hot_key = NULL;
+}
+
+// The key at the place `code`, with what is `held`, in every app and in place of the one before. False if another app has it.
+bool pomodoro_mac_listen(uint32_t code, uint32_t held) {
+    static bool is_ready;
     EventTypeSpec pressed = {kEventClassKeyboard, kEventHotKeyPressed};
-    EventHotKeyRef key;
-    return InstallApplicationEventHandler(shortcut_pressed, 1, &pressed, NULL, NULL) == noErr
-        && RegisterEventHotKey(kVK_ANSI_P, controlKey | optionKey, (EventHotKeyID){'pomo', 1}, GetApplicationEventTarget(), 0, &key) == noErr;
+    if (!is_ready) is_ready = InstallApplicationEventHandler(shortcut_pressed, 1, &pressed, NULL, NULL) == noErr;
+    pomodoro_mac_stop_listening();
+    UInt32 with = (held & 1 ? controlKey : 0u) | (held & 2 ? optionKey : 0u) | (held & 4 ? shiftKey : 0u) | (held & 8 ? cmdKey : 0u);
+    return is_ready && RegisterEventHotKey(code, with, (EventHotKeyID){'pomo', 1}, GetApplicationEventTarget(), 0, &g_hot_key) == noErr;
+}
+
+// pkg/ui takes the keys out of the queue itself and gives some to the menu, so this is the only place before it.
+static bool g_records;
+static NSEvent *(*g_next_event)(id, SEL, NSEventMask, NSDate *, NSRunLoopMode, BOOL);
+static NSEvent *next_event(id self, SEL cmd, NSEventMask mask, NSDate *until, NSRunLoopMode mode, BOOL dequeue) {
+    NSEvent *event = g_next_event(self, cmd, mask, until, mode, dequeue);
+    if (!g_records || !dequeue) return event;
+    if (event.type == NSEventTypeKeyDown) {
+        if (!event.isARepeat) pomodoro_mac_tell(POMODORO_PRESSED | (uint32_t)event.keyCode << 8 | held_in(event.modifierFlags) << 24);
+        return nil;
+    }
+    if (event.type == NSEventTypeFlagsChanged) pomodoro_mac_tell(POMODORO_HELD | held_in(event.modifierFlags) << 24);
+    return event;
+}
+
+// While it is on, the keys you press in our windows do nothing. They come as events instead.
+void pomodoro_mac_record(bool on) {
+    if (!g_next_event) {
+        Method next = class_getInstanceMethod(NSApplication.class, @selector(nextEventMatchingMask:untilDate:inMode:dequeue:));
+        g_next_event = (NSEvent *(*)(id, SEL, NSEventMask, NSDate *, NSRunLoopMode, BOOL))method_getImplementation(next);
+        method_setImplementation(next, (IMP)next_event);
+    }
+    g_records = on;
+}
+
+// What is printed on the key at the place `code`, such as `P`, `F5` or `↩`. Gives its length, or 0 if nobody knows.
+size_t pomodoro_mac_key_name(uint32_t code, uint8_t *out, size_t room) {
+    static NSDictionary<NSNumber *, NSString *> *named;
+    if (!named) named = @{
+        @36 : @"↩", @48 : @"⇥", @49 : @"space", @51 : @"⌫", @53 : @"esc", @76 : @"⌤", @115 : @"↖", @116 : @"⇞", @117 : @"⌦",
+        @119 : @"↘", @121 : @"⇟", @123 : @"←", @124 : @"→", @125 : @"↓", @126 : @"↑",
+        @122 : @"F1", @120 : @"F2", @99 : @"F3", @118 : @"F4", @96 : @"F5", @97 : @"F6", @98 : @"F7", @100 : @"F8", @101 : @"F9",
+        @109 : @"F10", @103 : @"F11", @111 : @"F12", @105 : @"F13", @107 : @"F14", @113 : @"F15", @106 : @"F16", @64 : @"F17",
+        @79 : @"F18", @80 : @"F19", @90 : @"F20"
+    };
+    NSString *name = named[@(code)];
+    // The layout for Latin letters, as in every menu of the Mac, even while you type in another script.
+    TISInputSourceRef source = name ? NULL : TISCopyCurrentASCIICapableKeyboardLayoutInputSource();
+    NSData *layout = source ? (__bridge NSData *)TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) : nil;
+    if (layout) {
+        UInt32 dead = 0;
+        UniChar typed[4];
+        UniCharCount count = 0;
+        if (UCKeyTranslate(layout.bytes, (UInt16)code, kUCKeyActionDisplay, 0, LMGetKbdType(), kUCKeyTranslateNoDeadKeysMask, &dead, 4, &count, typed) == noErr)
+            name = [NSString stringWithCharacters:typed length:count].uppercaseString;
+    }
+    if (source) CFRelease(source);
+    const char *text = name.UTF8String;
+    size_t length = text ? strlen(text) : 0;
+    if (length > room) return 0;
+    if (length > 0) memcpy(out, text, length);
+    return length;
 }
 
 // Brings the window called `title` to the front, with the keyboard. Its size is fixed, and without a place in the Dock there is

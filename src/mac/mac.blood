@@ -14,7 +14,11 @@ pub extern service Mac {
     priv fn show_timer(left: f32, phase: u32, text: [u8], spoken: [u8]) = "pomodoro_mac_show_timer";
     /// Keeps macOS from slowing the app down. Only while the timer runs.
     fn stay_awake(on: bool) = "pomodoro_mac_stay_awake";
-    priv fn listen() -> bool = "pomodoro_mac_listen";
+    priv fn listen(code: u32, held: u32) -> bool = "pomodoro_mac_listen";
+    priv fn stop_listening() = "pomodoro_mac_stop_listening";
+    /// While it is on, the keys you press in our windows come as `Event.Pressed` and `Event.Held`, and do nothing else.
+    fn record(on: bool) = "pomodoro_mac_record";
+    priv fn key_name(code: u32, mut out: [u8]) -> u64 = "pomodoro_mac_key_name";
     priv fn bring(title: [u8]) = "pomodoro_mac_to_front";
     /// Gives the keyboard back to the app you came from, once our window is gone.
     fn go_back() = "pomodoro_mac_go_back";
@@ -40,6 +44,18 @@ pub enum Event {
     /// You pressed the button in a notification.
     Skip
     Start
+    /// You pressed a key, by its place on the keyboard, or changed what you hold. Only while `Mac.record` is on.
+    Pressed { code: u64, held: pomodoro.Held }
+    Held(pomodoro.Held)
+}
+
+/// Bit 0 is ⌃, 1 ⌥, 2 ⇧ and 3 ⌘.
+priv fn held_of(bits: u32) -> pomodoro.Held {
+    pomodoro.Held { ctrl: (bits & 1) != 0, opt: (bits & 2) != 0, shift: (bits & 4) != 0, cmd: (bits & 8) != 0 }
+}
+
+priv fn bits_of(held: pomodoro.Held) -> u32 {
+    (if held.ctrl { 1 } else { 0u32 }) | (if held.opt { 2 } else { 0u32 }) | (if held.shift { 4 } else { 0u32 }) | (if held.cmd { 8 } else { 0u32 })
 }
 
 /// Every event since the last call.
@@ -47,13 +63,15 @@ pub fn events() -> Vec<Event> needs { Mac } {
     let found: Vec<Event> = []
     let what: u32 = 0
     while Mac.next(mut what) {
-        match what {
+        match what & 255 {
             1 => found.push(.Icon)
             2 => found.push(.Away)
             3 | 7 => found.push(.Reopen)
             4 => found.push(.Shortcut)
             5 => found.push(.Skip)
             6 => found.push(.Start)
+            8 => found.push(.Pressed { code: ((what >> 8) & 255).to_u64(), held: held_of(what >> 24) })
+            9 => found.push(.Held(held_of(what >> 24)))
             _ => {}
         }
     }
@@ -110,13 +128,26 @@ pub fn resources() -> str needs { Mac } {
     std.text.from_utf8_lossy(out[0..length])
 }
 
-/// The shortcut that works in every app: ⌃⌥P.
-pub service Shortcut {
-    /// Call once. False if another app has it.
-    fn listen() -> bool;
+/// What is printed on the key of a shortcut, such as `P`.
+pub fn key_name(keys: pomodoro.Keys) -> str needs { Mac } {
+    let out = Vec.filled<u8>(16, 0)
+    let length = Mac.key_name(keys.code().to_u32(), mut out)
+    if length == 0 { "?" } else { std.text.from_utf8_lossy(out[0..length]) }
 }
 
-pub layer Shortcut.Live: Shortcut needs { Mac } { fn listen() -> bool { Mac.listen() } }
+/// The shortcut that works in every app.
+pub service Shortcut {
+    /// In place of the one before. False if another app has it.
+    fn listen(keys: Option<pomodoro.Keys>) -> bool;
+}
+
+pub layer Shortcut.Live: Shortcut needs { Mac } {
+    fn listen(keys: Option<pomodoro.Keys>) -> bool {
+        if keys is .Some(k) { return Mac.listen(k.code().to_u32(), bits_of(k.held())) }
+        Mac.stop_listening()
+        true
+    }
+}
 
 /// Whether the app opens when you log in to the Mac.
 pub service AtLogin {

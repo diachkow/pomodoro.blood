@@ -16,6 +16,8 @@ priv const SIDE: f32 = 28.0
 /// How wide the field for a number is, and the room for its unit.
 priv const NUMBER: f32 = 46.0
 priv const UNIT: f32 = 42.0
+/// The other fields are as wide as all of that with − and +.
+priv const FIELD: f32 = NUMBER + UNIT + 2.0 * SIDE + 5.0
 
 pub fn draw_window(s: State, mut v: ui.View<Msg>) {
     let .Some(page) = s.page else { return }
@@ -80,11 +82,7 @@ priv fn item(s: State, p: Palette, key: str, words: str, is_shown: bool, page: P
 
 priv fn draw_general(s: State, p: Palette, mut v: ui.View<Msg>) {
     v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(20.0, 64.0, 20.0, 16.0) }) { mut v =>
-        v.row("shortcut", ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0), gap: 3.0 }) { mut v =>
-            text(mut v, "words", "start/pause anywhere", TEXT, PLAIN, p.ink)
-            v.space()
-            if s.has_shortcut { for key in ["⌃", "⌥", "P"] { key_cap(p, key, mut v) } } else { text(mut v, "taken", "taken", TEXT, PLAIN, p.red) }
-        }
+        shortcut(s, p, mut v)
         switch(s, p, "auto-start breaks", .StartsRest, mut v)
         switch(s, p, "auto-start focus", .StartsFocus, mut v)
         switch(s, p, "sound at the end", .Rings, mut v)
@@ -100,6 +98,40 @@ priv fn draw_general(s: State, p: Palette, mut v: ui.View<Msg>) {
         }
         v.space()
         v.row("foot", ui.Box { h: .Fixed { pt: 22.0 }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v => trouble(s, p, mut v) }
+    }
+}
+
+/// The shortcut that works in every app. Press it, and then the keys you want.
+priv fn shortcut(s: State, p: Palette, mut v: ui.View<Msg>) {
+    v.row("shortcut", ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+        // Under the words and not in a line of its own, or what you click next would move away.
+        v.col("about", ui.Box { w: .Hug }) { mut v =>
+            text(mut v, "words", "start/pause anywhere", TEXT, PLAIN, p.ink)
+            let is_bare = if s.recording is .Some(recording) { recording.is_bare } else { false }
+            if is_bare { text(mut v, "note", "needs ⌃, ⌥ or ⌘ as well", SMALL, PLAIN, p.red) } else if s.recording is .Some(_) {
+                text(mut v, "note", "esc to cancel, ⌫ for none", SMALL, PLAIN, p.quiet)
+            } else if !s.has_shortcut { text(mut v, "note", "another app has taken it", SMALL, PLAIN, p.red) }
+        }
+        v.space()
+        let is_on = s.recording is .Some(_)
+        let look = v.style(ui.Style {
+            bg: .Some(p.field), hover_bg: .Some(if is_on { p.field } else { p.under }), radius: 6.0
+            border_w: if is_on { 2.0 } else { 1.0 }, border: .Some(if is_on { p.red } else { p.control })
+        })
+        let box = ui.Box { style: look, w: .Fixed { pt: FIELD }, h: .Fixed { pt: SIDE }, align: .Center, justify: .Center, gap: 3.0 }
+        v.row("keys", box) { mut v =>
+            v.on_click(.Record)
+            let held = if s.recording is .Some(recording) { recording.held } else if s.settings.keys is .Some(keys) { keys.held() } else { pomodoro.Held {} }
+            let caps: Vec<str> = []
+            for (is_held, sign) in [(held.ctrl, "⌃"), (held.opt, "⌥"), (held.shift, "⇧"), (held.cmd, "⌘")] { if is_held { caps.push(sign.clone()) } }
+            if !is_on && s.settings.keys is .Some(_) { caps.push(s.key_name.clone()) }
+            let instead = if is_on { "press keys…" } else { "none" }
+            v.describe_label("start/pause anywhere, ${if caps.is_empty() { instead } else { std.text.join(caps, " ") }}")
+            ring(s, p, FIELD, SIDE, mut v)
+            for key in caps { key_cap(p, key, mut v) }
+            if caps.is_empty() { text(mut v, "instead", instead, TEXT, PLAIN, p.quiet) }
+        }
+        v.on_input_masked(ui.InputMask.focus_change(), { move e => if e.kind is .Blur { .Send(.StopRecording) } else { .Pass } })
     }
 }
 
@@ -144,7 +176,7 @@ priv fn naming(s: State, p: Palette, rhythm: pomodoro.Rhythm, mut v: ui.View<Msg
             font: font(14.0, PLAIN), color: .Some(if s.name.value.is_empty() { p.quiet } else { p.ink }), caret_ink: .Some(p.red), bg: .Some(p.field), radius: 6.0
             border_w: if s.is_naming { 2.0 } else { 1.0 }, border: .Some(if s.is_naming { p.ink } else { p.control })
         })
-        let spec = ui.FieldSpec { w: .Fixed { pt: NUMBER + UNIT + 2.0 * SIDE + 5.0 }, h: .Fixed { pt: SIDE }, style: look }
+        let spec = ui.FieldSpec { w: .Fixed { pt: FIELD }, h: .Fixed { pt: SIDE }, style: look }
         v.text_field("field", rhythm.pair(), s.name, spec) { move change => .Rename(move change) }
         v.describe_label("name")
         v.on_key(.Enter, ui.Mods {}, .Naming(false))
@@ -228,8 +260,9 @@ priv fn draw_about(s: State, p: Palette, mut v: ui.View<Msg>) {
 
 /// A key of the keyboard. No line of its own, so that it doesn't look like something to press.
 priv fn key_cap(p: Palette, key: str, mut v: ui.View<Msg>) {
-    let look = v.style(ui.Style { bg: .Some(p.raised.mix_srgb(p.ink, 0.1)), radius: 5.0 })
-    v.row(key, ui.Box { style: look, w: .Fixed { pt: 21.0 }, h: .Fixed { pt: 21.0 }, align: .Center, justify: .Center }) { mut v =>
+    let look = v.style(ui.Style { bg: .Some(p.raised.mix_srgb(p.ink, 0.16)), radius: 5.0 })
+    let wide = std.f32.max(21.0, width_of(key, TEXT) + 8.0)
+    v.row(key, ui.Box { style: look, w: .Fixed { pt: wide }, h: .Fixed { pt: 20.0 }, align: .Center, justify: .Center }) { mut v =>
         v.text("key", key, v.style(ui.Style { font: ui.Font.sized(TEXT, 0), color: .Some(p.ink) }))
     }
 }

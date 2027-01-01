@@ -167,7 +167,7 @@ static NSString *const shifted = @"~!@#$%^&*()_+QWERTYUIOP{}|ASDFGHJKL:\"ZXCVBNM
 static const uint8_t codes[] = {50, 18, 19, 20, 21, 23, 22, 26, 28, 25, 29, 27, 24, 12, 13, 14, 15, 17, 16, 32, 34, 31, 35, 33,
                                 30, 42, 0, 1, 2, 3, 5, 4, 38, 40, 37, 41, 39, 6, 7, 8, 9, 11, 45, 46, 43, 47, 44};
 
-// press <key>, such as l, G, ?, ctrl+d, shift+tab or enter.
+// press <key>, such as l, G, ?, ctrl+d, shift+tab or enter. Without a key, as in ctrl+shift, it only holds those.
 static void press(NSWindow *window, NSString *name) {
     NSEventModifierFlags flags = 0;
     NSArray<NSString *> *parts = name.length > 1 ? [name componentsSeparatedByString:@"+"] : @[ name ];
@@ -178,9 +178,15 @@ static void press(NSWindow *window, NSString *name) {
         if ([part isEqual:@"cmd"]) flags |= NSEventModifierFlagCommand;
     }
     NSString *key = parts.lastObject;
+    if ([@[ @"shift", @"ctrl", @"alt", @"cmd" ] containsObject:key]) {
+        [NSApp postEvent:[NSEvent keyEventWithType:NSEventTypeFlagsChanged location:NSZeroPoint modifierFlags:flags
+                             timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber context:nil characters:@""
+                             charactersIgnoringModifiers:@"" isARepeat:NO keyCode:0] atStart:NO];
+        return;
+    }
     NSDictionary<NSString *, NSNumber *> *named = @{
         @"enter" : @36, @"tab" : @48, @"space" : @49, @"backspace" : @51, @"escape" : @53, @"delete" : @117, @"home" : @115,
-        @"end" : @119, @"pageup" : @116, @"pagedown" : @121, @"left" : @123, @"right" : @124, @"down" : @125, @"up" : @126
+        @"end" : @119, @"pageup" : @116, @"pagedown" : @121, @"left" : @123, @"right" : @124, @"down" : @125, @"up" : @126, @"f6" : @97
     };
     if (named[key]) { post_key(window, named[key].unsignedShortValue, @"", flags); return; }
     NSUInteger at = key.length == 1 ? [us rangeOfString:key].location : NSNotFound;

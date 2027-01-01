@@ -9,6 +9,8 @@ pub struct Settings {
     pub shows_time: bool = true
     pub habits: Habits = Habits { starts_rest: true, starts_focus: false }
     pub rings: bool = true
+    /// Starts and pauses from every app, if you want that.
+    pub keys: Option<Keys> = .Some(USUAL_KEYS)
 }
 
 pub const MOST_PRESETS: u64 = 4

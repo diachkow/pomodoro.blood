@@ -9,3 +9,5 @@ What each step builds is described in [SPEC.md](SPEC.md) and [DESIGN.md](DESIGN.
 - [ ] To check there: that it opens after you log in. macOS lists it under the login items
 - [ ] To check with the release after 0.2.0: that an update with Homebrew opens without another approval. Then take "you may have to do that again" out of the README and the web page
 - [x] An icon for the app
+- [x] A window for the settings, names for presets, and a shortcut you can change
+- [ ] To check on the installed app: that another shortcut works in every app, that closing the settings gives the keyboard back to the app you came from, and that "allow them" opens the right place when notifications are off
