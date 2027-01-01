@@ -111,75 +111,31 @@ void pomodoro_mac_show_icon(void) {
     g_icon.button.action = @selector(pressed:);
 }
 
-// The left part of a moon of radius `r`, up to `wide` right of its middle, or left of it below 0. On a square of 20.
-static NSBezierPath *moon_part(CGFloat r, CGFloat wide) {
-    // Half a circle, and then back along the shadow, which is half an ellipse. Cubic curves make both.
-    CGFloat k = 0.5523 * r;
-    NSBezierPath *part = [NSBezierPath bezierPath];
-    [part moveToPoint:NSMakePoint(10, 10 + r)];
-    [part appendBezierPathWithArcWithCenter:NSMakePoint(10, 10) radius:r startAngle:90 endAngle:270];
-    [part curveToPoint:NSMakePoint(10 + wide, 10) controlPoint1:NSMakePoint(10 + 0.5523 * wide, 10 - r) controlPoint2:NSMakePoint(10 + wide, 10 - k)];
-    [part curveToPoint:NSMakePoint(10, 10 + r) controlPoint1:NSMakePoint(10 + wide, 10 + k) controlPoint2:NSMakePoint(10 + 0.5523 * wide, 10 + r)];
-    return part;
-}
-
-// A surface with craters: its colour, the shadow in a crater, and the rim that catches the light.
-typedef struct { uint32_t ground, shadow, light; } Surface;
-
 static NSColor *color(uint32_t hex) {
     return [NSColor colorWithSRGBRed:(hex >> 16 & 255) / 255.0 green:(hex >> 8 & 255) / 255.0 blue:(hex & 255) / 255.0 alpha:1];
 }
 
-static NSBezierPath *circle(CGFloat x, CGFloat y, CGFloat r) { return [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(x - r, y - r, 2 * r, 2 * r)]; }
-
-// Fills `shape`. The craters stay where they are, whatever part of the moon it is. Fewer and larger ones than in the panel, or
-// they would be dirt at this size.
-static void draw_surface(NSBezierPath *shape, Surface look) {
-    static const CGFloat craters[][3] = {{6.6, 13.2, 2.3}, {13.2, 7.1, 2.7}, {13.6, 13.6, 1.4}, {6.9, 6.6, 1.5}, {10.3, 10.4, 1.0}};
-    [NSGraphicsContext saveGraphicsState];
-    [shape addClip];
-    [color(look.ground) set];
-    [shape fill];
-    for (size_t i = 0; i < sizeof craters / sizeof craters[0]; i++) {
-        CGFloat x = craters[i][0], y = craters[i][1], r = craters[i][2];
-        // Light comes from the upper left, so the far rim shows below on the right.
-        [color(look.light) set];
-        [circle(x + 0.45, y - 0.45, r) fill];
-        [color(look.shadow) set];
-        [circle(x, y, r) fill];
-    }
-    [NSGraphicsContext restoreGraphicsState];
-}
-
-// What is left of the interval looks like `now`, and what has already come in from the right of the one after it like `next`.
-static void draw_moon(CGFloat left, Surface now, Surface next) {
-    const CGFloat r = 8.9, gap = 1.7;
-    // Neither part is ever thinner than what can be seen, except at the very ends.
-    CGFloat wide = left > 0.985 ? r : left < 0.015 ? -r - gap : fmax(-r + 1, fmin(r - gap - 1, (2 * left - 1) * r));
-    if (wide >= r) { draw_surface(circle(10, 10, r), now); return; }
-    if (wide > -r) draw_surface(moon_part(r, wide), now);
-    // Everything else, except for a dark line between the two, as on the small moons in the panel.
-    NSBezierPath *rest = circle(10, 10, r);
-    if (wide > -r) [rest appendBezierPath:moon_part(r, wide + gap)];
-    rest.windingRule = NSWindingRuleEvenOdd;
-    draw_surface(rest, next);
-}
-
-// The icon, and `text` next to it. `phase` is 0 while nothing runs, 1 while you focus and 2 while you rest. `spoken` is for VoiceOver.
-void pomodoro_mac_show_timer(float left, uint32_t phase, const uint8_t *text, size_t length, const uint8_t *spoken, size_t spoken_length) {
-    NSImage *image = [NSImage imageWithSize:NSMakeSize(18, 18) flipped:NO drawingHandler:^BOOL(NSRect room) {
+// The icon, and `text` next to it. The icon is a square of cells from the top left: 1 has the ink of focus, 2 that of rest, and 0
+// none. A `plain` one gets the colour of the icons next to it, whatever its ink. `spoken` is for VoiceOver.
+void pomodoro_mac_show_timer(const uint8_t *cells, size_t count, bool plain, const uint8_t *text, size_t length, const uint8_t *spoken, size_t spoken_length) {
+    NSData *inks = [NSData dataWithBytes:cells length:count];
+    NSImage *image = [NSImage imageWithSize:NSMakeSize(18, 18) flipped:YES drawingHandler:^BOOL(NSRect room) {
         NSAppearanceName best = [NSAppearance.currentDrawingAppearance
             bestMatchFromAppearancesWithNames:@[ NSAppearanceNameAqua, NSAppearanceNameDarkAqua ]];
         BOOL dark = [best isEqual:NSAppearanceNameDarkAqua];
-        Surface red = dark ? (Surface){0xee3049, 0x8a1226, 0xffb9ae} : (Surface){0xcf1a35, 0x76091c, 0xf79a90};
         // White on a dark menu bar, black on a light one.
-        Surface bone = dark ? (Surface){0xeeece7, 0x97928a, 0xffffff} : (Surface){0x24211d, 0x6d675f, 0x000000};
-        NSAffineTransform *fit = [NSAffineTransform transform];
-        [fit scaleBy:room.size.width / 20];
-        [fit concat];
-        draw_moon(phase == 0 ? 1 : left, phase == 2 ? bone : red, phase == 2 ? red : bone);
+        NSColor *red = color(dark ? 0xee3049 : 0xcf1a35), *bone = color(dark ? 0xeeece7 : 0x24211d);
+        const uint8_t *ink = inks.bytes;
+        size_t side = (size_t)lround(sqrt((double)inks.length));
+        CGFloat cell = room.size.width / side;
+        for (size_t i = 0; i < side * side; i++) {
+            if (ink[i] == 0) continue;
+            [ink[i] == 1 ? red : bone set];
+            NSRectFill(NSMakeRect((i % side) * cell, (i / side) * cell, cell, cell));
+        }
         return YES;
     }];
+    image.template = plain;
     g_icon.button.image = image;
     NSString *time = [[NSString alloc] initWithBytes:text length:length encoding:NSUTF8StringEncoding];
     g_icon.button.title = time.length > 0 ? [@" " stringByAppendingString:time] : @"";

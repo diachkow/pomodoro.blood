@@ -86,6 +86,7 @@ priv fn draw_general(s: State, p: Palette, mut v: ui.View<Msg>) {
         switch(s, p, "auto-start breaks", .StartsRest, mut v)
         switch(s, p, "auto-start focus", .StartsFocus, mut v)
         switch(s, p, "sound at the end", .Rings, mut v)
+        one_of(s, p, "moon in the menu bar", [("plain", .Moon { is_red: false }), ("red", .Moon { is_red: true })], mut v)
         switch(s, p, "time in the menu bar", .ShowsTime, mut v)
         switch(s, p, "open at login", .AtLogin, mut v)
         if s.notices_off {

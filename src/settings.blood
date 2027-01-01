@@ -7,6 +7,8 @@ pub struct Settings {
     /// The place of the preset you used last.
     priv chosen: u64
     pub shows_time: bool = true
+    /// The moon in the menu bar has colours, and not only that of the icons next to it.
+    pub is_red: bool = false
     pub habits: Habits = Habits { starts_rest: true, starts_focus: false }
     pub rings: bool = true
     /// Starts and pauses from every app, if you want that.

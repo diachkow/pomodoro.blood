@@ -72,14 +72,33 @@ priv const CRATERS: [Crater; 24] = [
     Crater { x: -0.62, y: 0.46, r: 0.05 }, Crater { x: 0.5, y: -0.5, r: 0.04 }, Crater { x: -0.02, y: 0.14, r: 0.03 }
 ]
 
+/// How bright the surface is without anything on it, how dark its seas are, and how deep its craters.
+@derive(Copy)
+priv struct Surface { base: f32, seas: f32, depth: f32 }
+
+/// How bright a place on the moon is. Its middle is 0, and its edge 1 away from there.
+priv fn brightness(x: f32, y: f32, craters: [Crater], surface: Surface) -> f32 {
+    // The light on the craters comes from the upper left, or they would vanish.
+    let (slant_x, slant_y) = (-0.45f32, -0.5f32)
+    let v = surface.base + 0.36 * std.f32.pow(std.f32.sqrt(1.0 - x * x - y * y), 0.7)
+    v -= surface.seas * std.f32.max(0.0, std.f32.sin(x * 3.1 + 1.0) * std.f32.cos(y * 3.7 - x * 1.9))
+    for c in craters {
+        let (dx, dy) = (x - c.x, y - c.y)
+        let reach = c.r * 1.25
+        if dx * dx + dy * dy >= reach * reach { continue }
+        let d = std.f32.hypot(dx, dy) / c.r
+        let s = (dx * slant_x + dy * slant_y) / (c.r * d + 0.001)
+        v += if d < 1.0 { -surface.depth - 0.6 * s * d * d } else { 2.0 * std.f32.max(0.0, s) * (1.25 - d) }
+    }
+    v
+}
+
 /// How far the light has turned away when `lit` of the face is left.
 priv fn turn(lit: f32) -> f32 { std.f32.acos(2.0 * std.f32.clamp(lit, 0.0, 1.0) - 1.0) }
 
 /// The moon in the panel, always full.
 priv fn moon(matter: Matter, dark: bool) -> Picture {
     let radius = MOON / 2.0 - 1.0
-    // The light on the craters comes from the upper left, or they would vanish.
-    let (slant_x, slant_y) = (-0.45f32, -0.5f32)
     engrave(MOON_COLUMNS, MOON_ROWS, dark) { column, row =>
         let x = ((column.to_f32() + 0.5) * CELL - MOON / 2.0) / radius
         let y = (((row + MOON_ROWS_ABOVE).to_f32() + 0.5) * CELL - MOON / 2.0) / radius
@@ -88,17 +107,7 @@ priv fn moon(matter: Matter, dark: bool) -> Picture {
         let l = std.f32.sqrt(1.0 - from_center)
         let v: f32 = 0.0
         if l > 0.0 {
-            v = 0.4 + 0.36 * std.f32.pow(l, 0.7)
-            // The seas.
-            v -= 0.2 * std.f32.max(0.0, std.f32.sin(x * 3.1 + 1.0) * std.f32.cos(y * 3.7 - x * 1.9))
-            for c in CRATERS {
-                let (dx, dy) = (x - c.x, y - c.y)
-                let reach = c.r * 1.25
-                if dx * dx + dy * dy >= reach * reach { continue }
-                let d = std.f32.hypot(dx, dy) / c.r
-                let s = (dx * slant_x + dy * slant_y) / (c.r * d + 0.001)
-                v += if d < 1.0 { -0.16 - 0.6 * s * d * d } else { 2.0 * std.f32.max(0.0, s) * (1.25 - d) }
-            }
+            v = brightness(x, y, CRATERS, Surface { base: 0.4, seas: 0.2, depth: 0.16 })
             if l < 0.1 { v *= l / 0.1 }
             // As bright as the red one, or it would look grey by night.
             if matter is .Bone && dark { v /= 0.72 }
@@ -107,6 +116,42 @@ priv fn moon(matter: Matter, dark: bool) -> Picture {
         let edge: f32 = if from_center > 0.975 { 0.16 } else { 0.0 }
         .Some(Light { value: std.f32.max(edge, std.f32.min(most, v)), matter })
     }
+}
+
+/// How many cells wide the icon in the menu bar is. Each is half a point, so a pixel on most screens.
+priv const ICON: u64 = 36
+
+/// Fewer and larger ones than in the panel, or they would only be grey at this size.
+priv const ICON_CRATERS: [Crater; 7] = [
+    Crater { x: -0.4, y: -0.36, r: 0.24 }, Crater { x: 0.34, y: 0.34, r: 0.28 }, Crater { x: 0.4, y: -0.38, r: 0.17 }
+    Crater { x: -0.34, y: 0.42, r: 0.18 }, Crater { x: -0.02, y: -0.02, r: 0.12 }, Crater { x: 0.02, y: -0.7, r: 0.11 }
+    Crater { x: -0.72, y: 0.1, r: 0.1 }
+]
+
+/// The icon in the menu bar, row by row: 1 where it has the ink of focus, 2 for that of rest, and 0 for none. `left` is what is
+/// left of now, from 0 to 1. That is on the left, and what comes next on the right. In a plain one, rest is only an outline.
+priv fn icon(left: f32, is_resting: bool, is_plain: bool) -> Vec<u8> {
+    let (now, next): (u8, u8) = if is_resting { (2, 1) } else { (1, 2) }
+    // Neither part is ever thinner than what can be seen, except at the very ends.
+    let wide: f32 = if left > 0.985 { 2.0 } else if left < 0.015 { -2.0 } else { std.f32.clamp(2.0 * left - 1.0, -0.74, 0.74) }
+    let radius = ICON.to_f32() / 2.0
+    let cells = Vec.with_capacity<u8>(ICON * ICON)
+    for row in 0..ICON {
+        for column in 0..ICON {
+            let (x, y) = ((column.to_f32() + 0.5) / radius - 1.0, (row.to_f32() + 0.5) / radius - 1.0)
+            let from_center = x * x + y * y
+            let edge = wide * std.f32.sqrt(1.0 - y * y)
+            let ink = if x < edge { now } else { next }
+            // The rim is solid, so that a thin moon is still a clear one.
+            let is_inked = if from_center > 1.0 { false } else if from_center > 0.85 { true } else if is_plain && ink == 2 { false } else {
+                brightness(x, y, ICON_CRATERS, Surface { base: 0.68, seas: 0.5, depth: 0.6 }) > threshold(column, row)
+            }
+            // Two inks need a dark line between them.
+            let is_between = !is_plain && (x - edge).abs() < 0.07
+            cells.push(if is_inked && !is_between { ink } else { 0 })
+        }
+    }
+    cells
 }
 
 /// A small moon for a preset, `cells` wide. An hour is a full one: first the focus, then the break.

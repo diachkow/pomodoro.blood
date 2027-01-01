@@ -5,7 +5,8 @@ What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds. T
 ## Idea
 
 **The moon is the timer.** In the panel it is always full and stays as it is: red to focus, white in a break. How far you are is what the moon in the menu bar shows, so you know without opening anything. A big moon that wanes would leave the panel nearly empty at the start of a break.
-- **The icon in the menu bar is the same moon, with craters, and changes sides.** It is all red when you start to focus, and while nothing runs. White comes in from the right, and at the end it is all white: time for a break. Then red comes in the same way. So the left part is always what is left of now, and the right one what comes next. On a light menu bar, white is black.
+- **The icon in the menu bar is the same moon, and wanes.** It is full when you start to focus, and while nothing runs. At the end only its outline is left: time for a break. Then it grows again from the right. So the left part is always what is left of now, and the right one what comes next: filled is focus, and empty is rest. It has one colour, that of the icons next to it, so it looks at home there.
+- **You can have it in red.** Then rest isn't empty but white, or black on a light menu bar.
 
 - **Red is focus, bone is rest, grey is what isn't chosen or is gone.** Bone is white by night and black by day. There is no other colour.
 - **A preset is a small moon.** A full one is an hour: first the focus in red, then the break in bone. So 50/10 and 40/20 look different, though they take equally long.
@@ -17,9 +18,9 @@ What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds. T
 The colours are in `src/panel/look.blood`, by role. Light and dark follow the system, without a setting.
 
 - **Type:** Anton for the time, 74 in the panel. OpenMono Kinky for words, 13. Both come with the app, under the SIL Open Font License. The menu bar and the notifications use the system's typeface and ordinary capitals, like their neighbours.
-- **The pictures** are computed in `engraving.blood`: a brightness for every cell of 1.5 points, turned into flat ink by a pattern of 8 × 8. They must stand exactly on the pixels of the screen, or they blur.
+- **The pictures** are computed in `engraving.blood`: a brightness for every cell of 1.5 points, turned into flat ink by a pattern of 8 × 8. They must stand exactly on the pixels of the screen, or they blur. The icon is made the same way, with cells of half a point, and has fewer and deeper craters, or it would only be grey.
 - **The main button is a stamp,** white on red. There is one in the panel and none in the settings, where nothing has to be confirmed. The other commands are plain words.
-- **Controls look like controls.** In the settings window, being usable comes before the style: switches as macOS has them, fields with a line around them, buttons of 28 points. Whatever you can use stands out from the ground by 3 to 1, and words by 4.5 to 1. Keys have no line of their own, so they don't look like something to press: the field around them does.
+- **Controls look like controls.** In the settings window, being usable comes before the style: switches as macOS has them, fields with a line around them, buttons of 28 points. One of two or three stands next to the others in a field, with red under the one you have. Whatever you can use stands out from the ground by 3 to 1, and words by 4.5 to 1. Keys have no line of their own, so they don't look like something to press: the field around them does.
 - **Whatever you can press answers to the pointer:** the hand, and a change of its own. A stamp gets darker, a word redder, and everything else gets a ground.
 - **Commands are lines,** with their keys on the right, as in every menu of the Mac.
 - **The time** has a rim in the colour of the ground, which cuts it out of the moon. Every digit has a column of its own, so nothing trembles.

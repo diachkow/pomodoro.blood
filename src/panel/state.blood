@@ -12,6 +12,10 @@ pub enum Page { General, Preset(u64), About }
 @derive(Copy, Eq)
 pub enum Switch { ShowsTime, StartsRest, StartsFocus, Rings, AtLogin }
 
+/// One of several in the settings.
+@derive(Copy, Eq)
+pub enum Choice { Moon { is_red: bool } }
+
 pub struct State {
     pub looks: pomodoro.mac.Looks
     pub settings: pomodoro.Settings
@@ -132,6 +136,7 @@ pub enum Msg {
     /// Opens the settings window on this page.
     Show(Page)
     Flip(Switch)
+    Choose(Choice)
     /// Waits for another shortcut, or stops waiting and keeps the old one.
     Record
     StopRecording
@@ -161,6 +166,12 @@ pub fn State.is_on(s: State, which: Switch) -> bool {
         .StartsFocus => s.settings.habits.starts_focus
         .Rings => s.settings.rings
         .AtLogin => s.opens_at_login
+    }
+}
+
+pub fn State.has_chosen(s: State, choice: Choice) -> bool {
+    match choice {
+        .Moon { is_red } => s.settings.is_red == is_red
     }
 }
 
@@ -299,6 +310,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .Show(page) => show(mut s, page)
         .Flip(which) => flip(mut s, which)
+        .Choose(choice) => {
+            match choice {
+                .Moon { is_red } => s.settings.is_red = is_red
+            }
+            save(mut s)
+        }
         .Record => {
             // Or you couldn't press the one you have.
             let _ = pomodoro.mac.Shortcut.listen(.None)

@@ -11,7 +11,9 @@ pub extern service Mac {
     priv fn looks_bits() -> u32 = "pomodoro_mac_looks";
     priv fn place_under_icon(width: f32, mut x: f32, mut top: f32) = "pomodoro_mac_place_under_icon";
     priv fn dress_window(title: [u8], arrow: f32, edge: u32) = "pomodoro_mac_dress";
-    priv fn show_timer(left: f32, phase: u32, text: [u8], spoken: [u8]) = "pomodoro_mac_show_timer";
+    /// Shows the icon in the menu bar, and `text` next to it. The icon is a square of cells, row by row: 1 is red, 2 is white, or
+    /// black on a light menu bar, and 0 is nothing. A `plain` one has the colour of the icons next to it instead.
+    fn show_timer(cells: [u8], plain: bool, text: [u8], spoken: [u8]) = "pomodoro_mac_show_timer";
     /// Keeps macOS from slowing the app down. Only while the timer runs.
     fn stay_awake(on: bool) = "pomodoro_mac_stay_awake";
     priv fn listen(code: u32, held: u32) -> bool = "pomodoro_mac_listen";
@@ -99,17 +101,6 @@ pub fn under_icon(width: f32) -> Corner needs { Mac } {
 /// Cuts the panel called `title` to its shape: round corners, and an arrow of this height at the top that points at the icon.
 /// `edge` is the colour of the line around it, as in `0x2c2a28`. Call it after everything that may have changed one of them.
 pub fn dress(title: str, arrow: f32, edge: u32) needs { Mac } { Mac.dress_window(title, arrow, edge) }
-
-/// Draws the icon in the menu bar, and `text` next to it. Focus is red and rest is white. The moon starts in the colour of
-/// `phase`, and the other one comes in from the right until only that is there. `left` is what is left, from 0 to 1.
-pub fn show_timer(phase: Option<pomodoro.Phase>, left: f32, text: str, spoken: str) needs { Mac } {
-    let code: u32 = match phase {
-        .None => 0
-        .Some(.Focus) => 1
-        .Some(.Rest) | .Some(.LongRest) => 2
-    }
-    Mac.show_timer(left, code, text, spoken)
-}
 
 /// Brings the window called `title` to the front, with the keyboard, and fixes its size. Call it once the window is open.
 pub fn to_front(title: str) needs { Mac } { Mac.bring(title) }

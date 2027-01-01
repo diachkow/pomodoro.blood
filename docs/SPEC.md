@@ -35,6 +35,7 @@ They have a window of their own, with a column on the left: the general ones, ev
 | | At first |
 |---|---|
 | Start/pause anywhere | ⌃⌥P |
+| Moon in the menu bar | plain, not red |
 | Time in the menu bar | on |
 | Auto-start breaks | on |
 | Auto-start focus | off |

@@ -117,3 +117,32 @@ priv fn switch(s: State, p: Palette, words: str, which: Switch, mut v: ui.View<M
         }
     }
 }
+
+/// One of several, which stand next to each other in a field.
+priv fn one_of(s: State, p: Palette, words: str, options: [(str, Choice)], mut v: ui.View<Msg>) {
+    v.row(words, ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+        text(mut v, "words", words, TEXT, PLAIN, p.ink)
+        v.decorative()
+        v.space()
+        let look = v.style(ui.Style { bg: .Some(p.field), radius: 6.0, border_w: 1.0, border: .Some(p.control) })
+        let (inset, gap) = (3.0f32, 2.0f32)
+        let count = options.len.to_f32()
+        let (wide, high) = ((FIELD - 2.0 * inset - (count - 1.0) * gap) / count, SIDE - 2.0 * inset)
+        v.row("field", ui.Box { style: look, w: .Fixed { pt: FIELD }, h: .Fixed { pt: SIDE }, pad: ui.Insets.all(inset), gap }) { mut v =>
+            for (option, choice) in options {
+                let is_chosen = s.has_chosen(choice)
+                let ground = if is_chosen { rgb(BLOOD) } else { p.field }
+                let under = if is_chosen { ground } else { p.under }
+                let look = v.style(ui.Style { bg: .Some(ground), hover_bg: .Some(under), pressed_bg: .Some(under), radius: 4.0 })
+                v.row(option, ui.Box { style: look, w: .Fixed { pt: wide }, h: .Fixed { pt: high }, align: .Center, justify: .Center }) { mut v =>
+                    v.on_click(.Choose(choice))
+                    v.describe_label("$words, $option")
+                    v.describe(ui.SELECTABLE | (if is_chosen { ui.SELECTED } else { 0u8 }), "")
+                    ring(s, p, wide, high, mut v)
+                    text(mut v, "word", option, TEXT, if is_chosen { BOLD } else { PLAIN }, if is_chosen { rgb(WHITE) } else { p.ink })
+                    v.decorative()
+                }
+            }
+        }
+    }
+}
