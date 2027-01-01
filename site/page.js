@@ -40,17 +40,22 @@ function engrave(canvas, wide, high, shade) {
   context.putImageData(image, 0, 0);
 }
 
-function brightness(x, y) {
-  const q = x * x + y * y;
-  if (q > 1) return null;
-  const l = Math.sqrt(1 - q);
-  let v = .4 + .36 * l ** .7 - .2 * Math.max(0, Math.sin(x * 3.1 + 1) * Math.cos(y * 3.7 - x * 1.9));
-  for (const [cx, cy, r] of CRATERS) {
+/** How bright a place on the moon is, with so much light, such dark seas and such deep craters. */
+function surface(x, y, craters, base, seas, depth) {
+  let v = base + .36 * Math.sqrt(1 - x * x - y * y) ** .7 - seas * Math.max(0, Math.sin(x * 3.1 + 1) * Math.cos(y * 3.7 - x * 1.9));
+  for (const [cx, cy, r] of craters) {
     const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) / r;
     if (d >= 1.25) continue;
     const s = (dx * -.45 + dy * -.5) / (r * d + .001);
-    v += d < 1 ? -.16 - .6 * s * d * d : 2 * Math.max(0, s) * (1.25 - d);
+    v += d < 1 ? -depth - .6 * s * d * d : 2 * Math.max(0, s) * (1.25 - d);
   }
+  return v;
+}
+
+function brightness(x, y) {
+  const q = x * x + y * y;
+  if (q > 1) return null;
+  const l = Math.sqrt(1 - q), v = surface(x, y, CRATERS, .4, .2, .16);
   return Math.max(q > .975 ? .16 : 0, l < .1 ? v * l / .1 : v);
 }
 
@@ -102,17 +107,19 @@ function drawPreset(canvas, [focus, rest], isChosen, cells = 14) {
   });
 }
 
-let icons = 0;
-/** The icon in the menu bar, as in src/mac/mac.m, with `left` of the time left. */
-function iconOf(left, phase = "focus") {
-  const r = 8.9, gap = 1.7, id = `icon${icons++}`, [now, next] = phase === "focus" ? ["red", "bone"] : ["bone", "red"];
-  const wide = left > .985 ? r : left < .015 ? -r - gap : Math.max(-r + 1, Math.min(r - gap - 1, (2 * left - 1) * r));
-  const part = (w, side) => `M10 ${10 - r}A${r} ${r} 0 0 ${side} 10 ${10 + r}A${Math.abs(w)} ${r} 0 0 ${w > 0 ? 0 : 1} 10 ${10 - r}Z`;
-  const craters = [[6.6, 6.8, 2.3], [13.2, 12.9, 2.7], [13.6, 6.4, 1.4], [6.9, 13.4, 1.5], [10.3, 9.6, 1]].map(([x, y, c]) => `<circle class="rim-light" cx="${x + .45}" cy="${y + .45}" r="${c}"/><circle class="hole" cx="${x}" cy="${y}" r="${c}"/>`).join("");
-  const surface = (path, kind, name) => `<clipPath id="${name}"><path d="${path}"/></clipPath><g class="on-${kind}" clip-path="url(#${name})"><path class="face" d="M0 0h20v20H0z"/>${craters}</g>`;
-  const whole = `M${10 - r} 10a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
-  const inside = wide >= r ? surface(whole, now, id) : wide <= -r ? surface(whole, next, id) : surface(part(wide, 0), now, `${id}a`) + surface(part(wide + gap, 1), next, `${id}b`);
-  return `<svg viewBox="1 1 18 18" aria-hidden="true">${inside}</svg>`;
+const ICON_CRATERS = [[-.4, -.36, .24], [.34, .34, .28], [.4, -.38, .17], [-.34, .42, .18], [-.02, -.02, .12], [.02, -.7, .11], [-.72, .1, .1]];
+/** The icon in the menu bar with `left` of the time left: focus is filled, and rest is only an outline. */
+function drawIcon(canvas, left, phase) {
+  const cells = 36, context = canvas.getContext("2d");
+  Object.assign(canvas, { width: cells, height: cells });
+  context.fillStyle = getComputedStyle(canvas).color;
+  const edge = left > .985 ? 2 : left < .015 ? -2 : Math.max(-.74, Math.min(.74, 2 * left - 1));
+  for (let row = 0; row < cells; row++) for (let column = 0; column < cells; column++) {
+    const x = (column + .5) / 18 - 1, y = (row + .5) / 18 - 1, q = x * x + y * y;
+    if (q > 1) continue;
+    const isFocus = x < edge * Math.sqrt(1 - y * y) === (phase === "focus");
+    if (q > .85 || isFocus && surface(x, y, ICON_CRATERS, .68, .5, .6) > LIMIT[(row & 7) << 3 | (column & 7)]) context.fillRect(column, row, 1, 1);
+  }
 }
 
 // ---- The time
@@ -137,7 +144,7 @@ function show() {
   const words = [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, "0")).join(":");
   drawMoon(part, phase);
   const at = `${Math.round(part * 200)} ${phase} ${isDark.matches}`;
-  if (at !== iconAt) { iconAt = at; $("#icon").innerHTML = iconOf(part, phase); }
+  if (at !== iconAt) { iconAt = at; drawIcon($("#icon"), part, phase); }
   const state = `${words} ${phase} ${run ? run.until : ""} ${chosen}`;
   if (state === shown) return;
   shown = state;

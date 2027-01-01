@@ -25,7 +25,7 @@
 <header class="bar">
   <a class="name" href="#top">pomodoro.blood</a>
   <nav aria-label="Page"><a href="#presets">Presets</a><a href="#install">Install</a><a href="https://github.com/diachkow/pomodoro.blood">GitHub</a></nav>
-  <a class="item" href="#top" data-ui aria-label="The icon, as it is in your menu bar"><span id="icon"></span><span id="bar-time">25:00</span></a>
+  <a class="item" href="#top" data-ui aria-label="The icon, as it is in your menu bar"><canvas id="icon"></canvas><span id="bar-time">25:00</span></a>
 </header>
 
 <main id="top">
@@ -52,9 +52,9 @@
 
   <section class="part" id="moon-section">
     <h2 data-reveal>The moon is the timer</h2>
-    <p data-reveal>The icon in the menu bar is all red when you start to focus. <span class="night">White</span><span class="day">Black</span> comes in from the right, and once the red is gone, a sound tells you that it is time for a break. Then the red comes back the same way.</p>
+    <p data-reveal>The moon in the menu bar is full when you start to focus. It wanes until only its outline is left, and a sound tells you that it is time for a break. Then it grows back the same way. It has the colour of the icons next to it, or is red, if you like that better.</p>
     <div class="shots" data-reveal><picture><source srcset="images/focus-dark.png" media="(prefers-color-scheme: dark)"><img src="images/focus-light.png" width="280" height="280" alt="The panel while you focus: a red moon, the time that is left, and pause, skip and stop."></picture><picture><source srcset="images/rest-dark.png" media="(prefers-color-scheme: dark)"><img src="images/rest-light.png" width="280" height="280" alt="The panel in a break: the same moon in white."></picture></div>
-    <p data-reveal>The moon on this page does the same while you scroll. Press start, and it becomes a real timer.</p>
+    <p data-reveal>The moon on this page does the same in red while you scroll. Press start, and it becomes a real timer.</p>
   </section>
 
   <section class="part" id="presets">

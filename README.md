@@ -18,10 +18,10 @@ Work for 25 minutes, rest for 5, and take a longer break after a few rounds. Tha
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-bar-dark.png">
-  <img src="docs/images/menu-bar-light.png" width="800" alt="The icon at five moments of a focus, going from all red to none, and at five moments of a break, going back to red.">
+  <img src="docs/images/menu-bar-light.png" width="800" alt="The icon at four moments of a focus, going from a full moon to only its outline, and at four moments of a break, growing back.">
 </picture></p>
 
-You see how far you are without opening anything. The moon in the menu bar is red when you start, and the red shrinks until it is time for a break. Then it comes back. The minutes stand next to it, unless you turn them off.
+You see how far you are without opening anything. The moon in the menu bar is full when you start, and wanes until it is time for a break. Then it grows back. It has the colour of the icons next to it, or is red, if you like that better. The time stands next to it, with seconds, only in minutes, or not at all.
 
 ## Your own rhythm
 
@@ -32,7 +32,7 @@ You see how far you are without opening anything. The moon in the menu bar is re
 
 - **Up to four presets,** with names if you like. Click one to use it, right-click to change it, drag to put them in order.
 - **⌃⌥P starts and pauses** from any app, or whatever keys you like better.
-- **A sound and a notification** when an interval ends. Breaks start by themselves, focus waits for you, and you can change both.
+- **A sound and a notification** when an interval ends. Choose among the sounds of macOS, or bring your own. Breaks start by themselves, focus waits for you, and you can change all of it.
 - **Light and dark,** as your Mac is. It works with the keyboard and VoiceOver too.
 - **No account.** Your settings stay on your Mac.
 

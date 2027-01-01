@@ -20,7 +20,6 @@ a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px
 p { text-wrap: pretty; } p a { color: var(--link); }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-.night { display: none; } @media (prefers-color-scheme: dark) { .night { display: inline; } .day { display: none; } }
 [hidden] { display: none !important; }
 h1, h2, .time { font-family: Anton, Impact, sans-serif; font-weight: 400; letter-spacing: -.005em; }
 h1 { font-size: clamp(44px, 5.7vw, 104px); line-height: 1.06; }
@@ -35,15 +34,10 @@ h3 { font-size: 17px; font-weight: 700; }
 .word { padding: 10px 4px; }
 @media (hover: hover) { .stamp:hover::before { background: var(--red-dark); } .stamp.bone:hover::before { background: color-mix(in srgb, var(--bone) 78%, var(--ground)); } .word:hover, nav a:hover, .name:hover { color: var(--link); } }
 
-/* The icon, from src/mac/mac.m. */
-.on-red { --face: #cf1a35; --hole: #76091c; --rim: #f79a90; } .on-bone { --face: #24211d; --hole: #6d675f; --rim: #000; }
-@media (prefers-color-scheme: dark) { .on-red { --face: #ee3049; --hole: #8a1226; --rim: #ffb9ae; } .on-bone { --face: #eeece7; --hole: #97928a; --rim: #fff; } }
-.face { fill: var(--face); } .hole { fill: var(--hole); } .rim-light { fill: var(--rim); }
-
 /* The menu bar */
 .bar { position: fixed; inset: 0 0 auto; z-index: 5; height: var(--bar-h); padding: 0 var(--side); background: var(--bar); display: flex; align-items: center; gap: 28px; font-size: 15px; }
 .bar a { text-decoration: none; padding: 10px 0; } .name { font-weight: 700; } nav { display: flex; gap: 24px; }
-.item { margin-left: auto; display: flex; align-items: center; gap: 7px; font: 500 16px/1 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; } .item span { display: block; } .item svg { width: 22px; height: 22px; }
+.item { margin-left: auto; display: flex; align-items: center; gap: 7px; font: 500 16px/1 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; } .item > * { display: block; } #icon { width: 18px; height: 18px; image-rendering: pixelated; }
 
 /* The part that stays */
 .stage { position: fixed; z-index: 0; inset: var(--bar-h) 0 0 55%; background: var(--ground); overflow: hidden; }
