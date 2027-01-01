@@ -5,13 +5,13 @@ description: Check the pomodoro macOS app by running it in a hidden window, clic
 
 # Verify the macOS app
 
-`mise run desktop` runs the development build on throwaway data. Its panel is real, but lies under the wallpaper, so the user never sees it, and it never takes their keyboard, mouse, clipboard or browser, nor puts an icon in their menu bar. **Start the app in no other way.**
+`mise run desktop` runs the development build on throwaway data. Its popover is real, but lies under the wallpaper, so the user never sees it, and it never takes their keyboard, mouse, clipboard or browser, nor puts an icon in their menu bar. **Start the app in no other way.**
 
 ## Loop
 
 ```sh
 mise run desktop reset          # wipe the throwaway data
-mise run desktop start          # build and launch. The panel is closed, as after a real launch
+mise run desktop start          # build and launch. The popover is closed, as after a real launch
 mise run desktop icon           # open it
 mise run desktop shot home      # prints the PNG path
 mise run desktop tree           # what is there, and where to click
@@ -30,8 +30,8 @@ mise run desktop stop
 
 `mise run desktop` alone lists them. What they don't say:
 
-- `icon` opens and closes the panel. So do `press escape` and `leave` for closing. Not sure which it is? `tree` fails when it is closed.
-- Commands go to the window that was shown last: the settings after `press cmd+,`, or the panel after `icon`. `press cmd+w` closes the settings. Give a window half a second to open before you click in it, or the click goes to the one before.
+- `icon` opens and closes the popover. So do `press escape` and `leave` for closing. Not sure which it is? `tree` fails when it is closed.
+- Commands go to the window that was shown last: the settings after `press cmd+,`, or the popover after `icon`. `press cmd+w` closes the settings. Give a window half a second to open before you click in it, or the click goes to the one before.
 - `click` counts in points from the top left corner of the window. `tree` prints the numbers to use. In a screenshot it is `x / 2 - 24` and `y / 2 - 24` on a Retina display.
 - `hover` shows what the pointer does to something, and `log` then says which cursor it would show. It stays there for the next shots.
 - `down`, `drag` and `up` are the parts of a click, for holding a button and for dragging. Always end with `up`.
@@ -55,19 +55,19 @@ Things that were hard to find out:
 
 - **The window has to be ten levels below the desktop.** One level below is the wallpaper itself, and the window lies on top of it. And macOS 26 lets no app move a window to another desktop (Space).
 - **The first picture of a hidden window shows an older state.** macOS brings it up to date only once somebody captures it. So `capture` throws the first one away, and then takes more until two are the same. Don't replace that with a sleep.
-- **The window never gets the keyboard,** so `drive.m` tells it when it would have got or lost it. The panel closes when it loses it, so this matters.
+- **The window never gets the keyboard,** so `drive.m` tells it when it would have got or lost it. The popover closes when it loses it, so this matters.
 
 `shot` fails if a window is above the wallpaper. If that ever happens, `stop` at once and fix it first.
 
 ## Limits
 
-- Don't use `screencapture`. `shot` captures only our panel, and nothing else of the user's screen.
+- Don't use `screencapture`. `shot` captures only our popover, and nothing else of the user's screen.
 - `shot` waits until two pictures 0.1 seconds apart are the same, for up to 3 seconds. A flash or a jump on the way doesn't show, and something that never rests can't be captured.
-- The icon in the real menu bar, where the panel opens, the shortcut, the sound, notifications, opening at login, staying out of the Dock, and who gets the keyboard when the settings close only exist in the installed app.
+- The icon in the real menu bar, where the popover opens, the shortcut, the sound, notifications, opening at login, staying out of the Dock, and who gets the keyboard when the settings close only exist in the installed app.
 - These need the user: a real keyboard and mouse, and how movements feel. Ask instead of claiming them.
 
 ## Problems
 
 - *No Screen Recording or Accessibility permission:* the user must grant it to their terminal in System Settings → Privacy & Security, then restart the terminal.
-- *No window:* the panel is closed, or the display is asleep or locked.
+- *No window:* the popover is closed, or the display is asleep or locked.
 - *The app exited during startup:* the log is printed, and kept in `build/desktop/log`.

@@ -4,6 +4,8 @@ A pomodoro timer that lives in the menu bar of a Mac, similar to [TomatoBar](htt
 
 What it does is in `docs/SPEC.md`, and what comes next in `docs/ROADMAP.md`. Read both before writing code, and if the code has to differ, change them in the same commit.
 
+**Use the words in `docs/GLOSSARY.md`, and no others for the same thing:** in the code, in documents, in commit messages and when you talk to the user. They are the user's words. A new thing gets its name there first.
+
 `../chill` is the user's other app in Blood. Look there for working examples (settings, SQLite, notifications, a movable clock, end-to-end tests), but it is read-only, on Blood 0.0.22, and neither its looks nor its structure are the model here: it is several programs that share code, and this is one.
 
 ## Design

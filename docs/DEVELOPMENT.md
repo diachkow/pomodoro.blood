@@ -1,6 +1,6 @@
 # Developing pomodoro
 
-It is written in [Blood](https://github.com/anomalyco/blood), a young language that still changes with every version. [SPEC.md](SPEC.md) says what the app does, [DESIGN.md](DESIGN.md) how it looks, and [ROADMAP.md](ROADMAP.md) what comes next.
+It is written in [Blood](https://github.com/anomalyco/blood), a young language that still changes with every version. [SPEC.md](SPEC.md) says what the app does, [DESIGN.md](DESIGN.md) how it looks, [GLOSSARY.md](GLOSSARY.md) what we call things, and [ROADMAP.md](ROADMAP.md) what comes next.
 
 ## Set up
 
@@ -28,7 +28,7 @@ mise install
 
 The pictures in the README are such screenshots on a plain background, by day and by night. They are 1600 pixels wide and shown at 800: at any other size, the dots of the moon shimmer.
 
-The web page is in `site/`: plain files without a build, so `open site/index.html` shows it. A push to `main` that changes it publishes it, with `.github/workflows/site.yml`. It draws the moon and the icon as `engraving.blood` does, and the panels are screenshots. If the app looks different, change them too.
+The web page is in `site/`: plain files without a build, so `open site/index.html` shows it. A push to `main` that changes it publishes it, with `.github/workflows/site.yml`. It draws the moon and the icon as `engraving.blood` does, and the popovers are screenshots. If the app looks different, change them too.
 
 What gets a test, and what doesn't, is in "Testing" in [AGENTS.md](../AGENTS.md).
 
@@ -62,7 +62,7 @@ There are three packages:
 ```
 package.blood, src/   pomodoro        the app
   src/                                the timer, presets, settings, the shortcut, where they are saved, and `main`
-  src/panel/                          the panel under the icon, the settings window, their pictures, and what they do
+  src/panel/                          the popover under the icon, the settings window, their pictures, and what they do
   src/mac/                            what pkg/ui doesn't offer: the menu bar icon, the shortcut, notifications, opening at login, links
 dev/                  pomodoro_dev    the app on throwaway data, in a hidden window that a script drives
 tests/                pomodoro_tests  the few tests there are
@@ -71,7 +71,7 @@ tools/icon.swift                      draws the app's icon, for `mise run app`
 ```
 
 - **A folder is enough to keep things apart.** `dev` is a package so that nothing in it can end up in the installed app, and `tests` because it needs a dependency and rights that the app doesn't. A new package needs a reason like these.
-- **The timer knows nothing of the panel or the Mac.** Files directly in `src/`, except `main.blood`, use nothing from `src/panel`, `src/mac` or `pkg/ui`. No compiler checks this. The panel shows the timer's state and says what the user did.
+- **The timer knows nothing of the popover or the Mac.** Files directly in `src/`, except `main.blood`, use nothing from `src/panel`, `src/mac` or `pkg/ui`. No compiler checks this. The popover shows the timer's state and says what the user did.
 - **A `service` is for what the development build has to replace:** notifications, the shortcut, opening at login, the clock, and the folder for the settings. The two `main` functions choose, in their `provide`.
 - **The app has to stay at the root of the workspace.** Blood gives the whole machine, `std.sys.Host`, only to a program that no other package depends on, or to the one in the root `package.blood`. `dev` depends on the app.
-- **The panel always exists, mostly hidden, and the settings window only while it is open.** pkg/ui listens to `wake` only while a window exists, and with a second one, even a hidden one, it wakes up 60 times a second.
+- **The popover always exists, mostly hidden, and the settings window only while it is open.** pkg/ui listens to `wake` only while a window exists, and with a second one, even a hidden one, it wakes up 60 times a second.

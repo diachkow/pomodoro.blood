@@ -1,17 +1,17 @@
 # pomodoro: spec
 
-A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github.com/ivoronin/TomatoBar), with presets.
+A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github.com/ivoronin/TomatoBar), with presets. What the words mean is in [GLOSSARY.md](GLOSSARY.md).
 
 ## The timer
 
-- **A preset** says how long you focus and how long you rest: `25/5`. It also has a long break, and how many rounds of focus come before it. You can give it a name of up to 14 letters, such as `deep work`. Without one it is called `25/5`.
-- **Start** begins with the first round. After every focus there is a break, and after the last round of the set a long one. Then the set begins again.
-- **While you focus,** the panel says which round it is and when it ends: `deep work 2/3 until 17:21`.
+- **A preset** says how long you focus and how long a short break is: `25/5`. It also has a long break, and how many rounds come before it. You can give it a name of up to 14 letters, such as `deep work`. Without one it is called `25/5`.
+- **Start** begins with the first round. After every focus there is a short break, and in the last round of the set a long one. Then the set begins again.
+- **While you focus,** the popover says which round it is and when it ends: `deep work 2/3 until 17:21`.
 - **Pause** keeps what is left. **Skip** goes on to the next interval, which starts at once. **Stop** goes back to the beginning.
 - **When an interval ends** you hear a sound and see a notification. Then the break starts by itself, but the next focus waits for you. Both can be changed.
-- The button in the notification skips the break, or starts what waits. A click on the notification opens the panel.
+- The button in the notification skips the break, or starts what waits. A click on the notification opens the popover.
 - **The timer goes by the clock on the wall,** so it is right after the Mac has slept. If a break is over by then too, the next focus waits. Focus never starts by itself after sleep.
-- Quitting the app stops the timer. Only "quit" in the panel does that, which is there while nothing runs. ⌘Q just puts away the panel or the settings window, and the timer goes on.
+- Quitting the app stops the timer. Only "quit" in the popover does that, which is there while nothing runs. ⌘Q just puts away the popover or the settings window, and the timer goes on.
 
 ## Presets
 
@@ -20,13 +20,13 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 - **A change counts at once,** as everywhere in the settings. Only the timer goes on with what it started with, until you start again. "new preset" there adds one of 15/5 and opens it.
 - Drag them into the order you like, or move the one the keyboard is on with ⌥↑ and ⌥↓.
 - Type a number, or press − and + for one more or less. Holding them goes on until you let go, and gets faster. ↑ and ↓ do the same in the field. Too much becomes the most there can be.
-- Focus and the long break take 1 to 60 minutes, a break 1 to 30, and a set 1 to 8 rounds.
-- The one you used last is chosen the next time.
+- Focus and the long break take 1 to 60 minutes, a short break 1 to 30, and a set 1 to 8 rounds.
+- The one you used last is selected the next time.
 
 ## The menu bar
 
-- The icon shows how much is left, and whether you focus or rest. While the timer runs, or is paused, minutes and seconds stand next to it, or only the minutes, such as `17m`.
-- A click opens the panel. ⌘, opens the settings from there. ⌃⌥P starts, pauses and goes on from anywhere, without opening it.
+- The icon shows how much is left, and whether you focus or have a break. While the timer runs, or is paused, minutes and seconds stand next to it, or only the minutes, such as `17m`.
+- A click opens the popover. ⌘, opens the settings from there. ⌃⌥P starts, pauses and goes on from anywhere, without opening it.
 
 ## Settings
 

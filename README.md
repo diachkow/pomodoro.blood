@@ -9,7 +9,7 @@ A red moon to focus, a white one to rest.</p>
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
-  <img src="docs/images/hero-light.png" width="800" alt="The panel under the icon in the menu bar, twice. During focus it shows a large red moon and the time that is left, during a break a white one. Below are pause, skip and stop.">
+  <img src="docs/images/hero-light.png" width="800" alt="The popover under the icon in the menu bar, twice. During focus it shows a large red moon and the time that is left, during a break a white one. Below are pause, skip and stop.">
 </picture></p>
 
 Work for 25 minutes, rest for 5, and take a longer break after a few rounds. That is all it does. It tells you when an interval is over, and stays out of your way until then.
@@ -27,7 +27,7 @@ You see how far you are without opening anything. The moon in the menu bar is fu
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/presets-dark.png">
-  <img src="docs/images/presets-light.png" width="800" alt="The panel with three presets, 25/5, deep work and 40/20, and a menu to edit or delete one. Behind it the settings window, with the name of a preset, its minutes of focus, break and long break, and the number of rounds.">
+  <img src="docs/images/presets-light.png" width="800" alt="The popover with three presets, 25/5, deep work and 40/20, and a menu to edit or delete one. Behind it the settings window, with the name of a preset, its minutes of focus, break and long break, and the number of rounds.">
 </picture></p>
 
 - **Up to four presets,** with names if you like. Click one to use it, right-click to change it, drag to put them in order.
