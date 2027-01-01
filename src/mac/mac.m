@@ -54,6 +54,12 @@ static NSRunningApplication *g_before; // the last one in front that isn't ours
     (void)sender;
     pomodoro_mac_tell(POMODORO_ICON);
 }
+// ⌘Q. Not while a window asks for a file, which has to be answered first.
+- (void)putAway:(id)sender {
+    (void)sender;
+    for (NSWindow *window in NSApp.windows) if (window.attachedSheet) return;
+    pomodoro_mac_tell(POMODORO_PUT_AWAY);
+}
 // Opened again while it runs, from Spotlight or Finder.
 - (void)reopen:(NSAppleEventDescriptor *)event reply:(NSAppleEventDescriptor *)reply {
     (void)event; (void)reply;
@@ -105,6 +111,12 @@ int32_t pomodoro_mac_start(void) {
 void pomodoro_mac_show_icon(void) {
     [NSAppleEventManager.sharedAppleEventManager setEventHandler:g_watcher andSelector:@selector(reopen:reply:)
         forEventClass:kCoreEventClass andEventID:kAEReopenApplication];
+    // pkg/ui's menu would quit. Logging out still does, since macOS doesn't go through the menu.
+    for (NSMenuItem *item in NSApp.mainMenu.itemArray.firstObject.submenu.itemArray) {
+        if (![item.keyEquivalent isEqual:@"q"]) continue;
+        item.target = g_watcher;
+        item.action = @selector(putAway:);
+    }
     g_icon = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
     g_icon.button.font = [NSFont monospacedDigitSystemFontOfSize:13 weight:NSFontWeightMedium];
     g_icon.button.imagePosition = NSImageLeading;

@@ -31,7 +31,7 @@ mise run desktop stop
 `mise run desktop` alone lists them. What they don't say:
 
 - `icon` opens and closes the panel. So do `press escape` and `leave` for closing. Not sure which it is? `tree` fails when it is closed.
-- Commands go to the window that was shown last: the settings after `press cmd+,`, or the panel after `icon`. `press cmd+w` closes the settings.
+- Commands go to the window that was shown last: the settings after `press cmd+,`, or the panel after `icon`. `press cmd+w` closes the settings. Give a window half a second to open before you click in it, or the click goes to the one before.
 - `click` counts in points from the top left corner of the window. `tree` prints the numbers to use. In a screenshot it is `x / 2 - 24` and `y / 2 - 24` on a Retina display.
 - `hover` shows what the pointer does to something, and `log` then says which cursor it would show. It stays there for the next shots.
 - `down`, `drag` and `up` are the parts of a click, for holding a button and for dragging. Always end with `up`.

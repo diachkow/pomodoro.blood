@@ -196,6 +196,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             .ChoseSound => take_file(mut s, pomodoro.mac.chosen_sound())
             .Icon => if s.is_open { s.is_open = false } else if std.sys.Clock.now() - s.left > MOMENT { open(mut s) }
             .Away => s.is_open = false
+            // The one with the keyboard. Only "quit" in the panel ends the app, and the timer with it.
+            .PutAway => if s.is_open { s.is_open = false } else { s.page = .None }
             .Reopen => open(mut s)
             .Shortcut => toggle(mut s)
             // The notification may be older than what the timer does now.

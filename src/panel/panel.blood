@@ -32,7 +32,6 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     let held = ui.Mods { cmd: true }
     v.key(.Escape, ui.Mods {}, .Close)
     v.key(.Char { ch: ',' }, held, .Show(.General))
-    v.key(.Char { ch: 'q' }, held, .Quit)
     // Unless the keyboard is on something else.
     if s.menu is .None && s.ring.is_none() {
         v.key(.Enter, ui.Mods {}, .Toggle)
@@ -114,7 +113,7 @@ priv fn choices(s: State, p: Palette, mut v: ui.View<Msg>) {
     }
     v.col("commands", ui.Box { pad: sides(EDGE - INSIDE, 0.0, 0.0, 0.0) }) { mut v =>
         command(s, p, "settings", "⌘,", CHOICE, p.ground, false, .Show(.General), mut v)
-        command(s, p, "quit", "⌘Q", CHOICE, p.ground, false, .Quit, mut v)
+        command(s, p, "quit", "", CHOICE, p.ground, false, .Quit, mut v)
     }
 }
 

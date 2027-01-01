@@ -53,6 +53,8 @@ pub enum Event {
     Held(pomodoro.Held)
     /// You chose the file for a sound, which `chosen_sound` gives.
     ChoseSound
+    /// You pressed ⌘Q.
+    PutAway
 }
 
 /// Bit 0 is ⌃, 1 ⌥, 2 ⇧ and 3 ⌘.
@@ -79,6 +81,7 @@ pub fn events() -> Vec<Event> needs { Mac } {
             8 => found.push(.Pressed { code: ((what >> 8) & 255).to_u64(), held: held_of(what >> 24) })
             9 => found.push(.Held(held_of(what >> 24)))
             10 => found.push(.ChoseSound)
+            11 => found.push(.PutAway)
             _ => {}
         }
     }

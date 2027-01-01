@@ -11,7 +11,7 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 - **When an interval ends** you hear a sound and see a notification. Then the break starts by itself, but the next focus waits for you. Both can be changed.
 - The button in the notification skips the break, or starts what waits. A click on the notification opens the panel.
 - **The timer goes by the clock on the wall,** so it is right after the Mac has slept. If a break is over by then too, the next focus waits. Focus never starts by itself after sleep.
-- Quitting the app stops the timer.
+- Quitting the app stops the timer. Only "quit" in the panel does that, which is there while nothing runs. ⌘Q just puts away the panel or the settings window, and the timer goes on.
 
 ## Presets
 
@@ -26,11 +26,11 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 ## The menu bar
 
 - The icon shows how much is left, and whether you focus or rest. While the timer runs, or is paused, minutes and seconds stand next to it, or only the minutes, such as `17m`.
-- A click opens the panel. ⌘, opens the settings from there, and ⌘Q quits the app. ⌃⌥P starts, pauses and goes on from anywhere, without opening it.
+- A click opens the panel. ⌘, opens the settings from there. ⌃⌥P starts, pauses and goes on from anywhere, without opening it.
 
 ## Settings
 
-They have a window of their own, with a column on the left: the general ones, sounds, every preset, and about, which says the version, who made the app and where its source is. ⌘W closes it. The app isn't in the Dock, so closing it gives the keyboard back to the app you came from.
+They have a window of their own, with a column on the left: the general ones, sounds, every preset, and about, which says the version, who made the app and where its source is. ⌘W closes it, and so does ⌘Q. The app isn't in the Dock, so closing it gives the keyboard back to the app you came from.
 
 | | At first |
 |---|---|
