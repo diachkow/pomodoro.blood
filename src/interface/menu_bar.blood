@@ -2,7 +2,7 @@
 namespace pomodoro.interface
 
 priv fn show_in_menu_bar(s: State) needs { pomodoro.desktop.Desktop } {
-    let cells = icon(share_left(s), is_resting(s), !s.settings.is_red)
+    let cells = icon(share_left(s), is_break(s), !s.settings.is_red)
     pomodoro.desktop.Desktop.show_timer(cells, !s.settings.is_red, menu_bar_time(s), if s.timer is .Idle { TITLE } else { spoken(s) })
 }
 
@@ -26,10 +26,10 @@ priv const ICON_CRATERS: [Crater; 7] = [
     Crater { x: -0.72, y: 0.1, r: 0.1 }
 ]
 
-/// The icon in the menu bar, row by row: 1 where it has the ink of focus, 2 for that of rest, and 0 for none. `left` is what is
-/// left of now, from 0 to 1. That is on the left, and what comes next on the right. In a plain one, rest is only an outline.
-priv fn icon(left: f32, is_resting: bool, is_plain: bool) -> Vec<u8> {
-    let (now, next): (u8, u8) = if is_resting { (2, 1) } else { (1, 2) }
+/// The icon in the menu bar, row by row: 1 where it has the ink of focus, 2 for that of a break, and 0 for none. `left` is what is
+/// left of now, from 0 to 1. That is on the left, and what comes next on the right. In a plain one, a break is only an outline.
+priv fn icon(left: f32, is_break: bool, is_plain: bool) -> Vec<u8> {
+    let (now, next): (u8, u8) = if is_break { (2, 1) } else { (1, 2) }
     // Neither part is ever thinner than what can be seen, except at the very ends.
     let wide: f32 = if left > 0.985 { 2.0 } else if left < 0.015 { -2.0 } else { std.f32.clamp(2.0 * left - 1.0, -0.74, 0.74) }
     let radius = ICON.to_f32() / 2.0

@@ -10,7 +10,7 @@ pub enum Page { General, Sounds, Preset(u64), About }
 
 /// What is on or off in the settings.
 @derive(Copy, Eq)
-pub enum Switch { StartsRest, StartsFocus, Notifies, AtLogin }
+pub enum Switch { StartsBreak, StartsFocus, Notifies, AtLogin }
 
 /// One of several in the settings.
 @derive(Copy, Eq)
@@ -173,7 +173,7 @@ pub fn State.new(looks: pomodoro.desktop.Looks, move settings: pomodoro.Settings
 
 pub fn State.is_on(s: State, which: Switch) -> bool {
     match which {
-        .StartsRest => s.settings.habits.starts_rest
+        .StartsBreak => s.settings.habits.starts_break
         .StartsFocus => s.settings.habits.starts_focus
         .Notifies => s.settings.notifies
         .AtLogin => s.opens_at_login
@@ -201,7 +201,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             .Reopen => open_popover(mut s)
             .Shortcut => toggle(mut s)
             // The notification may be older than what the timer does now.
-            .Skip => if s.timer is .Running { interval, .. } && !(interval.phase is .Focus) { skip(mut s) }
+            .Skip => if s.timer is .Running { interval, .. } && !(interval.kind is .Focus) { skip(mut s) }
             .Start => if s.timer.is_waiting() { toggle(mut s) }
             .Held(held) => if s.recording is .Some(_) { s.recording = .Some(Recording { held }) }
             .Pressed { code, held } => if s.recording is .Some(_) { hear(mut s, code, held) }
@@ -416,8 +416,8 @@ priv fn take_file(mut s: State, file: str) needs { pomodoro.Notices, pomodoro.St
 priv fn place_of(part: pomodoro.Part) -> u64 {
     match part {
         .Focus => 0
-        .Rest => 1
-        .LongRest => 2
+        .ShortBreak => 1
+        .LongBreak => 2
         .Rounds => 3
     }
 }
@@ -515,7 +515,7 @@ priv fn pass_time(mut s: State) needs { pomodoro.Notices, pomodoro.Storage, std.
     // Without a time zone it is the time of UTC, which is still better than none.
     s.zone = std.sys.Clock.zone_offset(s.now) ?? 0
     let .Some(ended) = s.timer.advance(s.settings.habits, s.now) else { return }
-    play(s, if ended.phase is .Focus { .Focus } else { .Rest })
+    play(s, if ended.kind is .Focus { .Focus } else { .Break })
     if !s.settings.notifies { return }
     let (title, text, offer) = notification(s, ended)
     pomodoro.Notices.show(title, text, offer)
@@ -539,7 +539,7 @@ priv fn skip(mut s: State) needs { pomodoro.Notices } {
 priv fn flip(mut s: State, which: Switch) needs { pomodoro.Notices, pomodoro.Storage, pomodoro.desktop.AtLogin } {
     let on = !s.is_on(which)
     match which {
-        .StartsRest => s.settings.habits.starts_rest = on
+        .StartsBreak => s.settings.habits.starts_break = on
         .StartsFocus => s.settings.habits.starts_focus = on
         .Notifies => {
             s.settings.notifies = on

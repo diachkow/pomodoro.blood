@@ -1,35 +1,35 @@
 namespace pomodoro
 
-/// How long you focus and rest, in minutes. Always within its limits, because only this file can build one.
+/// How long the intervals are, in minutes, and how many rounds a set has. Always within its limits, because only this file can build one.
 @derive(Copy, Eq)
 pub struct Rhythm {
     priv focus: u64
-    priv rest: u64
-    /// The break after the last round of a set.
-    priv long_rest: u64
-    /// How often you focus before the long break.
+    priv short_break: u64
+    /// The break in the last round of a set.
+    priv long_break: u64
+    /// How many there are in a set.
     priv rounds: u64
 }
 
 @derive(Copy, Eq)
-pub enum Part { Focus, Rest, LongRest, Rounds }
+pub enum Part { Focus, ShortBreak, LongBreak, Rounds }
 
-pub const PARTS: [Part; 4] = [.Focus, .Rest, .LongRest, .Rounds]
+pub const PARTS: [Part; 4] = [.Focus, .ShortBreak, .LongBreak, .Rounds]
 
 /// The nearest rhythm within the limits.
-pub fn Rhythm.new(focus: u64, rest: u64, long_rest: u64, rounds: u64) -> Rhythm {
+pub fn Rhythm.new(focus: u64, short_break: u64, long_break: u64, rounds: u64) -> Rhythm {
     Rhythm {
         focus: std.num.clamp(focus, 1, Part.Focus.most())
-        rest: std.num.clamp(rest, 1, Part.Rest.most())
-        long_rest: std.num.clamp(long_rest, 1, Part.LongRest.most())
+        short_break: std.num.clamp(short_break, 1, Part.ShortBreak.most())
+        long_break: std.num.clamp(long_break, 1, Part.LongBreak.most())
         rounds: std.num.clamp(rounds, 1, Part.Rounds.most())
     }
 }
 
 pub fn Part.most(p: Part) -> u64 {
     match p {
-        .Focus | .LongRest => 60
-        .Rest => 30
+        .Focus | .LongBreak => 60
+        .ShortBreak => 30
         .Rounds => 8
     }
 }
@@ -37,8 +37,8 @@ pub fn Part.most(p: Part) -> u64 {
 pub fn Rhythm.get(p: Rhythm, part: Part) -> u64 {
     match part {
         .Focus => p.focus
-        .Rest => p.rest
-        .LongRest => p.long_rest
+        .ShortBreak => p.short_break
+        .LongBreak => p.long_break
         .Rounds => p.rounds
     }
 }
@@ -46,15 +46,15 @@ pub fn Rhythm.get(p: Rhythm, part: Part) -> u64 {
 /// The nearest rhythm with this much of `part`.
 pub fn Rhythm.with(p: Rhythm, part: Part, count: u64) -> Rhythm {
     match part {
-        .Focus => Rhythm.new(count, p.rest, p.long_rest, p.rounds)
-        .Rest => Rhythm.new(p.focus, count, p.long_rest, p.rounds)
-        .LongRest => Rhythm.new(p.focus, p.rest, count, p.rounds)
-        .Rounds => Rhythm.new(p.focus, p.rest, p.long_rest, count)
+        .Focus => Rhythm.new(count, p.short_break, p.long_break, p.rounds)
+        .ShortBreak => Rhythm.new(p.focus, count, p.long_break, p.rounds)
+        .LongBreak => Rhythm.new(p.focus, p.short_break, count, p.rounds)
+        .Rounds => Rhythm.new(p.focus, p.short_break, p.long_break, count)
     }
 }
 
 /// As in `25/5`.
-pub fn Rhythm.pair(p: Rhythm) -> str { "${p.focus}/${p.rest}" }
+pub fn Rhythm.pair(p: Rhythm) -> str { "${p.focus}/${p.short_break}" }
 
 /// A rhythm in your list, and the name you gave it, if you did.
 @derive(Eq)

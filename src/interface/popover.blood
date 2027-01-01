@@ -65,7 +65,7 @@ priv fn draw_timer(s: State, p: Palette, mut v: ui.View<Msg>) {
         if s.timer is .Idle { presets_and_commands(s, p, mut v) } else {
             v.row("deeds", ui.Box { h: .Fixed { pt: 30.0 }, align: .Center, pad: sides(EDGE - ROUGH, 0.0, EDGE, 0.0) }) { mut v =>
                 let kind: Word = if main_button_label(s) == "resume" { .Resume } else { .Start }
-                main_button(s, p, main_button_label(s), kind, !is_resting(s), .Toggle, mut v)
+                main_button(s, p, main_button_label(s), kind, !is_break(s), .Toggle, mut v)
                 v.space()
                 text_button(s, p, "skip", "skip", TEXT, p.ink, .Skip, mut v)
                 v.space()
@@ -191,7 +191,7 @@ priv fn preset_row(s: State, p: Palette, preset: pomodoro.Preset, at: u64, mut v
             }
             v.on_key(.Up, ui.Mods { opt: true }, .Shift { at, down: false })
             v.on_key(.Down, ui.Mods { opt: true }, .Shift { at, down: true })
-            let length = "${preset.rhythm.get(.Focus)} minutes, then ${preset.rhythm.get(.Rest)}"
+            let length = "${preset.rhythm.get(.Focus)} minutes, then ${preset.rhythm.get(.ShortBreak)}"
             v.describe_label(if preset.own_name() is .Some(name) { "$name, $length" } else { length })
             v.describe(ui.SELECTABLE | (if is_chosen { ui.SELECTED } else { 0u8 }), "")
             v.on_key(.Enter, ui.Mods { ctrl: true }, .OpenPresetMenu(PresetMenu { at }))

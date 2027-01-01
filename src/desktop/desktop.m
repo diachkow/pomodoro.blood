@@ -128,7 +128,7 @@ static NSColor *color(uint32_t hex) {
     return [NSColor colorWithSRGBRed:(hex >> 16 & 255) / 255.0 green:(hex >> 8 & 255) / 255.0 blue:(hex & 255) / 255.0 alpha:1];
 }
 
-// The icon, and `text` next to it. The icon is a square of cells from the top left: 1 has the ink of focus, 2 that of rest, and 0
+// The icon, and `text` next to it. The icon is a square of cells from the top left: 1 has the ink of focus, 2 that of a break, and 0
 // none. A `plain` one gets the colour of the icons next to it, whatever its ink. `spoken` is for VoiceOver.
 void pomodoro_desktop_show_timer(const uint8_t *cells, size_t count, bool plain, const uint8_t *text, size_t length, const uint8_t *spoken, size_t spoken_length) {
     NSData *inks = [NSData dataWithBytes:cells length:count];

@@ -31,7 +31,7 @@ priv fn link(s: State, p: Palette, words: str, address: str, mut v: ui.View<Msg>
     }
 }
 
-/// The main button: a stamp, red or in the colour of rest. It has `ROUGH` around it that isn't part of it.
+/// The main button: a stamp, red or in the colour of a break. It has `ROUGH` around it that isn't part of it.
 priv fn main_button(s: State, p: Palette, words: str, kind: Word, is_red: bool, move msg: Msg, mut v: ui.View<Msg>) {
     let wide = width_of_stamp(letters(kind)) + 2.0 * ROUGH
     let high = BUTTON.to_f32() + 2.0 * ROUGH

@@ -13,9 +13,9 @@ pub struct Settings {
     pub time: TimeShown = .Seconds
     /// The moon in the menu bar has colours, and not only that of the icons next to it.
     pub is_red: bool = false
-    pub habits: Habits = Habits { starts_rest: true, starts_focus: false }
+    pub habits: Habits = Habits { starts_break: true, starts_focus: false }
     priv after_focus: Sound = .Mac(USUAL_TUNE)
-    priv after_rest: Sound = .Mac(USUAL_TUNE)
+    priv after_break: Sound = .Mac(USUAL_TUNE)
     /// The name of the one file you chose for a sound. `Storage` has a copy of it.
     pub own_sound: Option<str> = .None
     /// Shows a notification when an interval ends.
@@ -52,14 +52,14 @@ pub fn Settings.change(mut s: Settings, at: u64, move to: Preset) { if at < s.pr
 pub fn Settings.sound(s: Settings, after: Ending) -> Sound {
     match after {
         .Focus => s.after_focus
-        .Rest => s.after_rest
+        .Break => s.after_break
     }
 }
 
 pub fn Settings.set_sound(mut s: Settings, after: Ending, to: Sound) {
     match after {
         .Focus => s.after_focus = to
-        .Rest => s.after_rest = to
+        .Break => s.after_break = to
     }
 }
 

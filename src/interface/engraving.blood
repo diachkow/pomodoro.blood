@@ -124,10 +124,10 @@ priv fn small_moon(rhythm: pomodoro.Rhythm, is_chosen: bool, cells: u64, dark: b
     let radius = size / 2.0 - 1.0
     // One cell wide, whatever the size.
     let rim = 1.0 - CELL / radius
-    let (focus, rest) = (rhythm.get(.Focus).to_f32(), rhythm.get(.Rest).to_f32())
-    let hour = std.f32.max(60.0, focus + rest)
+    let (focus, short_break) = (rhythm.get(.Focus).to_f32(), rhythm.get(.ShortBreak).to_f32())
+    let hour = std.f32.max(60.0, focus + short_break)
     let (sin, cos) = std.f32.sin_cos(turn(focus / hour))
-    let (rest_sin, rest_cos) = std.f32.sin_cos(turn((focus + rest) / hour))
+    let (break_sin, break_cos) = std.f32.sin_cos(turn((focus + short_break) / hour))
     engrave(cells, cells, dark) { column, row =>
         let x = ((column.to_f32() + 0.5) * CELL - size / 2.0) / radius
         let y = ((row.to_f32() + 0.5) * CELL - size / 2.0) / radius
@@ -135,12 +135,12 @@ priv fn small_moon(rhythm: pomodoro.Rhythm, is_chosen: bool, cells: u64, dark: b
         if from_center > 1.0 { return .None }
         let z = std.f32.sqrt(1.0 - from_center)
         if z * cos - x * sin > 0.0 { return .Some(Light { value: 0.62, matter: if is_chosen { .Red } else { .Bone } }) }
-        if z * rest_cos - x * rest_sin > 0.0 { return .Some(Light { value: 0.9, matter: if is_chosen { .Bone } else { .Gone } }) }
+        if z * break_cos - x * break_sin > 0.0 { return .Some(Light { value: 0.9, matter: if is_chosen { .Bone } else { .Gone } }) }
         if from_center > rim * rim { .Some(Light { value: 0.8, matter: .Gone }) } else { .None }
     }
 }
 
-/// The ink of a stamp: red, or the colour of rest. A clear step darker under the pointer, or paler if it is black.
+/// The ink of a stamp: red, or the colour of a break. A clear step darker under the pointer, or paler if it is black.
 priv fn stamp_ink(is_red: bool, is_hovered: bool, dark: bool) -> [u8; 3] {
     if !is_hovered { return if is_red { inks_of(dark).red } else { inks_of(dark).bone } }
     if is_red { [166, 16, 42] } else if dark { [178, 173, 164] } else { [84, 77, 68] }

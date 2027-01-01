@@ -74,7 +74,7 @@ priv fn Subject.engrave(subject: Subject) -> Picture {
 priv fn popover_subjects(s: State) -> Vec<(Slot, Subject)> {
     let dark = s.looks.dark
     let wanted = listed(s)
-    wanted.push((.Moon, .Moon { is_red: !is_resting(s), dark }))
+    wanted.push((.Moon, .Moon { is_red: !is_break(s), dark }))
     for word in [Word.Start, .Resume] {
         for (red, is_hovered) in [(false, false), (false, true), (true, false), (true, true)] {
             wanted.push((.Stamp { word, is_red: red, is_hovered }, .Stamp { letters: letters(word), is_red: red, is_hovered, dark }))

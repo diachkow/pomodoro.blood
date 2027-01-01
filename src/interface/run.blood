@@ -62,7 +62,7 @@ pub fn run(fonts: str) -> u8
         // A little after the second changed, so that it did for certain.
         next_second = std.sys.Clock.now() + (s.timer.left(s.now) % 1_000_000_000).to_u64() + 2_000_000
         pomodoro.desktop.Desktop.stay_awake(s.timer is .Running { .. })
-        let now_shown = "${time_left(s)} ${menu_bar_time(s)} ${(share_left(s) * 500.0).round().to_u64()} ${is_resting(s)} ${s.timer is .Idle} ${s.settings.is_red}"
+        let now_shown = "${time_left(s)} ${menu_bar_time(s)} ${(share_left(s) * 500.0).round().to_u64()} ${is_break(s)} ${s.timer is .Idle} ${s.settings.is_red}"
         if now_shown != shown {
             shown = now_shown
             show_in_menu_bar(s)

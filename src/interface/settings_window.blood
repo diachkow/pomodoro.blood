@@ -85,7 +85,7 @@ priv fn item(s: State, p: Palette, key: str, words: str, is_shown: bool, page: P
 priv fn draw_general(s: State, p: Palette, mut v: ui.View<Msg>) {
     v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(20.0, 64.0, 20.0, 16.0) }) { mut v =>
         shortcut(s, p, mut v)
-        switch(s, p, "auto-start breaks", .StartsRest, mut v)
+        switch(s, p, "auto-start breaks", .StartsBreak, mut v)
         switch(s, p, "auto-start focus", .StartsFocus, mut v)
         if s.notices_off && s.settings.notifies { not_allowed(s, p, mut v) } else { switch(s, p, "notifications", .Notifies, mut v) }
         one_of(s, p, "moon in the menu bar", [("plain", .Moon { is_red: false }), ("red", .Moon { is_red: true })], mut v)
@@ -145,7 +145,7 @@ priv fn shortcut(s: State, p: Palette, mut v: ui.View<Msg>) {
 priv fn draw_sounds(s: State, p: Palette, mut v: ui.View<Msg>) {
     v.stack("page", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         v.col("lines", ui.Box { w: .Fill, h: .Fill, pad: sides(20.0, 64.0, 20.0, 16.0) }) { mut v =>
-            for after in [pomodoro.Ending.Focus, .Rest] { sound_line(s, p, after, mut v) }
+            for after in [pomodoro.Ending.Focus, .Break] { sound_line(s, p, after, mut v) }
             v.space()
             v.row("foot", ui.Box { h: .Fixed { pt: 22.0 }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
                 if s.is_no_sound { text(mut v, "no sound", "could not use that file", TEXT, PLAIN, p.red) }
@@ -159,7 +159,7 @@ priv fn draw_sounds(s: State, p: Palette, mut v: ui.View<Msg>) {
 priv fn after_what(after: pomodoro.Ending) -> str {
     match after {
         .Focus => "after focus"
-        .Rest => "after a break"
+        .Break => "after a break"
     }
 }
 
@@ -213,7 +213,7 @@ priv fn sound_line(s: State, p: Palette, after: pomodoro.Ending, mut v: ui.View<
 priv fn sound_list(s: State, p: Palette, after: pomodoro.Ending, mut v: ui.View<Msg>) {
     let (wide, high) = (236.0f32, 23.0f32)
     let left = SETTINGS_WIDTH - SIDEBAR - 28.0 - wide
-    let top = 64.0 + 36.0 + (if after is .Rest { LINE } else { 0.0 })
+    let top = 64.0 + 36.0 + (if after is .Break { LINE } else { 0.0 })
     let all = sounds(s)
     let tunes = pomodoro.tunes().len()
     v.stack("away", ui.Box { style: v.style(ui.Style { overlay: true }), w: .Fill, h: .Fill, pad: sides(left, top, 0.0, 0.0) }) { mut v =>
@@ -272,9 +272,9 @@ priv fn draw_preset(s: State, p: Palette, at: u64, mut v: ui.View<Msg>) {
         v.row("head", ui.Box { h: .Fixed { pt: 86.0 }, align: .Center, pad: sides(INSIDE, 0.0, INSIDE, 8.0) }) { mut v =>
             let focus = "${rhythm.get(.Focus)}"
             v.row("name", ui.Box { w: .Fixed { pt: 150.0 }, h: .Fixed { pt: 56.0 } }) { mut v =>
-                v.describe_label("${rhythm.get(.Focus)} minutes, then ${rhythm.get(.Rest)}")
+                v.describe_label("${rhythm.get(.Focus)} minutes, then ${rhythm.get(.ShortBreak)}")
                 poster(focus, 0.0, 0.0, 56.0, p.ink, mut v)
-                poster("/${rhythm.get(.Rest)}", focus.len().to_f32() * 56.0 * 0.485 + 3.0, 25.0, 26.0, p.quiet, mut v)
+                poster("/${rhythm.get(.ShortBreak)}", focus.len().to_f32() * 56.0 * 0.485 + 3.0, 25.0, 26.0, p.quiet, mut v)
             }
             v.space()
             let side = EDITED.to_f32() * CELL
@@ -319,8 +319,8 @@ priv fn naming(s: State, p: Palette, rhythm: pomodoro.Rhythm, mut v: ui.View<Msg
 priv fn amount(s: State, p: Palette, rhythm: pomodoro.Rhythm, part: pomodoro.Part, mut v: ui.View<Msg>) {
     let (label, is_time) = match part {
         .Focus => ("focus", true)
-        .Rest => ("break", true)
-        .LongRest => ("long break", true)
+        .ShortBreak => ("break", true)
+        .LongBreak => ("long break", true)
         .Rounds => ("rounds", false)
     }
     v.row(label, ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>

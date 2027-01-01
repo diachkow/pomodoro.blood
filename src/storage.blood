@@ -17,7 +17,8 @@ priv fn settings_folder() -> str needs { std.sys.Env } fails { Problem } {
     std.path.join(home, "Library/Application Support/Pomodoro")
 }
 
-/// What the file looks like. Older files must stay readable, so only add to it, with a default.
+/// What the file looks like. Older files must stay readable, so only add to it, with a default. That is also why some names are
+/// older than `docs/GLOSSARY.md`: a rest is a break, and what is chosen is selected.
 @derive(std.Json)
 priv struct Saved {
     presets: Vec<Saved.Preset>
@@ -64,16 +65,16 @@ priv fn sound_of(word: str) -> Sound {
 priv fn written(s: Settings) -> str {
     let presets = [Saved.Preset {
         name: p.own_name() ?? ""
-        focus: p.rhythm.get(.Focus), rest: p.rhythm.get(.Rest), long_rest: p.rhythm.get(.LongRest), rounds: p.rhythm.get(.Rounds)
+        focus: p.rhythm.get(.Focus), rest: p.rhythm.get(.ShortBreak), long_rest: p.rhythm.get(.LongBreak), rounds: p.rhythm.get(.Rounds)
     } for p in s.presets()]
     let keys: Option<Saved.Keys> = if s.keys is .Some(k) {
         .Some(Saved.Keys { code: k.code(), ctrl: k.held().ctrl, opt: k.held().opt, shift: k.held().shift, cmd: k.held().cmd })
     } else { .None }
     std.json.encode(Saved {
         presets, chosen: s.chosen(), shows_time: !(s.time is .Nothing), only_minutes: s.time is .Minutes
-        starts_rest: s.habits.starts_rest, starts_focus: s.habits.starts_focus
-        rings: !(s.sound(.Focus) is .Silence && s.sound(.Rest) is .Silence)
-        after_focus: word_of(s.sound(.Focus)), after_rest: word_of(s.sound(.Rest)), own_sound: s.own_sound.clone()
+        starts_rest: s.habits.starts_break, starts_focus: s.habits.starts_focus
+        rings: !(s.sound(.Focus) is .Silence && s.sound(.Break) is .Silence)
+        after_focus: word_of(s.sound(.Focus)), after_rest: word_of(s.sound(.Break)), own_sound: s.own_sound.clone()
         notifies: s.notifies, is_red: s.is_red, keys
     })
 }
@@ -83,9 +84,9 @@ priv fn read(text: str) -> Settings fails { std.json.Bad } {
     let presets = [Preset.new(p.name, Rhythm.new(p.focus, p.rest, p.long_rest, p.rounds)) for p in saved.presets]
     let s = Settings.new().with_presets(move presets, saved.chosen)
     s.time = if !saved.shows_time { .Nothing } else if saved.only_minutes { .Minutes } else { .Seconds }
-    s.habits = Habits { starts_rest: saved.starts_rest, starts_focus: saved.starts_focus }
+    s.habits = Habits { starts_break: saved.starts_rest, starts_focus: saved.starts_focus }
     s.set_sound(.Focus, if saved.rings { sound_of(saved.after_focus) } else { .Silence })
-    s.set_sound(.Rest, if saved.rings { sound_of(saved.after_rest) } else { .Silence })
+    s.set_sound(.Break, if saved.rings { sound_of(saved.after_rest) } else { .Silence })
     s.own_sound = saved.own_sound.clone()
     s.notifies = saved.notifies
     s.is_red = saved.is_red

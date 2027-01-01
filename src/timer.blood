@@ -2,11 +2,11 @@
 namespace pomodoro
 
 @derive(Copy, Eq)
-pub enum Phase { Focus, Rest, LongRest }
+pub enum Interval.Kind { Focus, ShortBreak, LongBreak }
 
-/// One stretch of focus or rest. `round` counts from 1, and a break belongs to the round before it.
+/// One stretch of focus or break. `round` counts from 1, and the break belongs to it as well.
 @derive(Copy, Eq)
-pub struct Interval { pub rhythm: Rhythm, pub phase: Phase, pub round: u64 }
+pub struct Interval { pub rhythm: Rhythm, pub kind: Interval.Kind, pub round: u64 }
 
 @derive(Copy, Eq)
 pub enum Timer {
@@ -19,26 +19,26 @@ pub enum Timer {
 
 /// What starts without you.
 @derive(Copy, Eq)
-pub struct Habits { pub starts_rest: bool, pub starts_focus: bool }
+pub struct Habits { pub starts_break: bool, pub starts_focus: bool }
 
 /// An interval that is over by more than this ended while the Mac slept, in nanoseconds.
 priv const SLEPT: i64 = 60_000_000_000
 
 pub fn Interval.length(i: Interval) -> i64
     ensures { ns => ns >= 60_000_000_000 && ns <= 3_600_000_000_000 } {
-    let minutes = match i.phase {
+    let minutes = match i.kind {
         .Focus => i.rhythm.get(.Focus)
-        .Rest => i.rhythm.get(.Rest)
-        .LongRest => i.rhythm.get(.LongRest)
+        .ShortBreak => i.rhythm.get(.ShortBreak)
+        .LongBreak => i.rhythm.get(.LongBreak)
     }
     minutes.to_i64() * 60_000_000_000
 }
 
 pub fn Interval.next(i: Interval) -> Interval {
-    match i.phase {
-        .Focus => Interval { phase: if i.round >= i.rhythm.get(.Rounds) { .LongRest } else { .Rest }, ..i }
-        .Rest => Interval { phase: .Focus, round: i.round + 1, ..i }
-        .LongRest => Interval { phase: .Focus, round: 1, ..i }
+    match i.kind {
+        .Focus => Interval { kind: if i.round >= i.rhythm.get(.Rounds) { .LongBreak } else { .ShortBreak }, ..i }
+        .ShortBreak => Interval { kind: .Focus, round: i.round + 1, ..i }
+        .LongBreak => Interval { kind: .Focus, round: 1, ..i }
     }
 }
 
@@ -48,7 +48,7 @@ priv fn run(interval: Interval, from_: std.time.Timestamp) -> Timer {
 
 priv fn wait(interval: Interval) -> Timer { .Paused { interval, left: interval.length() } }
 
-pub fn Timer.start(rhythm: Rhythm, now: std.time.Timestamp) -> Timer { run(Interval { rhythm, phase: .Focus, round: 1 }, now) }
+pub fn Timer.start(rhythm: Rhythm, now: std.time.Timestamp) -> Timer { run(Interval { rhythm, kind: .Focus, round: 1 }, now) }
 
 pub fn Timer.interval(t: Timer) -> Option<Interval> {
     match t {
@@ -91,8 +91,8 @@ pub fn Timer.advance(mut t: Timer, habits: Habits, now: std.time.Timestamp) -> O
     if ends.ns - now.ns > interval.length() { t = run(interval, now) }
     if now.ns < ends.ns { return .None }
     let next = interval.next()
-    if interval.phase is .Focus {
-        if !habits.starts_rest {
+    if interval.kind is .Focus {
+        if !habits.starts_break {
             t = wait(next)
             return .Some(interval)
         }

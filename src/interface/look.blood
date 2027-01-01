@@ -53,7 +53,7 @@ priv struct Inks {
     red: [u8; 3]
     /// The brightest spots of what is red.
     glint: [u8; 3]
-    /// The colour of rest: white by night, black by day.
+    /// The colour of a break: white by night, black by day.
     bone: [u8; 3]
     gone: [u8; 3]
     dark: [u8; 3]

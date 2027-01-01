@@ -22,4 +22,4 @@ pub enum Sound { Silence, Mac(Tune), Own }
 
 /// What a sound can come after.
 @derive(Copy, Eq)
-pub enum Ending { Focus, Rest }
+pub enum Ending { Focus, Break }
