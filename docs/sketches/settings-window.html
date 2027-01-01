@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pomodoro.blood: sketches of the settings window</title>
+<style>
+/* The fonts and the colours of the app, from assets/fonts and src/panel/look.blood. One point is one pixel here. */
+@font-face { font-family: Anton; src: url(../../assets/fonts/Anton-Regular.ttf); }
+@font-face { font-family: Kinky; src: url(../../assets/fonts/OpenMonoKinky-Regular.ttf); font-weight: 400; }
+@font-face { font-family: Kinky; src: url(../../assets/fonts/OpenMonoKinky-Bold.ttf); font-weight: 700; }
+:root { color-scheme: dark; --desk: #2b2324; --ground: #0e0e0e; --raised: #171614; --ink: #e9e7e2; --quiet: #a09a90; --edge: #3a3734; --under: #2a2826; --field: #1c1a18; --control: #7f7971; --red: #ff4a60; --blood: #dc1f3a; --light: #55504b; --sans: system-ui, -apple-system, sans-serif; }
+[data-theme=light] { color-scheme: light; --desk: #cfcac2; --ground: #efede7; --raised: #e2dfd7; --ink: #14120f; --quiet: #5f5a52; --edge: #bab5aa; --under: #d6d2c8; --field: #fff; --control: #7d776d; --red: #b8122b; --light: #c6c1b7; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--desk); color: var(--ink); font: 15px/1.5 var(--sans); padding: 0 40px 120px; }
+button, input { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; }
+button { cursor: pointer; } a { color: inherit; } canvas { display: block; image-rendering: pixelated; }
+
+/* The page around the sketches */
+header { position: sticky; top: 0; z-index: 9; background: var(--desk); display: flex; align-items: center; gap: 24px; padding: 14px 0; } header b { margin-right: auto; } header button { text-decoration: underline; text-underline-offset: 3px; }
+h1 { font-size: 34px; line-height: 1.15; margin: 40px 0 10px; } h2 { font-size: 24px; line-height: 1.2; margin: 88px 0 8px; } h3 { font-size: 15px; margin-bottom: 10px; }
+.say { max-width: 70ch; } .say + .say { margin-top: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 44px 40px; margin-top: 28px; align-items: flex-start; }
+
+/* A window of the Mac */
+.win { position: relative; display: flex; border-radius: 11px; overflow: hidden; background: var(--ground); font: 13px/1.4 Kinky, monospace; box-shadow: 0 0 0 1px var(--edge), 0 22px 50px -14px rgb(0 0 0 / .55); user-select: none; -webkit-user-select: none; }
+.win :focus-visible, .pn :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.lights { display: flex; gap: 8px; position: absolute; left: 14px; top: 14px; z-index: 2; } .lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--light); } .lights i:first-child { background: #ff5f57; }
+.bar { height: 40px; display: flex; align-items: center; justify-content: center; font: 600 13px/1 var(--sans); }
+
+/* Lines, as in the settings now: 38 high, controls of 28 */
+.line { display: flex; align-items: center; width: 100%; height: 38px; gap: 5px; padding: 0 8px; border-radius: 7px; } .line > :first-child { margin-right: auto; } button.line:hover { background: var(--under); }
+.track { width: 38px; height: 22px; border-radius: 11px; background: var(--control); position: relative; } .track::after { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; } [aria-checked=true] .track { background: var(--blood); } [aria-checked=true] .track::after { transform: translateX(16px); }
+.fld { height: 28px; border-radius: 6px; background: var(--field); box-shadow: inset 0 0 0 1px var(--control); font-size: 14px; } .fld:focus { outline: none !important; box-shadow: inset 0 0 0 2px var(--ink); } .fld::placeholder { color: var(--quiet); opacity: 1; }
+input.num { width: 46px; text-align: center; font-weight: 700; } input.name { width: 169px; padding: 0 10px; } .unit { width: 37px; padding-left: 3px; color: var(--quiet); }
+.step { width: 28px; height: 28px; border-radius: 6px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--control); font: 700 16px/28px Kinky, monospace; text-align: center; } .step:hover { background: color-mix(in srgb, var(--raised), var(--ink) 20%); }
+.rec { min-width: 118px; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 0 5px; } .rec.on { box-shadow: inset 0 0 0 2px var(--red); } .rec:hover { background: var(--under); }
+.key { min-width: 21px; height: 20px; padding: 0 5px; border-radius: 5px; background: color-mix(in srgb, var(--raised), var(--ink) 16%); font: 13px/20px var(--sans); text-align: center; }
+.q { color: var(--quiet); } .bad { color: var(--red); } .hint { padding: 0 8px; height: 20px; text-align: right; font-size: 12.5px; }
+.word:hover, .win a:hover { color: var(--red); } .lk { text-decoration: underline; text-underline-offset: 3px; }
+.an { font-family: Anton; line-height: 1; font-weight: 400; } .an small { font-size: .46em; color: var(--quiet); margin-left: 3px; }
+.head { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; } .head .an { font-size: 56px; }
+
+/* A: everything in the column on the left */
+.a { width: 600px; height: 400px; } .side { width: 188px; padding: 46px 10px 12px; background: var(--raised); box-shadow: inset -1px 0 var(--edge); display: flex; flex-direction: column; }
+.it { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 7px; white-space: nowrap; } .it:hover { background: var(--under); } .it.on { background: var(--under); font-weight: 700; } .it canvas { width: 21px; height: 21px; }
+.side .cap { padding: 14px 8px 4px; color: var(--quiet); font-size: 12.5px; } .side .last { margin-top: auto; } .body { position: relative; flex: 1; padding: 42px 20px 16px; display: flex; flex-direction: column; } .body .foot { margin-top: auto; display: flex; justify-content: space-between; padding: 0 8px; }
+.body .head { height: 78px; margin-bottom: 8px; } .body.p { padding-top: 24px; }
+/* B: tabs */
+.b { width: 440px; flex-direction: column; } .tabs { display: flex; justify-content: center; gap: 4px; padding: 0 0 10px; border-bottom: 1px solid var(--edge); } .tabs button { padding: 5px 14px; border-radius: 7px; } .tabs button:hover, .tabs .on { background: var(--under); } .tabs .on { font-weight: 700; } .b .body { padding: 14px 20px 16px; } .b .foot { margin-top: 12px; }
+.pks { display: flex; gap: 6px; } .pk { flex: 0 1 92px; display: grid; justify-items: center; gap: 5px; padding: 7px 2px 5px; border-radius: 7px; color: var(--quiet); white-space: nowrap; font-size: 12.5px; } .pk:hover, .pk.on { background: var(--under); color: var(--ink); } .pk.on { font-weight: 700; } .pk.add { align-content: center; font-size: 19px; flex: 0 0 40px; } .pk canvas { width: 34.5px; height: 34.5px; }
+.b .pks { margin-bottom: 10px; }
+/* C: one sheet */
+.c { width: 760px; flex-direction: column; } .two { display: grid; grid-template-columns: 1fr 1fr; } .two > div { padding: 4px 20px 14px; } .two > div + div { border-left: 1px solid var(--edge); } .colo { display: flex; gap: 8px 22px; flex-wrap: wrap; padding: 12px 28px 14px; border-top: 1px solid var(--edge); font-size: 12.5px; } .colo > :first-child { margin-right: auto; } .c .pk { flex-basis: 74px; } .c .pks { margin-bottom: 8px; }
+/* About */
+.about { position: absolute; inset: 0; overflow: hidden; } .about .moon { position: absolute; right: -72px; top: -66px; } .about .txt { position: absolute; left: 28px; right: 28px; bottom: 20px; } .about .an { font-size: 46px; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ground); margin-bottom: 6px; } .about dl { display: grid; grid-template-columns: 82px 1fr; gap: 5px 0; margin-top: 14px; } .about dt { color: var(--quiet); } .about dd { margin: 0; } .b .about { position: relative; height: 330px; margin: -14px -20px -16px; }
+
+/* The panel */
+.pn { position: relative; width: 280px; border-radius: 10px; background: var(--ground); font: 13px/1.4 Kinky, monospace; box-shadow: 0 0 0 1px var(--edge), 0 20px 44px -16px rgb(0 0 0 / .6); overflow: hidden; user-select: none; -webkit-user-select: none; } .pn .moon { position: absolute; left: 102px; top: -35px; }
+.time { position: relative; font: 400 74px/74px Anton; margin: 116px 0 0 15px; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ground); display: flex; } .time i { font-style: normal; width: .485em; text-align: center; } .time i.k { width: .25em; }
+.pn .ln { position: relative; display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 0 18px; color: var(--quiet); } .pn .ln > span:first-child { background: var(--ground); padding-right: 6px; }
+.stamp { position: relative; isolation: isolate; color: #fff; font-weight: 700; padding: 3px 9px; } .stamp::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--blood); filter: url(#rough); } .stamp:hover::before { background: #a6102a; }
+.cmd { display: flex; align-items: center; gap: 9px; width: 264px; height: 28px; margin: 0 8px; padding: 0 10px; border-radius: 7px; } .cmd:hover, .cmd.hover { background: var(--under); } .cmd kbd, .cmd .pair { margin-left: auto; color: var(--quiet); } .cmd kbd { font: 13px var(--sans); } .cmd.on { font-weight: 700; } .cmd canvas { width: 21px; height: 21px; } .cmd .pair { font-weight: 400; }
+.pn .deeds { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; } .pn .pks { padding: 14px 10px 6px 12px; align-items: flex-end; gap: 0; } .pn .pk { flex: 0 0 48px; padding: 5px 0 3px; } .pn .pk.add { flex: 0 0 22px; padding-bottom: 8px; } .pn .pks .stamp { margin: 0 8px 7px auto; }
+.pn .ln .stamp { top: 11px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough" x="-12%" y="-25%" width="124%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".055 .085" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+
+<header><b>pomodoro.blood, settings window</b><button id="theme">light / dark</button></header>
+<h1>Three windows to choose from</h1>
+<p class="say">They all hold the same things and work: switch, type, click a preset, record a shortcut. Nothing has a save button, since a window for settings changes things at once.</p>
+
+<h2>A. One column for everything (my pick)</h2>
+<p class="say">Each preset is a line of its own on the left, so “edit” in the panel can open exactly that one. The window always has the same size.</p>
+<div class="row" id="A"></div>
+
+<h2>B. Tabs</h2>
+<p class="say">The smallest, and the most like other apps. Presets need a second choice inside their tab, and the window changes its height from tab to tab.</p>
+<div class="row" id="B"></div>
+
+<h2>C. One sheet</h2>
+<p class="say">Nothing to click through, but everything speaks at once, and “about” is only a line at the bottom.</p>
+<div class="row" id="C"></div>
+
+<h2>The shortcut field</h2>
+<p class="say">Click it, then press the keys. Esc keeps the old ones, ⌫ leaves it empty. It works in every window above.</p>
+<div class="row" id="keys"></div>
+
+<h2>What names do to the panel</h2>
+<p class="say">Under a small moon there is room for five letters, so “deep work” doesn’t fit there. Either the presets become lines, or the name appears only for the chosen one.</p>
+<div class="row" id="panels"></div>
+
+<script>
+const $ = (q) => document.querySelector(q), isDark = () => document.documentElement.dataset.theme !== "light";
+if (location.hash === "#light") document.documentElement.dataset.theme = "light";
+
+// ---- The moons, as in src/panel/engraving.blood
+const INKS = { dark: { red: [220, 31, 58], glint: [255, 226, 218], bone: [227, 225, 221], gone: [84, 80, 75], dark: null }, light: { red: [220, 31, 58], glint: [255, 236, 230], bone: [20, 18, 15], gone: [176, 171, 160], dark: [20, 18, 15] } };
+const CRATERS = [[-.45, -.34, .16], [.1, -.55, .09], [.42, -.18, .12], [-.12, -.05, .065], [-.58, .2, .085], [.02, .4, .15], [.5, .36, .08], [-.3, .6, .07], [.66, .06, .05], [.24, .1, .045], [-.76, -.06, .05], [.3, -.72, .05], [-.18, -.72, .06], [.36, .7, .06], [-.28, .2, .04], [-.14, -.4, .035], [.18, -.26, .05], [-.4, .02, .035], [.28, .52, .035], [-.02, .74, .05], [.7, -.3, .06], [-.62, .46, .05], [.5, -.5, .04], [-.02, .14, .03]];
+const LIMIT = Array.from({ length: 64 }, (_, i) => { const y = i >> 3, a = (i & 7) ^ y; let n = 0; for (let b = 0; b < 3; b++) n = (n << 2) | (((a >> b) & 1) << 1) | ((y >> b) & 1); return (n + .5) / 64; });
+function inkOf(v, kind, limit) {
+  const dark = isDark(), inks = dark ? INKS.dark : INKS.light;
+  if (kind === "red") return v > .8 && (v - .8) / .2 > limit ? inks.glint : v / (dark ? .72 : .45) > limit ? inks.red : inks.dark;
+  if (kind === "bone") return v > limit === dark ? inks.bone : null;
+  return v > limit ? inks.gone : null;
+}
+function engrave(canvas, cells, shade) {
+  canvas.width = canvas.height = cells;
+  const context = canvas.getContext("2d"), image = context.createImageData(cells, cells);
+  for (let y = 0; y < cells; y++) for (let x = 0; x < cells; x++) {
+    const found = shade((x + .5 - cells / 2) / (cells / 2 - .5), (y + .5 - cells / 2) / (cells / 2 - .5)), ink = found && inkOf(found[0], found[1], LIMIT[(y & 7) << 3 | (x & 7)]);
+    if (ink) image.data.set([...ink, 255], (y * cells + x) * 4);
+  }
+  context.putImageData(image, 0, 0);
+}
+function bigMoon(x, y) {
+  const q = x * x + y * y;
+  if (q > 1) return null;
+  const l = Math.sqrt(1 - q);
+  let v = .4 + .36 * l ** .7 - .2 * Math.max(0, Math.sin(x * 3.1 + 1) * Math.cos(y * 3.7 - x * 1.9));
+  for (const [cx, cy, r] of CRATERS) {
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) / r;
+    if (d < 1.25) { const s = (dx * -.45 + dy * -.5) / (r * d + .001); v += d < 1 ? -.16 - .6 * s * d * d : 2 * Math.max(0, s) * (1.25 - d); }
+  }
+  return [Math.max(q > .975 ? .16 : 0, Math.min(.9, l < .1 ? v * l / .1 : v)), "red"];
+}
+const smallMoon = (focus, rest, isChosen) => (x, y) => {
+  const q = x * x + y * y, hour = Math.max(60, focus + rest), at = x / Math.sqrt(1 - y * y);
+  if (q > 1) return null;
+  if (at < 2 * focus / hour - 1) return [.62, isChosen ? "red" : "bone"];
+  if (at < 2 * (focus + rest) / hour - 1) return [.9, isChosen ? "bone" : "gone"];
+  return q > .86 ? [.8, "gone"] : null;
+};
+const moon = (cells, p, on) => `<canvas ${p ? `data-p="${p.f},${p.b},${on ? 1 : 0}"` : 'class="moon"'} data-c="${cells}" style="width:${cells * 1.5}px;height:${cells * 1.5}px"></canvas>`;
+const ink = (root) => root.querySelectorAll("canvas").forEach((c) => { const [f, b, on] = (c.dataset.p ?? "").split(",").map(Number); engrave(c, +c.dataset.c, c.dataset.p ? smallMoon(f, b, on) : bigMoon); });
+
+// ---- What the windows show
+const safe = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const pair = (p) => `${p.f}/${p.b}`, called = (p) => safe(p.name || pair(p));
+const fresh = (extra) => ({ page: 0, keys: ["⌃", "⌥", "P"], on: { rest: true, work: false, ding: true, bar: true, login: true }, sets: [{ name: "", f: 25, b: 5, l: 15, n: 4 }, { name: "deep work", f: 50, b: 10, l: 20, n: 3 }, { name: "", f: 40, b: 20, l: 30, n: 3 }], ...extra });
+const lights = '<div class="lights"><i></i><i></i><i></i></div>';
+const SWITCHES = [["rest", "auto-start breaks"], ["work", "auto-start focus"], ["ding", "sound at the end"], ["bar", "time in the menu bar"], ["login", "open at login"]];
+const caps = (keys) => keys.map((k) => `<span class="key">${k}</span>`).join("");
+const recorder = (s) => `<div class="line"><span>start/pause anywhere</span><button class="fld rec ${s.recording ? "on" : ""}" data-a="rec">${s.recording ? (s.held?.length ? caps(s.held) : '<span class="q">press keys…</span>') : s.keys.length ? caps(s.keys) : '<span class="q">none</span>'}</button></div>`
+  + (s.problem ? `<div class="hint bad">${s.problem}</div>` : s.recording ? '<div class="hint q">esc to cancel, ⌫ for none</div>' : "");
+const general = (s) => recorder(s) + SWITCHES.map(([k, words]) => `<button class="line" role="switch" aria-checked="${s.on[k]}" data-a="flip" data-k="${k}"><span>${words}</span><span class="track"></span></button>`).join("")
+  + (s.denied ? '<div class="line"><span>notifications <span class="bad">are off</span></span><button class="lk">allow them</button></div>' : "");
+const numbers = (p) => [["f", "focus", "min"], ["b", "break", "min"], ["l", "long break", "min"], ["n", "rounds", ""]].map(([k, words, unit]) => `<div class="line"><span>${words}</span><input class="fld num" value="${p[k]}" data-k="${k}" aria-label="${words}"><span class="unit">${unit}</span><button class="step" data-a="step" data-k="${k}" data-by="-1" aria-label="${words}: less">−</button><button class="step" data-a="step" data-k="${k}" data-by="1" aria-label="${words}: more">+</button></div>`).join("");
+const naming = (p) => `<div class="line"><span>name</span><input class="fld name" maxlength="14" value="${safe(p.name)}" placeholder="${pair(p)}" data-k="name" aria-label="name"></div>`;
+const head = (p) => `<div class="head"><span class="an">${p.f}<small>/${p.b}</small></span>${moon(46, p, true)}</div>`;
+const LINKS = { mail: '<a href="mailto:diachkovspecial@gmail.com">diachkovspecial@gmail.com</a>', hub: '<a href="https://github.com/diachkow/pomodoro.blood">github.com/diachkow/pomodoro.blood</a>' };
+const about = () => `<div class="about">${moon(158)}<div class="txt"><div class="an">pomodoro.blood</div><p>Free and open source, under the MIT license.</p><dl><dt>version</dt><dd>0.2.0</dd><dt>made by</dt><dd>Vitalii Diachkov<br>${LINKS.mail}</dd><dt>source</dt><dd>${LINKS.hub}</dd></dl></div></div>`;
+const picks = (s, at, add = true) => `<div class="pks">${s.sets.map((p, i) => `<button class="pk ${i === at ? "on" : ""}" data-a="pick" data-i="${i}">${moon(23, p, i === at)}<span>${called(p)}</span></button>`).join("")}${add && s.sets.length < 4 ? '<button class="pk add" data-a="add" aria-label="new preset">+</button>' : ""}</div>`;
+
+// Page 0 is general, 1 to 4 a preset, 9 about.
+const LAYOUTS = {
+  A(s) {
+    const item = (page, words, more = "", cls = "") => `<button class="it ${s.page === page ? "on" : ""} ${cls}" data-a="page" data-i="${page}">${more}${words}</button>`;
+    const p = s.sets[s.page - 1];
+    return `<div class="win a">${lights}<div class="side">${item(0, "general")}<div class="cap">presets</div>${s.sets.map((each, i) => item(i + 1, called(each), moon(14, each, s.page === i + 1))).join("")}${s.sets.length < 4 ? '<button class="it q" data-a="add">+ new preset</button>' : ""}${item(9, "about", "", "last")}</div>
+      <div class="body ${p ? "p" : ""}">${s.page === 9 ? about() : p ? head(p) + naming(p) + numbers(p) + `<div class="foot">${s.sets.length > 1 ? '<button class="word" data-a="del">delete</button>' : ""}</div>` : general(s)}</div></div>`;
+  },
+  B(s) {
+    const at = s.page > 0 && s.page < 9 ? s.page - 1 : -1, tab = (page, words, on) => `<button class="${on ? "on" : ""}" data-a="page" data-i="${page}">${words}</button>`;
+    return `<div class="win b">${lights}<div class="bar">pomodoro.blood</div><div class="tabs">${tab(0, "general", !s.page)}${tab(1, "presets", at >= 0)}${tab(9, "about", s.page === 9)}</div>
+      <div class="body">${s.page === 9 ? about() : at >= 0 ? picks(s, at) + naming(s.sets[at]) + numbers(s.sets[at]) + (s.sets.length > 1 ? '<div class="foot"><button class="word" data-a="del">delete</button></div>' : "") : general(s)}</div></div>`;
+  },
+  C(s) {
+    const at = Math.max(0, s.page - 1);
+    return `<div class="win c">${lights}<div class="bar">pomodoro.blood</div><div class="two"><div>${picks(s, at)}${naming(s.sets[at])}${numbers(s.sets[at])}</div><div>${general(s)}</div></div>
+      <div class="colo"><span>pomodoro.blood 0.2.0, free and open source (MIT)</span><span>Vitalii Diachkov, ${LINKS.mail}</span><span>${LINKS.hub}</span></div></div>`;
+  },
+  K: (s) => `<div class="win" style="width:372px;display:block;padding:8px 12px">${recorder(s)}</div>`,
+};
+
+// ---- What they do
+const MODS = (e) => [e.ctrlKey && "⌃", e.altKey && "⌥", e.shiftKey && "⇧", e.metaKey && "⌘"].filter(Boolean);
+const keyOf = (e) => /^Key|^Digit/.test(e.code) ? e.code.slice(-1) : /^F\d+$/.test(e.code) ? e.code : { Space: "Space", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Enter: "↩", Tab: "⇥", Comma: ",", Period: ".", Slash: "/", Semicolon: ";", Minus: "-", Equal: "=" }[e.code];
+let recording = null;
+function put(where, title, layout, s) {
+  const box = document.createElement("div");
+  box.innerHTML = `<h3>${title}</h3><div></div>`;
+  $(where).append(box);
+  const stage = box.lastChild;
+  const draw = () => { stage.innerHTML = LAYOUTS[layout](s); ink(stage); };
+  const preset = () => s.sets[Math.max(0, s.page - 1)];
+  const LIMITS = { f: 60, b: 30, l: 60, n: 8 }, within = (k, n) => Math.min(LIMITS[k], Math.max(1, n || 1));
+  stage.onclick = (e) => {
+    const b = e.target.closest("[data-a]");
+    if (!b) return;
+    const { a, k, i, by } = b.dataset;
+    if (a === "rec") { recording?.stop(); Object.assign(s, { recording: true, problem: "", held: [] }); recording = { s, draw, stop() { s.recording = false; recording = null; draw(); } }; }
+    if (a === "page") s.page = +i;
+    if (a === "pick") s.page = +i + 1;
+    if (a === "flip") s.on[k] = !s.on[k];
+    if (a === "step") preset()[k] = within(k, preset()[k] + +by);
+    if (a === "add") { s.sets.push({ name: "", f: 15, b: 5, l: 15, n: 4 }); s.page = s.sets.length; }
+    if (a === "del") { s.sets.splice(Math.max(0, s.page - 1), 1); s.page = Math.min(Math.max(1, s.page), s.sets.length); }
+    draw();
+  };
+  stage.onchange = ({ target: { dataset: { k }, value } }) => { preset()[k] = k === "name" ? value.trim() : within(k, parseInt(value, 10)); draw(); };
+  draw();
+}
+addEventListener("keydown", (e) => {
+  if (!recording) return;
+  e.preventDefault();
+  const { s, draw, stop } = recording, mods = MODS(e), key = keyOf(e);
+  if (e.key === "Escape") return stop();
+  if (e.key === "Backspace" && !mods.length) { s.keys = []; return stop(); }
+  s.held = mods;
+  s.problem = "";
+  if (key) {
+    if (mods.some((m) => m !== "⇧") || /^F\d/.test(key)) { s.keys = [...mods, key]; return stop(); }
+    s.problem = "needs ⌃, ⌥ or ⌘ as well";
+  }
+  draw();
+}, true);
+addEventListener("keyup", (e) => { if (recording) { recording.s.held = MODS(e); recording.draw(); } });
+addEventListener("mousedown", (e) => { if (recording && !e.target.closest("[data-a=rec]")) recording.stop(); });
+
+put("#A", "General", "A", fresh());
+put("#A", "A preset with a name", "A", fresh({ page: 2 }));
+put("#A", "About", "A", fresh({ page: 9 }));
+put("#A", "General, if you didn’t allow notifications", "A", fresh({ denied: true }));
+put("#B", "General", "B", fresh());
+put("#B", "Presets", "B", fresh({ page: 2 }));
+put("#B", "About", "B", fresh({ page: 9 }));
+put("#C", "All of it", "C", fresh({ page: 2 }));
+put("#keys", "As it is", "K", fresh());
+put("#keys", "While it listens", "K", fresh({ recording: true, held: ["⌃", "⇧"] }));
+put("#keys", "A letter alone", "K", fresh({ recording: true, problem: "needs ⌃, ⌥ or ⌘ as well" }));
+put("#keys", "Another app has it", "K", fresh({ keys: ["⌥", "⌘", "P"], problem: "another app has taken it" }));
+
+// ---- The panel
+const time = (t) => `<div class="time">${[...t].map((c) => `<i${c === ":" ? ' class="k"' : ""}>${c}</i>`).join("")}</div>`;
+const foot = '<button class="cmd"><span>settings</span><kbd>⌘,</kbd></button><button class="cmd" style="margin-bottom:8px"><span>quit</span><kbd>⌘Q</kbd></button>';
+const line = (p, on) => `<button class="cmd ${on ? "on" : ""}">${moon(14, p, on)}<span>${called(p)}</span>${p.name ? `<span class="pair">${pair(p)}</span>` : ""}</button>`;
+const sets = [...fresh().sets, { name: "email", f: 15, b: 5 }];
+const panel = (title, inside) => { const box = document.createElement("div"); box.innerHTML = `<h3>${title}</h3><div class="pn">${moon(158)}${inside}</div>`; $("#panels").append(box); ink(box); };
+panel("1. Lines (my pick)", `${time("50:00")}<div class="ln"><span>then 10 min of rest</span><button class="stamp">START</button></div><div style="padding:20px 0 10px">${sets.slice(0, 3).map((p, i) => line(p, i === 1)).join("")}</div>${foot}`);
+panel("1. Lines, with four of them", `${time("50:00")}<div class="ln"><span>then 10 min of rest</span><button class="stamp">START</button></div><div style="padding:20px 0 10px">${sets.map((p, i) => line(p, i === 1)).join("")}</div>${foot}`);
+panel("2. As now, the name above", `${time("50:00")}<div class="ln"><span>deep work, then 10 min</span></div><div class="pks">${sets.slice(0, 3).map((p, i) => `<button class="pk ${i === 1 ? "on" : ""}" style="background:none">${moon(23, p, i === 1)}<span>${pair(p)}</span></button>`).join("")}<button class="pk add">+</button><button class="stamp">START</button></div>${foot}`);
+panel("While it runs, with the round", `${time("18:37")}<div class="ln"><span>deep work 2/3 until 17:21</span></div><div class="deeds"><button class="stamp">PAUSE</button><button class="word">skip</button><button class="word">stop</button></div>`);
+
+$("#theme").onclick = () => { document.documentElement.dataset.theme = isDark() ? "light" : "dark"; ink(document); };
+</script>
+</html>
