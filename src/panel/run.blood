@@ -62,10 +62,10 @@ pub fn run(fonts: str) -> u8
         // A little after the second changed, so that it did for certain.
         next_second = std.sys.Clock.now() + (s.timer.left(s.now) % 1_000_000_000).to_u64() + 2_000_000
         pomodoro.mac.Mac.stay_awake(s.timer is .Running { .. })
-        let now_shown = "${clock(s)} ${(part_left(s) * 500.0).round().to_u64()} ${is_resting(s)} ${s.timer is .Idle} ${s.settings.shows_time} ${s.settings.is_red}"
+        let time = beside_icon(s)
+        let now_shown = "${clock(s)} $time ${(part_left(s) * 500.0).round().to_u64()} ${is_resting(s)} ${s.timer is .Idle} ${s.settings.is_red}"
         if now_shown != shown {
             shown = now_shown
-            let time = if s.timer is .Idle || !s.settings.shows_time { "" } else { clock(s) }
             let cells = icon(part_left(s), is_resting(s), !s.settings.is_red)
             pomodoro.mac.Mac.show_timer(cells, !s.settings.is_red, time, if s.timer is .Idle { TITLE } else { spoken(s) })
             r.invalidate(.Panel)

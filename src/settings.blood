@@ -1,12 +1,16 @@
 namespace pomodoro
 
+/// What is left of the interval, next to the moon in the menu bar.
+@derive(Copy, Eq)
+pub enum TimeShown { Nothing, Minutes, Seconds }
+
 /// Everything you can set. There is always a preset, and the chosen one is always there, because only this file can build one.
 @derive(Eq)
 pub struct Settings {
     priv presets: Vec<Preset>
     /// The place of the preset you used last.
     priv chosen: u64
-    pub shows_time: bool = true
+    pub time: TimeShown = .Seconds
     /// The moon in the menu bar has colours, and not only that of the icons next to it.
     pub is_red: bool = false
     pub habits: Habits = Habits { starts_rest: true, starts_focus: false }

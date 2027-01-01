@@ -25,7 +25,7 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 
 ## The menu bar
 
-- The icon shows how much is left, and whether you focus or rest. While the timer runs, or is paused, minutes and seconds stand next to it.
+- The icon shows how much is left, and whether you focus or rest. While the timer runs, or is paused, minutes and seconds stand next to it, or only the minutes, such as `17m`.
 - A click opens the panel. ⌘, opens the settings from there, and ⌘Q quits the app. ⌃⌥P starts, pauses and goes on from anywhere, without opening it.
 
 ## Settings
@@ -36,7 +36,7 @@ They have a window of their own, with a column on the left: the general ones, ev
 |---|---|
 | Start/pause anywhere | ⌃⌥P |
 | Moon in the menu bar | plain, not red |
-| Time in the menu bar | on |
+| Time in the menu bar | with seconds, not only minutes or off |
 | Auto-start breaks | on |
 | Auto-start focus | off |
 | Sound at the end | on |

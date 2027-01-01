@@ -10,11 +10,11 @@ pub enum Page { General, Preset(u64), About }
 
 /// What is on or off in the settings.
 @derive(Copy, Eq)
-pub enum Switch { ShowsTime, StartsRest, StartsFocus, Rings, AtLogin }
+pub enum Switch { StartsRest, StartsFocus, Rings, AtLogin }
 
 /// One of several in the settings.
 @derive(Copy, Eq)
-pub enum Choice { Moon { is_red: bool } }
+pub enum Choice { Moon { is_red: bool }, Time(pomodoro.TimeShown) }
 
 pub struct State {
     pub looks: pomodoro.mac.Looks
@@ -161,7 +161,6 @@ pub fn State.new(looks: pomodoro.mac.Looks, move settings: pomodoro.Settings) ->
 
 pub fn State.is_on(s: State, which: Switch) -> bool {
     match which {
-        .ShowsTime => s.settings.shows_time
         .StartsRest => s.settings.habits.starts_rest
         .StartsFocus => s.settings.habits.starts_focus
         .Rings => s.settings.rings
@@ -172,6 +171,7 @@ pub fn State.is_on(s: State, which: Switch) -> bool {
 pub fn State.has_chosen(s: State, choice: Choice) -> bool {
     match choice {
         .Moon { is_red } => s.settings.is_red == is_red
+        .Time(time) => s.settings.time == time
     }
 }
 
@@ -313,6 +313,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         .Choose(choice) => {
             match choice {
                 .Moon { is_red } => s.settings.is_red = is_red
+                .Time(time) => s.settings.time = time
             }
             save(mut s)
         }
@@ -459,7 +460,6 @@ priv fn skip(mut s: State) needs { pomodoro.Notices } {
 priv fn flip(mut s: State, which: Switch) needs { pomodoro.Storage, pomodoro.mac.AtLogin } {
     let on = !s.is_on(which)
     match which {
-        .ShowsTime => s.settings.shows_time = on
         .StartsRest => s.settings.habits.starts_rest = on
         .StartsFocus => s.settings.habits.starts_focus = on
         .Rings => s.settings.rings = on
