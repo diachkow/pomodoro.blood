@@ -27,7 +27,7 @@ You see how far you are without opening anything. The moon in the menu bar is re
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/presets-dark.png">
-  <img src="docs/images/presets-light.png" width="800" alt="The panel with three presets, 25/5, 50/10 and 40/20, and a menu to edit or delete one. Next to it the page of a preset, with the minutes of focus, break and long break, and the number of rounds.">
+  <img src="docs/images/presets-light.png" width="800" alt="The panel with three presets, 25/5, deep work and 40/20, and a menu to edit or delete one. Behind it the settings window, with the name of a preset, its minutes of focus, break and long break, and the number of rounds.">
 </picture></p>
 
 - **Up to four presets,** with names if you like. Click one to use it, right-click to change it, drag to put them in order.
