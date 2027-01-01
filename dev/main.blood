@@ -47,7 +47,7 @@ priv layer MovedClock: std.sys.Clock needs { std.sys.Clock, std.sys.Fs } {
 }
 
 /// Writes to `build/desktop/log` what you would see and hear.
-priv layer Notices.Logged: pomodoro.Notices needs { std.sys.Stdio } {
+priv layer Notices.Logged: pomodoro.Notices needs { std.sys.Fs, std.sys.Stdio } {
     fn ask() { std.sys.Stdio.eprintln("would ask for notifications") }
     fn show(title: str, text: str, offer: Option<pomodoro.Offer>) {
         let button = match offer {
@@ -58,6 +58,8 @@ priv layer Notices.Logged: pomodoro.Notices needs { std.sys.Stdio } {
         std.sys.Stdio.eprintln("would notify: $title / $text / $button")
     }
     fn clear() {}
+    // Make this file to see what the settings say then.
+    fn are_off() -> bool { std.sys.Fs.exists(std.path.join(FOLDER, "data/notices-off")) ?? false }
     fn ring() { std.sys.Stdio.eprintln("would ring") }
 }
 

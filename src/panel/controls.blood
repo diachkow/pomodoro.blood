@@ -21,6 +21,16 @@ priv fn word(s: State, p: Palette, words: str, label: str, size: f32, color: ui.
     }
 }
 
+/// Words that open `address`, with a line under them.
+priv fn link(s: State, p: Palette, words: str, address: str, mut v: ui.View<Msg>) {
+    let wide = width_of(words, TEXT)
+    v.row(words, ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: 22.0 } }) { mut v =>
+        let ink = if v.is_hovered(v.scope_id()) { p.red } else { p.ink }
+        let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(0.0, 18.0, wide, 1.0), fill: ink })
+        word(s, p, words, words, TEXT, p.ink, .Visit(address.clone()), mut v)
+    }
+}
+
 /// The main button: a stamp, red or in the colour of rest. It has `ROUGH` around it that isn't part of it.
 priv fn stamped(s: State, p: Palette, words: str, kind: Word, is_red: bool, move msg: Msg, mut v: ui.View<Msg>) {
     let wide = width_of_stamp(letters(kind)) + 2.0 * ROUGH
@@ -31,7 +41,7 @@ priv fn stamped(s: State, p: Palette, words: str, kind: Word, is_red: bool, move
         ring(s, p, wide, high, mut v)
         // A picture doesn't change with what it stands on, so there is another one.
         let is_hovered = v.is_hovered(v.scope_id())
-        v.image("ink", ui.Size { w: wide, h: high }, picture(s, .Stamp { word: kind, is_red, is_hovered }))
+        v.image("ink", ui.Size { w: wide, h: high }, picture(s.pictures, .Stamp { word: kind, is_red, is_hovered }))
         v.decorative()
         v.row("over", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high }, align: .Center, justify: .Center }) { mut v =>
             text(mut v, "word", std.text.ascii_upper_str(words), TEXT, BOLD, if is_red { rgb(WHITE) } else { p.ground })
@@ -87,13 +97,13 @@ priv fn stepper(s: State, p: Palette, part: pomodoro.Part, more: bool, label: st
 /// On or off, as in the settings of the Mac. The whole line can be pressed.
 priv fn switch(s: State, p: Palette, words: str, which: Switch, mut v: ui.View<Msg>) {
     let on = s.is_on(which)
-    v.row(words, ui.Box { h: .Fixed { pt: LINE }, pad: sides(EDGE - 8.0, 0.0, EDGE - 8.0, 0.0) }) { mut v =>
+    v.row(words, ui.Box { h: .Fixed { pt: LINE }, align: .Center }) { mut v =>
         let look = v.style(ui.Style { hover_bg: .Some(p.under), pressed_bg: .Some(p.under), radius: 7.0, bg: .Some(p.ground) })
         v.row("switch", ui.Box { style: look, h: .Fixed { pt: LINE - 2.0 }, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
             v.on_click(.Flip(which))
             v.describe_label(words)
             v.describe_switch(on)
-            ring(s, p, ROOM + 16.0, LINE - 2.0, mut v)
+            ring(s, p, WIDE, LINE - 2.0, mut v, 0.0)
             text(mut v, "words", words, TEXT, PLAIN, p.ink)
             v.decorative()
             v.space()

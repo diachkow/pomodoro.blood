@@ -11,5 +11,7 @@ pub service Notices {
     /// In place of the one before.
     fn show(title: str, text: str, offer: Option<Offer>);
     fn clear();
+    /// Whether you said no when it asked, or later in the settings of the Mac.
+    fn are_off() -> bool;
     fn ring();
 }

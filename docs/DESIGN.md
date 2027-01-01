@@ -17,17 +17,18 @@ The colours are in `src/panel/look.blood`, by role. Light and dark follow the sy
 
 - **Type:** Anton for the time, 74 in the panel. OpenMono Kinky for words, 13. Both come with the app, under the SIL Open Font License. The menu bar and the notifications use the system's typeface and ordinary capitals, like their neighbours.
 - **The pictures** are computed in `engraving.blood`: a brightness for every cell of 1.5 points, turned into flat ink by a pattern of 8 × 8. They must stand exactly on the pixels of the screen, or they blur.
-- **The main button is a stamp,** white on red. There is one on every page, and the other commands are plain words.
-- **Controls look like controls.** In the settings and on the page of a preset, being usable comes before the style: switches as macOS has them, fields with a line around them, buttons of 28 points. Whatever you can use stands out from the ground by 3 to 1, and words by 4.5 to 1. Keys that are only shown have no line, so they don't look like something to press.
+- **The main button is a stamp,** white on red. There is one in the panel and none in the settings, where nothing has to be confirmed. The other commands are plain words.
+- **Controls look like controls.** In the settings window, being usable comes before the style: switches as macOS has them, fields with a line around them, buttons of 28 points. Whatever you can use stands out from the ground by 3 to 1, and words by 4.5 to 1. Keys that are only shown have no line, so they don't look like something to press.
 - **Whatever you can press answers to the pointer:** the hand, and a change of its own. A stamp gets darker, a word redder, and everything else gets a ground.
-- **Commands are lines,** with their keys on the right, as in every menu of the Mac. **Leaving a page is always "back",** at the lower left. Nothing that ends the app may stand there.
+- **Commands are lines,** with their keys on the right, as in every menu of the Mac.
 - **The time** has a rim in the colour of the ground, which cuts it out of the moon. Every digit has a column of its own, so nothing trembles.
 - **The panel** is 280 points wide, and 358 high. While the timer runs it is 271, since there is less to choose from. The arrow on top adds 9, and always points at the icon.
+- **The settings window** is 600 × 400 on every page, and can't be resized or minimised: without a place in the Dock, it would be hard to find again. On the left is a column for the pages, a little lighter. About has the moon of the panel in the upper right, and its words opposite, in the lower left.
 - **The app's icon** is the full moon with the leaves of a tomato. `tools/icon.swift` draws it, every size with cells of its own. It is the only tomato: the menu bar keeps its moon, which has to show the time.
 
 ## How it responds
 
 - **Calm.** Nothing asks for attention, except the end of an interval. Nothing moves, apart from the seconds, the icon, and what you move yourself.
-- **It lives in the menu bar.** An icon and a panel under it. No window, and nothing in the Dock.
+- **It lives in the menu bar.** An icon and a panel under it, and nothing in the Dock. The panel has only the timer. What you change now and then is in a window, which is there only while you need it.
 - **Everything works from the keyboard,** with a ring around what it acts on, and with VoiceOver. Return and Space start and pause as long as the keyboard is on nothing else.
-- Esc closes a menu, then leaves the settings or the preset, and then closes the panel. So does a click elsewhere, or another one on the icon.
+- Esc closes a menu, and then the panel. So does a click elsewhere, or another one on the icon.

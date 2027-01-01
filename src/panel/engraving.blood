@@ -113,6 +113,8 @@ priv fn moon(matter: Matter, dark: bool) -> Picture {
 priv fn small_moon(preset: pomodoro.Preset, is_chosen: bool, cells: u64, dark: bool) -> Picture {
     let size = cells.to_f32() * CELL
     let radius = size / 2.0 - 1.0
+    // One cell wide, whatever the size.
+    let rim = 1.0 - CELL / radius
     let (focus, rest) = (preset.get(.Focus).to_f32(), preset.get(.Rest).to_f32())
     let hour = std.f32.max(60.0, focus + rest)
     let (sin, cos) = std.f32.sin_cos(turn(focus / hour))
@@ -125,7 +127,7 @@ priv fn small_moon(preset: pomodoro.Preset, is_chosen: bool, cells: u64, dark: b
         let z = std.f32.sqrt(1.0 - from_center)
         if z * cos - x * sin > 0.0 { return .Some(Light { value: 0.62, matter: if is_chosen { .Red } else { .Bone } }) }
         if z * rest_cos - x * rest_sin > 0.0 { return .Some(Light { value: 0.9, matter: if is_chosen { .Bone } else { .Gone } }) }
-        if from_center > 0.86 { .Some(Light { value: 0.8, matter: .Gone }) } else { .None }
+        if from_center > rim * rim { .Some(Light { value: 0.8, matter: .Gone }) } else { .None }
     }
 }
 

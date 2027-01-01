@@ -27,6 +27,22 @@ static NSString *text_of(const uint8_t *text, size_t length) {
 @end
 
 static PomodoroNotices *g_notices;
+static bool g_off;
+
+// Asks macOS whether they are allowed, which takes a moment.
+static void look(void) {
+    [UNUserNotificationCenter.currentNotificationCenter getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) {
+        bool off = settings.authorizationStatus == UNAuthorizationStatusDenied;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (off == g_off) return;
+            g_off = off;
+            pomodoro_mac_wake();
+        });
+    }];
+}
+
+// As of the last time our app came to the front, which the settings window does.
+bool pomodoro_mac_notices_are_off(void) { return g_off; }
 
 static UNNotificationCategory *category(NSString *name, NSString *title) {
     UNNotificationAction *action = [UNNotificationAction actionWithIdentifier:name title:title options:0];
@@ -39,6 +55,8 @@ bool pomodoro_mac_notices_start(void) {
     UNUserNotificationCenter *center = UNUserNotificationCenter.currentNotificationCenter;
     center.delegate = g_notices;
     [center setNotificationCategories:[NSSet setWithObjects:category(@"skip", @"Skip"), category(@"start", @"Start"), nil]];
+    [NSNotificationCenter.defaultCenter addObserverForName:NSApplicationDidBecomeActiveNotification object:nil queue:nil
+        usingBlock:^(NSNotification *note) { (void)note; look(); }];
     return true;
 }
 

@@ -1,4 +1,4 @@
-// The icon in the menu bar, how its panel looks and where it goes, and light or dark.
+// The icon in the menu bar, how its panel looks and where it goes, the settings window, and light or dark.
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
 #import <QuartzCore/QuartzCore.h>
@@ -12,11 +12,11 @@ static int g_pipe[2] = {-1, -1};
 static NSMutableArray<NSNumber *> *g_events;
 static NSStatusItem *g_icon;
 
-static void wake(void) { (void)!write(g_pipe[1], "w", 1); }
+void pomodoro_mac_wake(void) { (void)!write(g_pipe[1], "w", 1); }
 
 void pomodoro_mac_tell(uint32_t what) {
     [g_events addObject:@(what)];
-    wake();
+    pomodoro_mac_wake();
 }
 
 // The oldest event that nobody has taken yet. False if there is none, and then the pipe is empty too.
@@ -31,16 +31,23 @@ bool pomodoro_mac_next(uint32_t *what) {
     return false;
 }
 
+static NSRunningApplication *g_before; // the last one in front that isn't ours
+
 @interface PomodoroWatcher : NSObject
 @end
 @implementation PomodoroWatcher
 - (void)changed:(NSNotification *)note {
     (void)note;
-    wake();
+    pomodoro_mac_wake();
 }
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
     (void)path; (void)object; (void)change; (void)context;
-    wake();
+    pomodoro_mac_wake();
+}
+// Another app is in front.
+- (void)switched:(NSNotification *)note {
+    NSRunningApplication *app = note.userInfo[NSWorkspaceApplicationKey];
+    if (app.processIdentifier != getpid()) g_before = app;
 }
 - (void)pressed:(id)sender {
     (void)sender;
@@ -82,6 +89,9 @@ int32_t pomodoro_mac_start(void) {
     // An interval may have ended while the Mac slept.
     [NSWorkspace.sharedWorkspace.notificationCenter addObserver:g_watcher selector:@selector(changed:)
         name:NSWorkspaceDidWakeNotification object:nil];
+    g_before = NSWorkspace.sharedWorkspace.frontmostApplication;
+    [NSWorkspace.sharedWorkspace.notificationCenter addObserver:g_watcher selector:@selector(switched:)
+        name:NSWorkspaceDidActivateApplicationNotification object:nil];
     // A click anywhere else closes the panel. macOS lets every app see the mouse, though not the keyboard.
     [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown handler:^(NSEvent *event) {
         (void)event;
@@ -201,6 +211,41 @@ bool pomodoro_mac_listen(void) {
     EventHotKeyRef key;
     return InstallApplicationEventHandler(shortcut_pressed, 1, &pressed, NULL, NULL) == noErr
         && RegisterEventHotKey(kVK_ANSI_P, controlKey | optionKey, (EventHotKeyID){'pomo', 1}, GetApplicationEventTarget(), 0, &key) == noErr;
+}
+
+// Brings the window called `title` to the front, with the keyboard. Its size is fixed, and without a place in the Dock there is
+// nowhere to put it away.
+void pomodoro_mac_to_front(const uint8_t *title, size_t length) {
+    NSString *wanted = [[NSString alloc] initWithBytes:title length:length encoding:NSUTF8StringEncoding];
+    for (NSWindow *window in NSApp.windows) {
+        if (![window.title isEqual:wanted]) continue;
+        window.styleMask &= ~(NSWindowStyleMaskResizable | NSWindowStyleMaskMiniaturizable);
+        window.collectionBehavior = NSWindowCollectionBehaviorFullScreenNone | NSWindowCollectionBehaviorMoveToActiveSpace;
+        [NSApp activateIgnoringOtherApps:YES];
+        [window makeKeyAndOrderFront:nil];
+    }
+}
+
+// Gives the keyboard back to the app you came from. macOS does that by itself only for apps in the Dock.
+void pomodoro_mac_go_back(void) {
+    if (!NSApp.isActive || !g_before || g_before.isTerminated) return;
+    [NSApp yieldActivationToApplication:g_before];
+    [g_before activateWithOptions:0];
+}
+
+// Opens it in the app it belongs to: the browser, the mail or the settings of the Mac.
+void pomodoro_mac_visit(const uint8_t *link, size_t length) {
+    NSURL *url = [NSURL URLWithString:[[NSString alloc] initWithBytes:link length:length encoding:NSUTF8StringEncoding]];
+    if (url) [NSWorkspace.sharedWorkspace openURL:url];
+}
+
+// The version, as in `0.2.0`. Gives its length, or 0 for a build that isn't in a bundle.
+size_t pomodoro_mac_version(uint8_t *out, size_t room) {
+    const char *version = [[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] UTF8String];
+    size_t length = version ? strlen(version) : 0;
+    if (length > room) return 0;
+    if (length > 0) memcpy(out, version, length);
+    return length;
 }
 
 // The folder of what comes with the app. Gives its length, or 0 if it doesn't fit.

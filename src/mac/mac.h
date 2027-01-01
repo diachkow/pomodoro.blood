@@ -8,5 +8,6 @@ enum {
     POMODORO_OPEN = 7
 };
 
-// Only on the main thread.
+// Both only on the main thread. To wake it is enough when something else changed.
 void pomodoro_mac_tell(uint32_t what);
+void pomodoro_mac_wake(void);

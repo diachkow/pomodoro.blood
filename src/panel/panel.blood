@@ -6,9 +6,6 @@ priv const WIDTH: f32 = 280.0
 priv const EDGE: f32 = 18.0
 /// Between the edges.
 priv const ROOM: f32 = WIDTH - 2.0 * EDGE
-/// How high a line in the settings is, and what stands in it to press.
-priv const LINE: f32 = 38.0
-priv const SIDE: f32 = 28.0
 /// How high a command is, and how far its words are from its left end.
 priv const ROW: f32 = 28.0
 priv const INSIDE: f32 = 8.0
@@ -19,24 +16,20 @@ priv const MENU: f32 = 124.0
 priv const ARROW: f32 = 9.0
 
 /// While the timer runs there is less to choose from.
-priv fn height(s: State) -> f32 { if s.page is .Timer && !(s.timer is .Idle) { ARROW + 271.0 } else { ARROW + 358.0 } }
+priv fn height(s: State) -> f32 { if !(s.timer is .Idle) { ARROW + 271.0 } else { ARROW + 358.0 } }
 
 pub fn draw(s: State, mut v: ui.View<Msg>) {
     let p = palette(s.looks.dark)
     v.stack("root", ui.Box { style: v.style(ui.Style { bg: .Some(p.ground) }), w: .Fill, h: .Fill }) { mut v =>
-        match s.page {
-            .Timer => draw_timer(s, p, mut v)
-            .Preset => draw_preset(s, p, mut v)
-            .Settings => draw_settings(s, p, mut v)
-        }
-        if s.menu is .Some(menu) && s.page is .Timer { draw_menu(s, p, menu, mut v) }
+        draw_timer(s, p, mut v)
+        if s.menu is .Some(menu) { draw_menu(s, p, menu, mut v) }
     }
     let held = ui.Mods { cmd: true }
     v.key(.Escape, ui.Mods {}, .Close)
-    v.key(.Char { ch: ',' }, held, .Show(.Settings))
+    v.key(.Char { ch: ',' }, held, .Show(.General))
     v.key(.Char { ch: 'q' }, held, .Quit)
     // Unless the keyboard is on something else.
-    if s.page is .Timer && s.menu is .None && s.ring.is_none() {
+    if s.menu is .None && s.ring.is_none() {
         v.key(.Enter, ui.Mods {}, .Toggle)
         v.key(.Space, ui.Mods {}, .Toggle)
     }
@@ -44,7 +37,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
 
 priv fn draw_timer(s: State, p: Palette, mut v: ui.View<Msg>) {
     v.row("sky", ui.Box { pad: sides(102.0, 0.0, 0.0, 0.0), h: .Hug }) { mut v =>
-        v.image("moon", ui.Size { w: MOON_COLUMNS.to_f32() * CELL, h: MOON_ROWS.to_f32() * CELL }, picture(s, .Moon))
+        v.image("moon", ui.Size { w: MOON_COLUMNS.to_f32() * CELL, h: MOON_ROWS.to_f32() * CELL }, picture(s.pictures, .Moon))
         v.decorative()
     }
     v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, ARROW + 116.0, 0.0, if s.timer is .Idle { FOOT } else { 13.0 }) }) { mut v =>
@@ -114,7 +107,7 @@ priv fn choices(s: State, p: Palette, mut v: ui.View<Msg>) {
     }
     v.col("commands", ui.Box { pad: sides(EDGE - INSIDE, 8.0, 0.0, 0.0) }) { mut v =>
         let wide = ROOM + 2.0 * INSIDE
-        command(s, p, "settings", "⌘,", wide, p.ground, false, .Show(.Settings), mut v)
+        command(s, p, "settings", "⌘,", wide, p.ground, false, .Show(.General), mut v)
         command(s, p, "quit", "⌘Q", wide, p.ground, false, .Quit, mut v)
     }
 }
@@ -136,7 +129,7 @@ priv fn draw_menu(s: State, p: Palette, menu: Menu, mut v: ui.View<Msg>) {
         v.key(.Down, ui.Mods {}, .Reach(.Edit))
         let look = v.style(ui.Style { bg: .Some(p.raised), border_w: 1.0, border: .Some(p.control), radius: 10.0, shadow_blur: 18.0, shadow_dy: 5.0, shadow_alpha: 0.35 })
         v.col("menu", ui.Box { style: look, w: .Fixed { pt: MENU }, h: .Hug, pad: ui.Insets.all(4.0) }) { mut v =>
-            command(s, p, "edit", "", MENU - 8.0, p.raised, false, .Edit(at), mut v)
+            command(s, p, "edit", "", MENU - 8.0, p.raised, false, .Show(.Preset(at)), mut v)
             v.on_key(.Down, ui.Mods {}, .Reach(.Delete))
             command(s, p, "delete", "", MENU - 8.0, p.raised, s.settings.presets().len < 2, .Delete(at), mut v)
             v.on_key(.Up, ui.Mods {}, .Reach(.Edit))
@@ -201,7 +194,7 @@ priv fn choice(s: State, p: Palette, preset: pomodoro.Preset, at: u64, mut v: ui
             ring(s, p, wide, 56.0, mut v)
             let is_bright = is_chosen || has_menu || is_dragged(s, at) || v.is_hovered(v.scope_id())
             let look = v.style(ui.Style { opacity: if is_bright { 1.0 } else { 0.62 } })
-            v.image_styled("moon", ui.Size { w: side, h: side }, picture(s, .Preset { tag, is_chosen }), look)
+            v.image_styled("moon", ui.Size { w: side, h: side }, picture(s.pictures, .Preset { tag, is_chosen }), look)
             v.decorative()
             v.row("under", ui.Box { h: .Fixed { pt: 22.0 }, align: .Center, justify: .Center }) { mut v =>
                 text(mut v, "name", name, size, if is_chosen { BOLD } else { PLAIN }, if is_bright { p.ink } else { p.quiet })

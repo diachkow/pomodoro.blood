@@ -38,12 +38,8 @@ pub fn Settings.change(mut s: Settings, at: u64, to: Preset) { if at < s.presets
 
 pub fn Settings.has_room(s: Settings) -> bool { s.presets.len() < MOST_PRESETS }
 
-/// Adds one, which is then the chosen one.
-pub fn Settings.add(mut s: Settings, preset: Preset) {
-    if !s.has_room() { return }
-    s.presets.push(preset)
-    s.chosen = s.presets.len() - 1
-}
+/// Adds one at the end.
+pub fn Settings.add(mut s: Settings, preset: Preset) { if s.has_room() { s.presets.push(preset) } }
 
 /// Puts the preset at `from` to the place `to`. The chosen one stays chosen.
 pub fn Settings.reorder(mut s: Settings, from_: u64, to: u64) {

@@ -62,8 +62,8 @@ There are three packages:
 ```
 package.blood, src/   pomodoro        the app
   src/                                the timer, presets, settings, where they are saved, and `main`
-  src/panel/                          the panel under the icon, its pictures, and what it does
-  src/mac/                            what pkg/ui doesn't offer: the menu bar icon, the shortcut, notifications, opening at login
+  src/panel/                          the panel under the icon, the settings window, their pictures, and what they do
+  src/mac/                            what pkg/ui doesn't offer: the menu bar icon, the shortcut, notifications, opening at login, links
 dev/                  pomodoro_dev    the app on throwaway data, in a hidden window that a script drives
 tests/                pomodoro_tests  the few tests there are
 assets/                               the fonts and Info.plist, for `mise run app`
@@ -74,4 +74,4 @@ tools/icon.swift                      draws the app's icon, for `mise run app`
 - **The timer knows nothing of the panel or the Mac.** Files directly in `src/`, except `main.blood`, use nothing from `src/panel`, `src/mac` or `pkg/ui`. No compiler checks this. The panel shows the timer's state and says what the user did.
 - **A `service` is for what the development build has to replace:** notifications, the shortcut, opening at login, the clock, and the folder for the settings. The two `main` functions choose, in their `provide`.
 - **The app has to stay at the root of the workspace.** Blood gives the whole machine, `std.sys.Host`, only to a program that no other package depends on, or to the one in the root `package.blood`. `dev` depends on the app.
-- **One window, always there, mostly hidden.** pkg/ui listens to `wake` only while a window exists, and with a second one it wakes up 60 times a second.
+- **The panel always exists, mostly hidden, and the settings window only while it is open.** pkg/ui listens to `wake` only while a window exists, and with a second one, even a hidden one, it wakes up 60 times a second.

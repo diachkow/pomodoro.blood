@@ -15,8 +15,8 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 ## Presets
 
 - At first there are 25/5, 50/10 and 40/20. You can have up to four. One always stays.
-- **A click with the right button** opens a menu on a preset, where the pointer is: edit, or delete. ⌃ and a click does too, and ⌃Return for the one the keyboard is on.
-- **Editing changes nothing until you save.** Back, or esc, leaves it as it was. If a click elsewhere closes the panel, what you typed is still there the next time. `+` adds one the same way.
+- **A click with the right button** opens a menu on a preset, where the pointer is: edit, which opens the settings window on that preset, or delete. ⌃ and a click does too, and ⌃Return for the one the keyboard is on.
+- **A change counts at once,** as everywhere in the settings. Only the timer goes on with what it started with, until you start again. `+` adds one of 15/5 and opens it.
 - Drag them into the order you like, or move the one the keyboard is on with ⌥← and ⌥→.
 - Type a number, or press − and + for one more or less. Holding them goes on until you let go, and gets faster. ↑ and ↓ do the same in the field. Too much becomes the most there can be.
 - Focus and the long break take 1 to 60 minutes, a break 1 to 30, and a set 1 to 8 rounds.
@@ -25,9 +25,11 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 ## The menu bar
 
 - The icon shows how much is left, and whether you focus or rest. While the timer runs, or is paused, minutes and seconds stand next to it.
-- A click opens the panel. ⌘, opens the settings there, and ⌘Q quits the app. ⌃⌥P starts, pauses and goes on from anywhere, without opening it. If another app has taken it, the settings say so.
+- A click opens the panel. ⌘, opens the settings from there, and ⌘Q quits the app. ⌃⌥P starts, pauses and goes on from anywhere, without opening it. If another app has taken it, the settings say so.
 
 ## Settings
+
+They have a window of their own, with a column on the left: the general ones, every preset, and about, which says the version, who made the app and where its source is. ⌘W closes it. The app isn't in the Dock, so closing it gives the keyboard back to the app you came from.
 
 | | At first |
 |---|---|
@@ -36,6 +38,8 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 | Auto-start focus | off |
 | Sound at the end | on |
 | Open at login | off |
+
+If you didn't allow notifications, the settings say so, with a link to the place where you can.
 
 These are saved at once, in `~/Library/Application Support/Pomodoro/settings.json`. If that file can't be understood, it is kept as `settings.json.broken`, and the app starts with the usual settings.
 

@@ -1,0 +1,207 @@
+/// The window with the settings, the presets, and who made this.
+namespace pomodoro.panel
+
+/// Its name for VoiceOver. It has no bar that shows it.
+priv const WINDOW_TITLE: str = "pomodoro.blood settings"
+priv const WINDOW_WIDTH: f32 = 600.0
+priv const WINDOW_HEIGHT: f32 = 400.0
+/// The column on the left, and how wide and high a page in it is.
+priv const SIDEBAR: f32 = 188.0
+priv const ITEM: f32 = 168.0
+priv const ITEM_HIGH: f32 = 30.0
+/// How high a line in the settings is, how wide, and what stands in it to press.
+priv const LINE: f32 = 38.0
+priv const WIDE: f32 = 372.0
+priv const SIDE: f32 = 28.0
+
+pub fn draw_window(s: State, mut v: ui.View<Msg>) {
+    let .Some(page) = s.page else { return }
+    let p = palette(s.looks.dark)
+    v.row("window", ui.Box { style: v.style(ui.Style { bg: .Some(p.ground) }), w: .Fill, h: .Fill }) { mut v =>
+        sidebar(s, p, page, mut v)
+        match page {
+            .General => draw_general(s, p, mut v)
+            .Preset(at) => draw_preset(s, p, at, mut v)
+            .About => draw_about(s, p, mut v)
+        }
+    }
+}
+
+priv fn sidebar(s: State, p: Palette, page: Page, mut v: ui.View<Msg>) {
+    let look = v.style(ui.Style { bg: .Some(p.raised) })
+    v.col("pages", ui.Box { style: look, w: .Fixed { pt: SIDEBAR }, h: .Fill, pad: sides(10.0, 46.0, 10.0, 12.0) }) { mut v =>
+        let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(SIDEBAR - 1.0, 0.0, 1.0, WINDOW_HEIGHT), fill: p.edge })
+        caption(p, "settings", 22.0, mut v)
+        item(s, p, "general", "general", page is .General, .General, mut v)
+        caption(p, "presets", 36.0, mut v)
+        let at: u64 = 0
+        for preset in s.settings.presets() {
+            item(s, p, "preset${s.tags[at]}", preset.name(), page == .Preset(at), .Preset(at), mut v)
+            at += 1
+        }
+        if s.settings.has_room() {
+            v.row("add", ui.Box { h: .Fixed { pt: ITEM_HIGH }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+                word(s, p, "+ new preset", "new preset", TEXT, p.quiet, .Add, mut v)
+            }
+        }
+        v.space()
+        item(s, p, "about", "about", page is .About, .About, mut v)
+    }
+}
+
+/// What the pages below it have in common.
+priv fn caption(p: Palette, words: str, high: f32, mut v: ui.View<Msg>) {
+    v.row("over $words", ui.Box { h: .Fixed { pt: high }, align: .End, pad: sides(INSIDE, 0.0, 0.0, 4.0) }) { mut v =>
+        text(mut v, "words", words, SMALL, PLAIN, p.quiet)
+    }
+}
+
+priv fn item(s: State, p: Palette, key: str, words: str, is_shown: bool, page: Page, mut v: ui.View<Msg>) {
+    let ground = if is_shown { p.under } else { p.raised }
+    let look = v.style(ui.Style { bg: .Some(ground), hover_bg: .Some(p.under), pressed_bg: .Some(p.under), radius: 7.0 })
+    let box = ui.Box { style: look, w: .Fixed { pt: ITEM }, h: .Fixed { pt: ITEM_HIGH }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0), gap: 9.0 }
+    v.row(key, box) { mut v =>
+        v.on_click(.Show(page))
+        v.describe_label(words)
+        v.describe(ui.SELECTABLE | (if is_shown { ui.SELECTED } else { 0u8 }), "")
+        ring(s, p, ITEM, ITEM_HIGH, mut v, 0.0)
+        if page is .Preset(at) {
+            let side = LISTED.to_f32() * CELL
+            v.image("moon", ui.Size { w: side, h: side }, picture(s.window_pictures, .Listed { tag: s.tags[at], is_chosen: is_shown }))
+            v.decorative()
+        }
+        text(mut v, "words", words, TEXT, if is_shown { BOLD } else { PLAIN }, p.ink)
+        v.decorative()
+    }
+}
+
+priv fn draw_general(s: State, p: Palette, mut v: ui.View<Msg>) {
+    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(20.0, 64.0, 20.0, 16.0) }) { mut v =>
+        v.row("shortcut", ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0), gap: 3.0 }) { mut v =>
+            text(mut v, "words", "start/pause anywhere", TEXT, PLAIN, p.ink)
+            v.space()
+            if s.has_shortcut { for key in ["⌃", "⌥", "P"] { key_cap(p, key, mut v) } } else { text(mut v, "taken", "taken", TEXT, PLAIN, p.red) }
+        }
+        switch(s, p, "auto-start breaks", .StartsRest, mut v)
+        switch(s, p, "auto-start focus", .StartsFocus, mut v)
+        switch(s, p, "sound at the end", .Rings, mut v)
+        switch(s, p, "time in the menu bar", .ShowsTime, mut v)
+        switch(s, p, "open at login", .AtLogin, mut v)
+        if s.notices_off {
+            v.row("notices", ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+                text(mut v, "words", "notifications ", TEXT, PLAIN, p.ink)
+                text(mut v, "off", "are off", TEXT, PLAIN, p.red)
+                v.space()
+                link(s, p, "allow them", "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=dev.diachkow.pomodoro", mut v)
+            }
+        }
+        v.space()
+        v.row("foot", ui.Box { h: .Fixed { pt: 22.0 }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v => trouble(s, p, mut v) }
+    }
+}
+
+/// Says at the lower right that the last change isn't kept.
+priv fn trouble(s: State, p: Palette, mut v: ui.View<Msg>) {
+    v.space()
+    if s.could_not_save { text(mut v, "trouble", "could not save settings", TEXT, PLAIN, p.red) }
+}
+
+priv fn draw_preset(s: State, p: Palette, at: u64, mut v: ui.View<Msg>) {
+    let preset = edited(s)
+    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(20.0, 24.0, 20.0, 16.0) }) { mut v =>
+        v.row("head", ui.Box { h: .Fixed { pt: 86.0 }, align: .Center, pad: sides(INSIDE, 0.0, INSIDE, 8.0) }) { mut v =>
+            let focus = "${preset.get(.Focus)}"
+            v.row("name", ui.Box { w: .Fixed { pt: 150.0 }, h: .Fixed { pt: 56.0 } }) { mut v =>
+                v.describe_label("${preset.get(.Focus)} minutes, then ${preset.get(.Rest)}")
+                poster(focus, 0.0, 0.0, 56.0, p.ink, mut v)
+                poster("/${preset.get(.Rest)}", focus.len().to_f32() * 56.0 * 0.485 + 3.0, 25.0, 26.0, p.quiet, mut v)
+            }
+            v.space()
+            let side = EDITED.to_f32() * CELL
+            v.image("moon", ui.Size { w: side, h: side }, picture(s.window_pictures, .Edited))
+            v.decorative()
+        }
+        for part in pomodoro.PARTS { amount(s, p, preset, part, mut v) }
+        v.space()
+        v.row("foot", ui.Box { h: .Fixed { pt: 22.0 }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+            if s.settings.presets().len > 1 { word(s, p, "delete", "delete this preset", TEXT, p.ink, .Delete(at), mut v) }
+            trouble(s, p, mut v)
+        }
+    }
+}
+
+/// A number you can type, with less and more next to it.
+priv fn amount(s: State, p: Palette, preset: pomodoro.Preset, part: pomodoro.Part, mut v: ui.View<Msg>) {
+    let (label, is_time) = match part {
+        .Focus => ("focus", true)
+        .Rest => ("break", true)
+        .LongRest => ("long break", true)
+        .Rounds => ("rounds", false)
+    }
+    v.row(label, ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+        text(mut v, "label", label, TEXT, PLAIN, p.ink)
+        v.decorative()
+        v.space()
+        let at = place_of(part)
+        let is_right = typed(s.fields[at], part) is .Some(_)
+        let look = v.style(ui.Style {
+            font: ui.Font { align: .Center, ..font(14.0, BOLD) }, color: .Some(p.ink), caret_ink: .Some(p.red), bg: .Some(p.field), radius: 6.0
+            border_w: if s.typing == .Some(part) || !is_right { 2.0 } else { 1.0 }
+            border: .Some(if !is_right { p.red } else if s.typing == .Some(part) { p.ink } else { p.control })
+        })
+        let spec = ui.FieldSpec { w: .Fixed { pt: 46.0 }, h: .Fixed { pt: SIDE }, style: look }
+        let spoken = if is_time { "$label, minutes" } else { "$label" }
+        // pkg/ui would write the label into an empty field.
+        v.text_field("field", " ", s.fields[at], spec) { move change => .Type { part, change } }
+        v.describe_label(spoken)
+        v.on_key(.Up, ui.Mods {}, .Step { part, more: true })
+        v.on_key(.Down, ui.Mods {}, .Step { part, more: false })
+        v.on_key(.Enter, ui.Mods {}, .Settle(part))
+        v.on_input_masked(ui.InputMask.focus_change(), { move e =>
+            match e.kind {
+                .Focus => .Send(.Typing(part))
+                .Blur => .Send(.Settle(part))
+                _ => .Pass
+            }
+        })
+        // What is allowed takes the place of the unit when it matters.
+        let beside = if !is_right { "1–${part.most()}" } else if is_time { "min" } else { "" }
+        v.row("unit", ui.Box { w: .Fixed { pt: 42.0 }, h: .Fixed { pt: SIDE }, align: .Center, pad: sides(6.0, 0.0, 0.0, 0.0) }) { mut v =>
+            text(mut v, "words", beside, TEXT, PLAIN, if is_right { p.quiet } else { p.red })
+        }
+        let count = preset.get(part)
+        stepper(s, p, part, false, "$label: less", count <= 1, mut v)
+        v.spacer("between", .Fixed { pt: 5.0 }, .Fixed { pt: 1.0 })
+        stepper(s, p, part, true, "$label: more", count >= part.most(), mut v)
+    }
+}
+
+/// The words in the lower left, and the moon opposite them, cut off by the window as in the panel.
+priv fn draw_about(s: State, p: Palette, mut v: ui.View<Msg>) {
+    v.stack("page", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        let size = ui.Size { w: MOON_COLUMNS.to_f32() * CELL, h: MOON_ROWS.to_f32() * CELL }
+        v.row("sky", ui.Box { h: .Hug, pad: sides(WINDOW_WIDTH - SIDEBAR - size.w, 0.0, 0.0, 0.0) }) { mut v =>
+            v.image("moon", size, picture(s.window_pictures, .Moon))
+            v.decorative()
+        }
+        v.col("words", ui.Box { w: .Fill, h: .Fill, pad: sides(28.0, 0.0, 0.0, 18.0) }) { mut v =>
+            v.space()
+            v.row("title", ui.Box { h: .Fixed { pt: 54.0 }, align: .Center }) { mut v => text(mut v, "words", TITLE, 40.0, POSTER, p.ink) }
+            text(mut v, "version", if s.version is .Some(version) { "version $version" } else { "development build" }, TEXT, PLAIN, p.quiet)
+            v.spacer("one", .Fixed { pt: 1.0 }, .Fixed { pt: 11.0 })
+            text(mut v, "author", "Made by Vitalii Diachkov", TEXT, PLAIN, p.ink)
+            link(s, p, "diachkovspecial@gmail.com", "mailto:diachkovspecial@gmail.com", mut v)
+            v.spacer("two", .Fixed { pt: 1.0 }, .Fixed { pt: 11.0 })
+            text(mut v, "license", "Free and open source, MIT license", TEXT, PLAIN, p.ink)
+            link(s, p, "github.com/diachkow/pomodoro.blood", "https://github.com/diachkow/pomodoro.blood", mut v)
+        }
+    }
+}
+
+/// A key of the keyboard. No line of its own, so that it doesn't look like something to press.
+priv fn key_cap(p: Palette, key: str, mut v: ui.View<Msg>) {
+    let look = v.style(ui.Style { bg: .Some(p.raised.mix_srgb(p.ink, 0.1)), radius: 5.0 })
+    v.row(key, ui.Box { style: look, w: .Fixed { pt: 21.0 }, h: .Fixed { pt: 21.0 }, align: .Center, justify: .Center }) { mut v =>
+        v.text("key", key, v.style(ui.Style { font: ui.Font.sized(TEXT, 0), color: .Some(p.ink) }))
+    }
+}

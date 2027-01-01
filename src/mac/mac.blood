@@ -15,6 +15,12 @@ pub extern service Mac {
     /// Keeps macOS from slowing the app down. Only while the timer runs.
     fn stay_awake(on: bool) = "pomodoro_mac_stay_awake";
     priv fn listen() -> bool = "pomodoro_mac_listen";
+    priv fn bring(title: [u8]) = "pomodoro_mac_to_front";
+    /// Gives the keyboard back to the app you came from, once our window is gone.
+    fn go_back() = "pomodoro_mac_go_back";
+    /// Opens a link in the app it belongs to.
+    fn visit(link: [u8]) = "pomodoro_mac_visit";
+    priv fn version(mut out: [u8]) -> u64 = "pomodoro_mac_version";
     priv fn resources(mut out: [u8]) -> u64 = "pomodoro_mac_resources";
     priv fn opens_at_login() -> bool = "pomodoro_mac_opens_at_login";
     priv fn open_at_login(on: bool) -> bool = "pomodoro_mac_open_at_login";
@@ -85,6 +91,16 @@ pub fn show_timer(phase: Option<pomodoro.Phase>, left: f32, text: str, spoken: s
         .Some(.Rest) | .Some(.LongRest) => 2
     }
     Mac.show_timer(left, code, text, spoken)
+}
+
+/// Brings the window called `title` to the front, with the keyboard, and fixes its size. Call it once the window is open.
+pub fn to_front(title: str) needs { Mac } { Mac.bring(title) }
+
+/// As in `0.2.0`. A build that isn't in a bundle has none.
+pub fn version() -> Option<str> needs { Mac } {
+    let out = Vec.filled<u8>(64, 0)
+    let length = Mac.version(mut out)
+    if length == 0 { .None } else { .Some(std.text.from_utf8_lossy(out[0..length])) }
 }
 
 /// The folder in the app's bundle with what comes with it.
