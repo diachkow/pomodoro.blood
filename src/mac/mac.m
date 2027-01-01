@@ -239,9 +239,10 @@ size_t pomodoro_mac_key_name(uint32_t code, uint8_t *out, size_t room) {
     return length;
 }
 
+// A window that was closed stays in the list for a while, but pkg/ui takes its delegate away.
 static NSWindow *window_called(const uint8_t *title, size_t length) {
     NSString *wanted = [[NSString alloc] initWithBytes:title length:length encoding:NSUTF8StringEncoding];
-    for (NSWindow *window in NSApp.windows) if ([window.title isEqual:wanted]) return window;
+    for (NSWindow *window in NSApp.windows) if (window.delegate && [window.title isEqual:wanted]) return window;
     return nil;
 }
 
