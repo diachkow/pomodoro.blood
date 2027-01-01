@@ -1,4 +1,4 @@
-/// The same app on throwaway data, driven by `mise run desktop`. A package of its own, so that nothing in here can end up in the
+/// The same app on throwaway data, driven by `mise run dev`. A package of its own, so that nothing in here can end up in the
 /// installed app.
 Package {
     name: "pomodoro-dev"

@@ -4,7 +4,7 @@
 "github:anomalyco/blood" = "0.0.26" # the same as `toolchain` in workspace.blood
 
 # The other tasks are in mise-tasks/. This one belongs to the skill that explains it.
-[tasks.desktop]
+[tasks.dev]
 description = "Drive the app in a window that is never visible"
-file = ".agents/skills/verify-desktop/scripts/desktop"
+file = ".agents/skills/verify-app/scripts/dev"
 raw = true

@@ -35,5 +35,5 @@ guard AXIsProcessTrusted() else {
   fail("no Accessibility permission. Grant it to your terminal in System Settings → Privacy & Security")
 }
 let windows = (get(AXUIElementCreateApplication(pid), "AXWindows") as? [AXUIElement]) ?? []
-if windows.isEmpty { fail("no window. Is the panel closed?") }
+if windows.isEmpty { fail("no window. Is the popover closed?") }
 for window in windows { show(window, in: frame(window) ?? .zero, depth: 0) }

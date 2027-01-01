@@ -19,12 +19,12 @@ mise install
 |---|---|
 | `mise run check` | type check, lint and tests. Before every commit |
 | `mise run test` | builds every program and runs the few tests there are |
-| `mise run desktop` | drives the app on throwaway data, in a hidden window |
+| `mise run dev` | drives the app on throwaway data, in a hidden window |
 | `mise run app` | builds the app for release |
 | `mise run install` | installs it into `/Applications`. Quit it from its icon first |
 | `mise run release 0.2.0 notes.md` | publishes that version on GitHub and in Homebrew |
 
-**The app never shows up on your screen while it is tested.** Look at it through screenshots: `mise run desktop shot home`. They need the Screen Recording permission for your terminal, and `mise run desktop tree` needs Accessibility. The script is in `.agents/skills/verify-desktop/scripts`, next to the skill that explains it.
+**The app never shows up on your screen while it is tested.** Look at it through screenshots: `mise run dev shot home`. They need the Screen Recording permission for your terminal, and `mise run dev tree` needs Accessibility. The script is in `.agents/skills/verify-app/scripts`, next to the skill that explains it.
 
 The pictures in the README are such screenshots on a plain background, by day and by night. They are 1600 pixels wide and shown at 800: at any other size, the dots of the moon shimmer.
 
@@ -63,7 +63,7 @@ There are three packages:
 package.blood, src/   pomodoro        the app
   src/                                the timer, presets, settings, the shortcut, where they are saved, and `main`
   src/panel/                          the popover under the icon, the settings window, their pictures, and what they do
-  src/desktop/                          what pkg/ui doesn't offer: the menu bar icon, the shortcut, notifications, opening at login, links
+  src/desktop/                        what pkg/ui doesn't offer: the menu bar icon, the shortcut, notifications, opening at login, links
 dev/                  pomodoro_dev    the app on throwaway data, in a hidden window that a script drives
 tests/                pomodoro_tests  the few tests there are
 assets/                               the fonts and Info.plist, for `mise run app`

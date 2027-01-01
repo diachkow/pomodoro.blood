@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
 # Drives the app in a window that is never visible.
 #
-#   mise run desktop start            build and launch on throwaway data. The panel is still closed
-#   mise run desktop icon             press the icon in the menu bar, which opens or closes the panel
-#   mise run desktop shot <name>      save build/desktop/shots/<name>.png and print its path
-#   mise run desktop tree             print what VoiceOver sees, with the middle of each thing, for `click`
-#   mise run desktop click <x> <y>    click a point of the panel, from its top left corner
-#   mise run desktop rightclick <x> <y>
-#   mise run desktop hover <x> <y>    move the pointer there. The user's own stays where it is. The log says which cursor it would show
-#   mise run desktop down <x> <y>     press the mouse there and hold it. Then drag <x> <y>, as often as you like, and up <x> <y>
-#   mise run desktop press <key...>   press keys in order: l  ?  tab  space  enter  escape  shift+tab  cmd+q
-#   mise run desktop type <text>      type text exactly
-#   mise run desktop paste <text>     paste text, from a clipboard of its own
-#   mise run desktop pick <path>      choose this file when the app asks for one. Without a path, cancel
-#   mise run desktop leave            take the keyboard away from the panel, as another app would
-#   mise run desktop look <light|dark> [less-motion]
-#   mise run desktop later <seconds>  move the clock ahead, as if the Mac had slept
-#   mise run desktop icon-shot <name> save the icon with its time, on a light and a dark menu bar, and print the path
-#   mise run desktop log              print what the app wrote
-#   mise run desktop stop
-#   mise run desktop reset            stop and wipe the throwaway data
+#   mise run dev start            build and launch on throwaway data. The popover is still closed
+#   mise run dev icon             press the icon in the menu bar, which opens or closes the popover
+#   mise run dev shot <name>      save build/dev/shots/<name>.png and print its path
+#   mise run dev tree             print what VoiceOver sees, with the middle of each thing, for `click`
+#   mise run dev click <x> <y>    click a point of the popover, from its top left corner
+#   mise run dev rightclick <x> <y>
+#   mise run dev hover <x> <y>    move the pointer there. The user's own stays where it is. The log says which cursor it would show
+#   mise run dev down <x> <y>     press the mouse there and hold it. Then drag <x> <y>, as often as you like, and up <x> <y>
+#   mise run dev press <key...>   press keys in order: l  ?  tab  space  enter  escape  shift+tab  cmd+q
+#   mise run dev type <text>      type text exactly
+#   mise run dev paste <text>     paste text, from a clipboard of its own
+#   mise run dev pick <path>      choose this file when the app asks for one. Without a path, cancel
+#   mise run dev leave            take the keyboard away from the popover, as another app would
+#   mise run dev look <light|dark> [less-motion]
+#   mise run dev later <seconds>  move the clock ahead, as if the Mac had slept
+#   mise run dev icon-shot <name> save the icon with its time, on a light and a dark menu bar, and print the path
+#   mise run dev log              print what the app wrote
+#   mise run dev stop
+#   mise run dev reset            stop and wipe the throwaway data
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$here/../../../.."
-run=$PWD/build/desktop
+run=$PWD/build/dev
 app=$PWD/build/pomodoro-dev
 pipe=$run/drive
 mkdir -p "$run/shots" "$run/data"
 
-die() { echo "desktop: $*" >&2; exit 1; }
+die() { echo "dev: $*" >&2; exit 1; }
 # After a crash, macOS may have given the number to another program.
 running() { [ -f "$run/pid" ] && [ "$(ps -o comm= -p "$(cat "$run/pid")")" = "$app" ]; }
 need_app() { running || die "the app is not running, see $run/log"; }

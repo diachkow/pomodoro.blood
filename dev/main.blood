@@ -1,7 +1,7 @@
 namespace pomodoro_dev
 
 /// The only folder this build uses, in the one it is started from. It is fixed, so that nothing can point it at real settings.
-priv const FOLDER: str = "build/desktop"
+priv const FOLDER: str = "build/dev"
 
 /// The same as `pomodoro.main`, except that everything is in `FOLDER`, and that nothing reaches you: no window, no
 /// notification, no sound, no shortcut and no login item.
@@ -9,8 +9,8 @@ pub fn main() -> u8 {
     provide { std.sys.Host, Drive, pomodoro.desktop.Desktop, ui.WindowHost } {
         try {
             // Before anything touches AppKit.
-            if !Drive.start(c"build/desktop/drive") {
-                fail pomodoro.Problem { reason: "this is a development build, start it with `mise run desktop start`" }
+            if !Drive.start(c"build/dev/drive") {
+                fail pomodoro.Problem { reason: "this is a development build, start it with `mise run dev start`" }
             }
             provide {
                 AtLogin.Pretended
@@ -35,7 +35,7 @@ priv layer AtLogin.Pretended: pomodoro.desktop.AtLogin needs { std.sys.Fs, std.s
     }
 }
 
-/// The real clock, ahead by the seconds in a file, which `mise run desktop later` writes. So an interval can end without
+/// The real clock, ahead by the seconds in a file, which `mise run dev later` writes. So an interval can end without
 /// anybody waiting for it.
 priv layer MovedClock: std.sys.Clock needs { std.sys.Clock, std.sys.Fs } {
     fn wall() -> std.time.Timestamp {
@@ -46,7 +46,7 @@ priv layer MovedClock: std.sys.Clock needs { std.sys.Clock, std.sys.Fs } {
     ..
 }
 
-/// Writes to `build/desktop/log` what you would see and hear.
+/// Writes to `build/dev/log` what you would see and hear.
 priv layer Notices.Logged: pomodoro.Notices needs { std.sys.Fs, std.sys.Stdio } {
     fn ask() { std.sys.Stdio.eprintln("would ask for notifications") }
     fn show(title: str, text: str, offer: Option<pomodoro.Offer>) {

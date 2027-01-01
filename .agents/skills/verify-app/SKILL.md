@@ -1,23 +1,23 @@
 ---
-name: verify-desktop
+name: verify-app
 description: Check the pomodoro macOS app by running it in a hidden window, clicking, pressing keys and looking at real macOS screenshots. Use after every change that could affect the app (UI, keys, theme, core behaviour it shows), and whenever asked how it looks, whether it works, or to debug something visual, even if screenshots aren't mentioned.
 ---
 
 # Verify the macOS app
 
-`mise run desktop` runs the development build on throwaway data. Its popover is real, but lies under the wallpaper, so the user never sees it, and it never takes their keyboard, mouse, clipboard or browser, nor puts an icon in their menu bar. **Start the app in no other way.**
+`mise run dev` runs the development build on throwaway data. Its popover is real, but lies under the wallpaper, so the user never sees it, and it never takes their keyboard, mouse, clipboard or browser, nor puts an icon in their menu bar. **Start the app in no other way.**
 
 ## Loop
 
 ```sh
-mise run desktop reset          # wipe the throwaway data
-mise run desktop start          # build and launch. The popover is closed, as after a real launch
-mise run desktop icon           # open it
-mise run desktop shot home      # prints the PNG path
-mise run desktop tree           # what is there, and where to click
-mise run desktop click 120 20
-mise run desktop shot clicked
-mise run desktop stop
+mise run dev reset          # wipe the throwaway data
+mise run dev start          # build and launch. The popover is closed, as after a real launch
+mise run dev icon           # open it
+mise run dev shot home      # prints the PNG path
+mise run dev tree           # what is there, and where to click
+mise run dev click 120 20
+mise run dev shot clicked
+mise run dev stop
 ```
 
 1. **Open every PNG with the `read` tool.** A screenshot nobody looked at is not verification.
@@ -28,7 +28,7 @@ mise run desktop stop
 
 ## Commands
 
-`mise run desktop` alone lists them. What they don't say:
+`mise run dev` alone lists them. What they don't say:
 
 - `icon` opens and closes the popover. So do `press escape` and `leave` for closing. Not sure which it is? `tree` fails when it is closed.
 - Commands go to the window that was shown last: the settings after `press cmd+,`, or the popover after `icon`. `press cmd+w` closes the settings. Give a window half a second to open before you click in it, or the click goes to the one before.
@@ -38,8 +38,8 @@ mise run desktop stop
 - `press` takes a key by its place on a US keyboard. A sequence is separate keys: `press tab space`. Without a key, as in `press ctrl+shift`, it only holds those. `type` writes into the focused field only.
 - `tree` prints what VoiceOver sees. It says what exists, the screenshot says whether it looks right. You need both.
 - `look` lasts until the next `start`. `less-motion` after it turns on Reduce Motion.
-- The throwaway data is in `build/desktop/data` and survives `start`, so you can check that something is remembered.
-- `touch build/desktop/data/notices-off` pretends that notifications aren't allowed. ⌃⌥⌘T pretends to be taken by another app.
+- The throwaway data is in `build/dev/data` and survives `start`, so you can check that something is remembered.
+- `touch build/dev/data/notices-off` pretends that notifications aren't allowed. ⌃⌥⌘T pretends to be taken by another app.
 - `pick <path>` answers when the app asks for a file, and `pick` alone cancels. A path to nothing acts like a file that isn't a sound.
 - `log` prints what the app wrote. It says what would have reached the user: `would notify`, `would ring` with the file, `would ask for a file`, `would ask for notifications`, `would open`.
 - `later 1500` moves the app's clock ahead by 25 minutes, as if the Mac had slept. That is how to see the end of an interval. It stays ahead until `reset`.
@@ -47,7 +47,7 @@ mise run desktop stop
 
 ## How it works
 
-`scripts/desktop` starts the program in `dev/` and writes commands into a pipe. That app calls `Drive.start` before anything touches AppKit, and ends if it is false. `dev/drive.m` then replaces what would reach the user, and turns each line of the pipe into events. `scripts/capture.swift` takes the pictures, and `scripts/tree.swift` reads the accessibility tree. Both are compiled when they change.
+`scripts/dev` starts the program in `dev/` and writes commands into a pipe. That app calls `Drive.start` before anything touches AppKit, and ends if it is false. `dev/drive.m` then replaces what would reach the user, and turns each line of the pipe into events. `scripts/capture.swift` takes the pictures, and `scripts/tree.swift` reads the accessibility tree. Both are compiled when they change.
 
 When the app uses something new that reaches the user, such as a sound, a notification or a global hotkey, first make the development build do without it: a pretended layer in `dev/main.blood`, as for opening at login, or a replaced method in `drive.m`.
 
@@ -70,4 +70,4 @@ Things that were hard to find out:
 
 - *No Screen Recording or Accessibility permission:* the user must grant it to their terminal in System Settings → Privacy & Security, then restart the terminal.
 - *No window:* the popover is closed, or the display is asleep or locked.
-- *The app exited during startup:* the log is printed, and kept in `build/desktop/log`.
+- *The app exited during startup:* the log is printed, and kept in `build/dev/log`.

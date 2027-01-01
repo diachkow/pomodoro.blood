@@ -33,7 +33,7 @@ func onScreen() async throws -> SCShareableContent {
     fail("a window is above the wallpaper, where the user can see it")
   }
   guard let first = app.first else {
-    fail("process \(pid) has no window. Is the panel closed, or the display asleep or locked?")
+    fail("process \(pid) has no window. Is the popover closed, or the display asleep or locked?")
   }
   let frame = app.reduce(first.frame) { $0.union($1.frame) }.insetBy(dx: -24, dy: -24)
 
@@ -54,7 +54,7 @@ func onScreen() async throws -> SCShareableContent {
   var last: CFData?
   var tries = 0
   repeat {
-    if tries == 30 { fail("the panel still moves after 3 seconds") }
+    if tries == 30 { fail("the popover still moves after 3 seconds") }
     before = tries == 0 ? nil : last
     try await Task.sleep(for: .milliseconds(100))
     image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)

@@ -24,7 +24,7 @@ Calm, minimal, nothing that asks for attention without need. When in doubt, leav
 
 **Few tests, and only for what would really hurt.** This is the user's rule and overrides Blood's guides, its `new` templates and any general testing skill. A pile of tests written by an AI is worth less than none: nobody reads them, and they slow down every change.
 
-1. **New features are tested by using the app.** Click, type and look, on the built app: `mise run desktop` with the `verify-desktop` skill. A change to something visible isn't done until you have looked at it. This leaves no test behind.
+1. **New features are tested by using the app.** Click, type and look, on the built app: `mise run dev` with the `verify-app` skill. A change to something visible isn't done until you have looked at it. This leaves no test behind.
 2. **A written test only guards against something severe:** a timer that doesn't end or ends at the wrong time, losing what the user set or recorded, or a development build that touches real data. Before writing one, name the harm it prevents in a sentence. If that sentence is weak, don't write it. Wording, layout, order, limits, error texts and arguments get none.
 3. **Where a rule has more cases than anyone can list, let Blood prove it instead of adding examples.** `requires` and `ensures` on the function, a type with a rule, `verify.property` for "always true", and a `verify.Model` for things that happen at once. One of those replaces a page of examples. The same bar applies: only for severe harm.
 
@@ -32,9 +32,9 @@ Calm, minimal, nothing that asks for attention without need. When in doubt, leav
 - Tests live only in `tests/`.
 - Always use `mise run test`, which builds every program first. `blood test` alone would test an old build or none.
 
-**Never get in the user's way,** not even for one test. They work and watch videos on this Mac while you test. A window of ours opens only through `mise run desktop`, which keeps it under the wallpaper. Never open the app in any other way, and never take the keyboard, mouse, clipboard or browser, or play a sound.
+**Never get in the user's way,** not even for one test. They work and watch videos on this Mac while you test. A window of ours opens only through `mise run dev`, which keeps it under the wallpaper. Never open the app in any other way, and never take the keyboard, mouse, clipboard or browser, or play a sound.
 
-**Never touch real data.** Development builds use only throwaway data, in `build/desktop`, and must refuse to run anywhere else. That folder is fixed in the code: no environment variables or arguments, in any build. Never open what `mise run app` builds, and never run `mise run install` unless the user asks: it replaces the app they use. The same goes for `mise run release`, which is public and can't be taken back.
+**Never touch real data.** Development builds use only throwaway data, in `build/dev`, and must refuse to run anywhere else. That folder is fixed in the code: no environment variables or arguments, in any build. Never open what `mise run app` builds, and never run `mise run install` unless the user asks: it replaces the app they use. The same goes for `mise run release`, which is public and can't be taken back.
 
 ## Commits
 
@@ -49,6 +49,6 @@ Calm, minimal, nothing that asks for attention without need. When in doubt, leav
 |---|---|
 | `blood` | writing or reviewing any Blood: the language, by its makers. Where it differs from `blood-style` or this file, ours win, above all on tests |
 | `blood-style` | the same, and the Objective-C next to it: our rules |
-| `verify-desktop` | anything visible in the app may have changed |
+| `verify-app` | anything visible in the app may have changed |
 | `gitmoji-commit` | committing |
 | `release` | the user asks for a release |

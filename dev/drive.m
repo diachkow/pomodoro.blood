@@ -1,4 +1,4 @@
-// Lets `mise run desktop` drive the window without ever showing it, or taking the user's keyboard, mouse, clipboard or
+// Lets `mise run dev` drive the window without ever showing it, or taking the user's keyboard, mouse, clipboard or
 // browser. Only development apps link this file.
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
