@@ -39,12 +39,13 @@ They have a window of their own, with a column on the left: the general ones, ev
 | Time in the menu bar | with seconds, not only minutes or off |
 | Auto-start breaks | on |
 | Auto-start focus | off |
+| Notifications | on |
 | Sound at the end | on |
 | Open at login | off |
 
 **To change the shortcut,** click it and press other keys. They need ⌃, ⌥ or ⌘, unless it is one of F1 to F20, or you couldn't type any more. Esc keeps the old ones, and so does a click elsewhere. ⌫ leaves it empty. If another app has taken them, the settings say so, as far as macOS tells.
 
-If you didn't allow notifications, the settings say so, with a link to the place where you can.
+If macOS doesn't allow notifications, the settings say so in place of the switch, with a link to where you can.
 
 These are saved at once, in `~/Library/Application Support/Pomodoro/settings.json`. If that file can't be understood, it is kept as `settings.json.broken`, and the app starts with the usual settings.
 

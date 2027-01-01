@@ -85,20 +85,25 @@ priv fn draw_general(s: State, p: Palette, mut v: ui.View<Msg>) {
         shortcut(s, p, mut v)
         switch(s, p, "auto-start breaks", .StartsRest, mut v)
         switch(s, p, "auto-start focus", .StartsFocus, mut v)
+        if s.notices_off && s.settings.notifies { not_allowed(s, p, mut v) } else { switch(s, p, "notifications", .Notifies, mut v) }
         switch(s, p, "sound at the end", .Rings, mut v)
         one_of(s, p, "moon in the menu bar", [("plain", .Moon { is_red: false }), ("red", .Moon { is_red: true })], mut v)
         one_of(s, p, "time in the menu bar", [("off", .Time(.Nothing)), ("min", .Time(.Minutes)), ("sec", .Time(.Seconds))], mut v)
         switch(s, p, "open at login", .AtLogin, mut v)
-        if s.notices_off {
-            v.row("notices", ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
-                text(mut v, "words", "notifications ", TEXT, PLAIN, p.ink)
-                text(mut v, "off", "are off", TEXT, PLAIN, p.red)
-                v.space()
-                link(s, p, "allow them", "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=dev.diachkow.pomodoro", mut v)
-            }
-        }
         v.space()
         v.row("foot", ui.Box { h: .Fixed { pt: 22.0 }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v => trouble(s, p, mut v) }
+    }
+}
+
+/// In place of the switch for notifications, which would change nothing.
+priv fn not_allowed(s: State, p: Palette, mut v: ui.View<Msg>) {
+    v.row("not allowed", ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+        v.col("about", ui.Box { w: .Hug }) { mut v =>
+            text(mut v, "words", "notifications", TEXT, PLAIN, p.ink)
+            text(mut v, "note", "macOS doesn't allow them", SMALL, PLAIN, p.red)
+        }
+        v.space()
+        link(s, p, "allow them", "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=dev.diachkow.pomodoro", mut v)
     }
 }
 

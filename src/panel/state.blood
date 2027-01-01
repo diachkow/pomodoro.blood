@@ -10,7 +10,7 @@ pub enum Page { General, Preset(u64), About }
 
 /// What is on or off in the settings.
 @derive(Copy, Eq)
-pub enum Switch { StartsRest, StartsFocus, Rings, AtLogin }
+pub enum Switch { StartsRest, StartsFocus, Rings, Notifies, AtLogin }
 
 /// One of several in the settings.
 @derive(Copy, Eq)
@@ -164,6 +164,7 @@ pub fn State.is_on(s: State, which: Switch) -> bool {
         .StartsRest => s.settings.habits.starts_rest
         .StartsFocus => s.settings.habits.starts_focus
         .Rings => s.settings.rings
+        .Notifies => s.settings.notifies
         .AtLogin => s.opens_at_login
     }
 }
@@ -438,6 +439,7 @@ priv fn pass_time(mut s: State) needs { pomodoro.Notices, std.sys.Clock } {
     s.zone = std.sys.Clock.zone_offset(s.now) ?? 0
     let .Some(ended) = s.timer.advance(s.settings.habits, s.now) else { return }
     if s.settings.rings { pomodoro.Notices.ring() }
+    if !s.settings.notifies { return }
     let (title, text, offer) = news(s, ended)
     pomodoro.Notices.show(title, text, offer)
 }
@@ -447,7 +449,7 @@ priv fn toggle(mut s: State) needs { pomodoro.Notices } {
         s.timer = pomodoro.Timer.start(s.settings.preset().rhythm, s.now)
         s.doing = s.settings.preset().own_name()
         // Now you know what for.
-        pomodoro.Notices.ask()
+        if s.settings.notifies { pomodoro.Notices.ask() }
     } else { s.timer = s.timer.toggle(s.now) }
     pomodoro.Notices.clear()
 }
@@ -457,12 +459,16 @@ priv fn skip(mut s: State) needs { pomodoro.Notices } {
     pomodoro.Notices.clear()
 }
 
-priv fn flip(mut s: State, which: Switch) needs { pomodoro.Storage, pomodoro.mac.AtLogin } {
+priv fn flip(mut s: State, which: Switch) needs { pomodoro.Notices, pomodoro.Storage, pomodoro.mac.AtLogin } {
     let on = !s.is_on(which)
     match which {
         .StartsRest => s.settings.habits.starts_rest = on
         .StartsFocus => s.settings.habits.starts_focus = on
         .Rings => s.settings.rings = on
+        .Notifies => {
+            s.settings.notifies = on
+            pomodoro.Notices.clear()
+        }
         .AtLogin => {
             pomodoro.mac.AtLogin.set(on)
             // macOS may have refused.

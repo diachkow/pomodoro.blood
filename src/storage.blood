@@ -24,6 +24,7 @@ priv struct Saved {
     starts_rest: bool
     starts_focus: bool
     rings: bool
+    notifies: bool = true
     is_red: bool = false
     /// `null` if you don't want any.
     keys: Option<Saved.Keys> = .Some(Saved.Keys { code: 35, ctrl: true, opt: true, shift: false, cmd: false })
@@ -45,7 +46,7 @@ priv fn written(s: Settings) -> str {
     } else { .None }
     std.json.encode(Saved {
         presets, chosen: s.chosen(), shows_time: !(s.time is .Nothing), only_minutes: s.time is .Minutes
-        starts_rest: s.habits.starts_rest, starts_focus: s.habits.starts_focus, rings: s.rings, is_red: s.is_red, keys
+        starts_rest: s.habits.starts_rest, starts_focus: s.habits.starts_focus, rings: s.rings, notifies: s.notifies, is_red: s.is_red, keys
     })
 }
 
@@ -56,6 +57,7 @@ priv fn read(text: str) -> Settings fails { std.json.Bad } {
     s.time = if !saved.shows_time { .Nothing } else if saved.only_minutes { .Minutes } else { .Seconds }
     s.habits = Habits { starts_rest: saved.starts_rest, starts_focus: saved.starts_focus }
     s.rings = saved.rings
+    s.notifies = saved.notifies
     s.is_red = saved.is_red
     s.keys = if saved.keys is .Some(k) { Keys.new(k.code, Held { ctrl: k.ctrl, opt: k.opt, shift: k.shift, cmd: k.cmd }) } else { .None }
     s
