@@ -3,8 +3,8 @@ const $ = (q) => document.querySelector(q);
 const isDark = matchMedia("(prefers-color-scheme: dark)");
 /** Focus, break, long break, and how many rounds. */
 const PRESETS = [[25, 5, 15, 4], [50, 10, 20, 3], [40, 20, 30, 3]];
-let chosen = 0;
-/** What runs, or null while the page is scrolled by hand: phase, round, how many seconds it lasts, and when it ends or what is left while paused. */
+let selected = 0;
+/** What runs, or null while the page is scrolled by hand: kind, round, how many seconds it lasts, and when it ends or what is left while paused. */
 let run = null;
 
 // ---- The moon, as in src/interface/engraving.blood
@@ -78,38 +78,38 @@ function measure() {
 
 /** The left part is what is left of now, the right one what comes next, and a dark line is between them. */
 const edgeAt = (left) => left > .995 ? 2 : left < .005 ? -2 : 2 * left - 1;
-function drawMoon(left, phase) {
-  const edge = Math.round(edgeAt(left) * 300) / 300, key = `${edge} ${phase} ${isDark.matches}`;
+function drawMoon(left, kind) {
+  const edge = Math.round(edgeAt(left) * 300) / 300, key = `${edge} ${kind} ${isDark.matches}`;
   if (face.drawn === key) return;
   face.drawn = key;
-  const [now, next] = phase === "focus" ? ["red", "bone"] : ["bone", "red"];
+  const [now, next] = kind === "focus" ? ["red", "bone"] : ["bone", "red"];
   engrave(moon, face.wide, face.high, (column, row) => {
     const i = row * face.wide + column, v = face.light[i], x = face.across[i];
     if (v < 0) return null;
     if (x >= edge && x < edge + .035) return null;
-    const kind = x < edge ? now : next;
-    return [kind === "red" ? Math.min(.9, v) : Math.min(1, isDark.matches ? v / .72 : v), kind];
+    const ink = x < edge ? now : next;
+    return [ink === "red" ? Math.min(.9, v) : Math.min(1, isDark.matches ? v / .72 : v), ink];
   });
 }
 
 /** A small moon for a preset. An hour is a full one: first the focus, then the break. */
-function drawPreset(canvas, [focus, rest], isChosen, cells = 14) {
+function drawPreset(canvas, [focus, shortBreak], isSelected, cells = 14) {
   // One cell wide.
   const rim = 1 - 1 / (cells / 2 - .5);
-  const hour = Math.max(60, focus + rest);
+  const hour = Math.max(60, focus + shortBreak);
   engrave(canvas, cells, cells, (column, row) => {
     const x = (column + .5 - cells / 2) / (cells / 2 - .5), y = (row + .5 - cells / 2) / (cells / 2 - .5), q = x * x + y * y;
     if (q > 1) return null;
     const at = x / Math.sqrt(1 - y * y);
-    if (at < 2 * focus / hour - 1) return [.62, isChosen ? "red" : "bone"];
-    if (at < 2 * (focus + rest) / hour - 1) return [.9, isChosen ? "bone" : "gone"];
+    if (at < 2 * focus / hour - 1) return [.62, isSelected ? "red" : "bone"];
+    if (at < 2 * (focus + shortBreak) / hour - 1) return [.9, isSelected ? "bone" : "gone"];
     return q > rim * rim ? [.8, "gone"] : null;
   });
 }
 
 const ICON_CRATERS = [[-.4, -.36, .24], [.34, .34, .28], [.4, -.38, .17], [-.34, .42, .18], [-.02, -.02, .12], [.02, -.7, .11], [-.72, .1, .1]];
-/** The icon in the menu bar with `left` of the time left: focus is filled, and rest is only an outline. */
-function drawIcon(canvas, left, phase) {
+/** The icon in the menu bar with `left` of the time left: focus is filled, and a break is only an outline. */
+function drawIcon(canvas, left, kind) {
   const cells = 36, context = canvas.getContext("2d");
   Object.assign(canvas, { width: cells, height: cells });
   context.fillStyle = getComputedStyle(canvas).color;
@@ -117,35 +117,35 @@ function drawIcon(canvas, left, phase) {
   for (let row = 0; row < cells; row++) for (let column = 0; column < cells; column++) {
     const x = (column + .5) / 18 - 1, y = (row + .5) / 18 - 1, q = x * x + y * y;
     if (q > 1) continue;
-    const isFocus = x < edge * Math.sqrt(1 - y * y) === (phase === "focus");
+    const isFocus = x < edge * Math.sqrt(1 - y * y) === (kind === "focus");
     if (q > .85 || isFocus && surface(x, y, ICON_CRATERS, .68, .5, .6) > LIMIT[(row & 7) << 3 | (column & 7)]) context.fillRect(column, row, 1, 1);
   }
 }
 
 // ---- The time
 
-const lengthOf = (phase, round = 1) => 60 * PRESETS[chosen][phase === "focus" ? 0 : round < PRESETS[chosen][3] ? 1 : 2];
+const lengthOf = (kind, round = 1) => 60 * PRESETS[selected][kind === "focus" ? 0 : round < PRESETS[selected][3] ? 1 : 2];
 const secondsLeft = () => run.until === null ? run.left : Math.max(0, (run.until - Date.now()) / 1000);
-const begin = (phase, round = 1) => { const length = lengthOf(phase, round); run = { phase, round, length, left: length, until: Date.now() + length * 1000 }; };
+const begin = (kind, round = 1) => { const length = lengthOf(kind, round); run = { kind, round, length, left: length, until: Date.now() + length * 1000 }; };
 /** A break belongs to the round before it, and after the last round the set begins again. */
-const beginNext = () => run.phase === "focus" ? begin("rest", run.round) : begin("focus", run.round % PRESETS[chosen][3] + 1);
+const beginNext = () => run.kind === "focus" ? begin("break", run.round) : begin("focus", run.round % PRESETS[selected][3] + 1);
 
 /** Scrolling to the installation is one focus. There, the break begins. */
 function now() {
-  if (run) return { phase: run.phase, left: secondsLeft(), length: run.length };
+  if (run) return { kind: run.kind, left: secondsLeft(), length: run.length };
   const end = Math.min($("#install").offsetTop - innerHeight * .45, document.documentElement.scrollHeight - innerHeight - 2), spent = Math.min(1, Math.max(0, scrollY / Math.max(1, end)));
-  const phase = spent < 1 ? "focus" : "rest", length = lengthOf(phase);
-  return { phase, length, left: phase === "focus" ? length * (1 - spent) : length };
+  const kind = spent < 1 ? "focus" : "break", length = lengthOf(kind);
+  return { kind, length, left: kind === "focus" ? length * (1 - spent) : length };
 }
 
 let shown = "", iconAt = "";
 function show() {
-  const { phase, left, length } = now(), seconds = Math.ceil(left), part = left / length;
+  const { kind, left, length } = now(), seconds = Math.ceil(left), part = left / length;
   const words = [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, "0")).join(":");
-  drawMoon(part, phase);
-  const at = `${Math.round(part * 200)} ${phase} ${isDark.matches}`;
-  if (at !== iconAt) { iconAt = at; drawIcon($("#icon"), part, phase); }
-  const state = `${words} ${phase} ${run ? run.until : ""} ${chosen}`;
+  drawMoon(part, kind);
+  const at = `${Math.round(part * 200)} ${kind} ${isDark.matches}`;
+  if (at !== iconAt) { iconAt = at; drawIcon($("#icon"), part, kind); }
+  const state = `${words} ${kind} ${run ? run.until : ""} ${selected}`;
   if (state === shown) return;
   shown = state;
   const digits = [...words].map((c) => `<b${c === ":" ? ' class="k"' : ""}>${c}</b>`).join("");
@@ -153,10 +153,10 @@ function show() {
   $("#time").setAttribute("aria-label", `${Math.floor(seconds / 60)} minutes ${seconds % 60} seconds`);
   $("#bar-time").textContent = words;
   const ends = run?.until && new Date(run.until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  $("#says").textContent = ends ? `${phase === "focus" ? `focus ${run.round}/${PRESETS[chosen][3]}` : "rest"} until ${ends}` : run ? "paused" : phase === "rest" ? "time for a break" : `then ${PRESETS[chosen][1]} min of rest`;
+  $("#says").textContent = ends ? `${kind === "focus" ? `focus ${run.round}/${PRESETS[selected][3]}` : "break"} until ${ends}` : run ? "paused" : kind === "break" ? "time for a break" : `then a ${PRESETS[selected][1]} min break`;
   $("#go").textContent = !run ? "start" : run.until !== null ? "pause" : run.left === run.length ? "start" : "resume";
   $(".popover").classList.toggle("running", !!run); $(".presets").hidden = !!run; $("#skip").hidden = $("#stop").hidden = !run;
-  document.title = run ? `${words} ${phase}` : title;
+  document.title = run ? `${words} ${kind}` : title;
 }
 const title = document.title;
 
@@ -164,7 +164,7 @@ function tick() {
   if (run?.until && secondsLeft() <= 0) {
     // As in the app: the break starts by itself, and the next focus waits.
     beginNext();
-    if (run.phase === "focus") run.until = null;
+    if (run.kind === "focus") run.until = null;
   }
   show();
 }
@@ -181,14 +181,14 @@ $("#stop").onclick = () => { run = null; show(); $("#go").focus({ preventScroll:
 const presets = PRESETS.map((preset, i) => {
   const button = document.createElement("button"), canvas = document.createElement("canvas");
   button.append(canvas, preset.slice(0, 2).join("/"));
-  button.setAttribute("aria-label", `${preset[0]} minutes of focus, ${preset[1]} of rest`);
-  button.onclick = () => { chosen = i; paint(); };
+  button.setAttribute("aria-label", `${preset[0]} minutes of focus, ${preset[1]} of break`);
+  button.onclick = () => { selected = i; paint(); };
   $(".presets").append(button);
   return { button, canvas, preset };
 });
 
 function paint() {
-  presets.forEach(({ button, canvas, preset }, i) => { button.setAttribute("aria-pressed", i === chosen); drawPreset(canvas, preset, i === chosen); });
+  presets.forEach(({ button, canvas, preset }, i) => { button.setAttribute("aria-pressed", i === selected); drawPreset(canvas, preset, i === selected); });
   show();
 }
 

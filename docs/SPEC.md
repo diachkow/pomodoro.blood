@@ -6,7 +6,7 @@ A pomodoro timer in the menu bar of a Mac, similar to [TomatoBar](https://github
 
 - **A preset** says how long you focus and how long a short break is: `25/5`. It also has a long break, and how many rounds come before it. You can give it a name of up to 14 letters, such as `deep work`. Without one it is called `25/5`.
 - **Start** begins with the first round. After every focus there is a short break, and in the last round of the set a long one. Then the set begins again.
-- **While you focus,** the popover says which round it is and when it ends: `deep work 2/3 until 17:21`.
+- **While you focus,** the popover says which round it is and when it ends: `deep work 2/3 until 17:21`. In a break it says `break until 17:26`, and before you start `then a 5 min break`.
 - **Pause** keeps what is left. **Skip** goes on to the next interval, which starts at once. **Stop** goes back to the beginning.
 - **When an interval ends** you hear a sound and see a notification. Then the break starts by itself, but the next focus waits for you. Both can be changed.
 - The button in the notification skips the break, or starts what waits. A click on the notification opens the popover.
