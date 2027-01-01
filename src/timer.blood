@@ -13,8 +13,10 @@ pub enum Timer {
     Idle
     /// Ends at this time.
     Running { interval: Interval, ends: std.time.Timestamp }
-    /// Has so many nanoseconds left. All of them, if it waits for you to start it.
+    /// Has so many nanoseconds left.
     Paused { interval: Interval, left: i64 }
+    /// The interval before is over, and this one begins once you start it.
+    Waiting { interval: Interval }
 }
 
 /// What starts without you.
@@ -46,14 +48,12 @@ priv fn run(interval: Interval, from_: std.time.Timestamp) -> Timer {
     .Running { interval, ends: std.time.Timestamp { ns: from_.ns + interval.length() } }
 }
 
-priv fn wait(interval: Interval) -> Timer { .Paused { interval, left: interval.length() } }
-
 pub fn Timer.start(rhythm: Rhythm, now: std.time.Timestamp) -> Timer { run(Interval { rhythm, kind: .Focus, round: 1 }, now) }
 
 pub fn Timer.interval(t: Timer) -> Option<Interval> {
     match t {
         .Idle => .None
-        .Running { interval, .. } | .Paused { interval, .. } => .Some(interval)
+        .Running { interval, .. } | .Paused { interval, .. } | .Waiting { interval } => .Some(interval)
     }
 }
 
@@ -63,18 +63,17 @@ pub fn Timer.left(t: Timer, now: std.time.Timestamp) -> i64 {
         .Idle => 0
         .Running { interval, ends } => std.num.clamp(ends.ns - now.ns, 0, interval.length())
         .Paused { left, .. } => left
+        .Waiting { interval } => interval.length()
     }
 }
 
-/// Whether it waits for you to start the next interval.
-pub fn Timer.is_waiting(t: Timer) -> bool { if t is .Paused { interval, left } { left == interval.length() } else { false } }
-
-/// Pauses it, or goes on.
+/// Pauses it, resumes it, or starts what waits.
 pub fn Timer.toggle(t: Timer, now: std.time.Timestamp) -> Timer {
     match t {
         .Idle => .Idle
         .Running { interval, .. } => .Paused { interval, left: std.num.max(t.left(now), 1) }
         .Paused { interval, left } => .Running { interval, ends: std.time.Timestamp { ns: now.ns + left } }
+        .Waiting { interval } => run(interval, now)
     }
 }
 
@@ -93,7 +92,7 @@ pub fn Timer.advance(mut t: Timer, auto_start: AutoStart, now: std.time.Timestam
     let next = interval.next()
     if interval.kind is .Focus {
         if !auto_start.breaks {
-            t = wait(next)
+            t = .Waiting { interval: next }
             return .Some(interval)
         }
         if now.ns < ends.ns + next.length() {
@@ -101,10 +100,10 @@ pub fn Timer.advance(mut t: Timer, auto_start: AutoStart, now: std.time.Timestam
             return .Some(interval)
         }
         // The Mac slept through the break as well.
-        t = wait(next.next())
+        t = .Waiting { interval: next.next() }
         return .Some(next)
     }
     // Nobody focuses while the Mac sleeps.
-    t = if auto_start.focus && now.ns - ends.ns < SLEPT { run(next, now) } else { wait(next) }
+    t = if auto_start.focus && now.ns - ends.ns < SLEPT { run(next, now) } else { .Waiting { interval: next } }
     .Some(interval)
 }

@@ -27,7 +27,8 @@ priv fn status_line(s: State) -> str {
             let what = if is_break(s) { "rest" } else { "${s.running_name ?? "focus"} ${interval.round}/${interval.rhythm.get(.Rounds)}" }
             "$what until ${time_in(s, s.timer.left(s.now))}"
         }
-        .Paused { .. } => if s.timer.is_waiting() { if is_break(s) { "time for a break" } else { "the break is over" } } else { "paused" }
+        .Paused { .. } => "paused"
+        .Waiting { .. } => if is_break(s) { "time for a break" } else { "the break is over" }
     }
 }
 
@@ -36,7 +37,7 @@ priv fn spoken(s: State) -> str {
     let left = seconds_left(s)
     match s.timer {
         .Idle => "${s.settings.selected_preset().rhythm.get(.Focus)} minutes"
-        .Running { .. } | .Paused { .. } => "${if is_break(s) { "Rest" } else { "Focus" }}, ${left / 60} minutes ${left % 60} seconds left"
+        .Running { .. } | .Paused { .. } | .Waiting { .. } => "${if is_break(s) { "Rest" } else { "Focus" }}, ${left / 60} minutes ${left % 60} seconds left"
     }
 }
 
@@ -49,20 +50,20 @@ priv fn share_left(s: State) -> f32 {
 /// What the main button does.
 priv fn main_button_label(s: State) -> str {
     match s.timer {
-        .Idle => "start"
+        .Idle | .Waiting { .. } => "start"
         .Running { .. } => "pause"
-        .Paused { .. } => if s.timer.is_waiting() { "start" } else { "resume" }
+        .Paused { .. } => "resume"
     }
 }
 
 /// What a notification says about the interval that just ended.
 priv fn notification(s: State, ended: pomodoro.Interval) -> (str, str, Option<pomodoro.Notifications.Button>) {
     if !(ended.kind is .Focus) {
-        return ("The break is over", "Next: ${s.running_name ?? ended.rhythm.pair()}", if s.timer.is_waiting() { .Some(.Start) } else { .None })
+        return ("The break is over", "Next: ${s.running_name ?? ended.rhythm.pair()}", if s.timer is .Waiting { .. } { .Some(.Start) } else { .None })
     }
     let minutes = ended.next().length() / 60_000_000_000
     match s.timer {
         .Running { .. } => ("Time for a break", "$minutes min, until ${time_in(s, s.timer.left(s.now))}", .Some(.Skip))
-        .Idle | .Paused { .. } => ("Time for a break", "$minutes min", .Some(.Start))
+        .Idle | .Paused { .. } | .Waiting { .. } => ("Time for a break", "$minutes min", .Some(.Start))
     }
 }

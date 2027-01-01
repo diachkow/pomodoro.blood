@@ -108,7 +108,7 @@ pub enum Msg {
     ClosePopover
     /// Closes the settings window.
     CloseSettings
-    /// Starts, pauses, or goes on.
+    /// Starts, pauses, or resumes.
     Toggle
     Skip
     Stop
@@ -202,7 +202,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             .Shortcut => toggle(mut s)
             // The notification may be older than what the timer does now.
             .Skip => if s.timer is .Running { interval, .. } && !(interval.kind is .Focus) { skip(mut s) }
-            .Start => if s.timer.is_waiting() { toggle(mut s) }
+            .Start => if s.timer is .Waiting { .. } { toggle(mut s) }
             .Modifiers(modifiers) => if s.recording is .Some(_) { s.recording = .Some(Recording { modifiers }) }
             .Pressed { code, modifiers } => if s.recording is .Some(_) { set_shortcut(mut s, code, modifiers) }
         }
