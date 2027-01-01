@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pomodoro.blood: sounds and a plain icon</title>
+<style>
+/* The fonts and the colours of the app, from assets/fonts and src/panel/look.blood. One point is one pixel here. */
+@font-face { font-family: Kinky; src: url(../../assets/fonts/OpenMonoKinky-Regular.ttf); font-weight: 400; }
+@font-face { font-family: Kinky; src: url(../../assets/fonts/OpenMonoKinky-Bold.ttf); font-weight: 700; }
+:root { color-scheme: dark; --desk: #2b2324; --ground: #0e0e0e; --raised: #171614; --ink: #e9e7e2; --quiet: #a09a90; --edge: #3a3734; --under: #2a2826; --field: #1c1a18; --control: #7f7971; --red: #ff4a60; --blood: #dc1f3a; --light: #55504b; --sans: system-ui, -apple-system, sans-serif; }
+[data-theme=light] { color-scheme: light; --desk: #cfcac2; --ground: #efede7; --raised: #e2dfd7; --ink: #14120f; --quiet: #5f5a52; --edge: #bab5aa; --under: #d6d2c8; --field: #fff; --control: #7d776d; --red: #b8122b; --light: #c6c1b7; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--desk); color: var(--ink); font: 15px/1.5 var(--sans); padding: 0 40px 100px; max-width: 1340px; margin: 0 auto; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+header { display: flex; align-items: center; gap: 24px; padding: 14px 0; } header b { margin-right: auto; } header button { text-decoration: underline; text-underline-offset: 3px; }
+h1 { font-size: 34px; line-height: 1.15; margin: 32px 0 10px; } h2 { font-size: 24px; line-height: 1.2; margin: 72px 0 8px; } h3 { font-size: 15px; margin-bottom: 10px; }
+.say { max-width: 70ch; } .say + .say { margin-top: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 40px; margin-top: 28px; align-items: flex-start; }
+
+/* The menu bar */
+.bar { display: flex; align-items: center; justify-content: flex-end; gap: 16px; height: 30px; padding: 0 14px; border-radius: 7px; font: 500 13px var(--sans); font-variant-numeric: tabular-nums; }
+.bar.night { background: #1f1f1f; color: #fff; } .bar.day { background: #ededed; color: #000; }
+.bar svg { width: 18px; height: 18px; display: block; } .ours { display: flex; align-items: center; gap: 5px; }
+.live { width: 560px; display: grid; gap: 10px; } .live label { display: flex; gap: 14px; align-items: center; margin-top: 8px; } .live input { flex: 1; accent-color: var(--blood); } .live output { width: 190px; }
+table { border-collapse: collapse; margin-top: 28px; } th { font-weight: 600; text-align: left; padding: 6px 16px 6px 0; vertical-align: middle; } thead th { font-weight: 400; color: var(--quiet); font-size: 13px; text-align: center; padding: 0 0 8px; } td { padding: 0; }
+.cell { width: 88px; height: 76px; display: grid; place-items: center; background: #1f1f1f; color: #fff; } .cell svg { width: 54px; height: 54px; } tr.day .cell { background: #ededed; color: #000; }
+.cell.gap { border-left: 10px solid var(--desk); width: 98px; }
+
+/* The settings window, as it is now */
+.win { position: relative; display: flex; width: 600px; height: 400px; border-radius: 11px; overflow: hidden; background: var(--ground); font: 13px/1.4 Kinky, monospace; box-shadow: 0 0 0 1px var(--edge), 0 22px 50px -14px rgb(0 0 0 / .55); user-select: none; -webkit-user-select: none; }
+.lights { display: flex; gap: 8px; position: absolute; left: 14px; top: 14px; } .lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--light); } .lights i:first-child { background: #ff5f57; }
+.side { width: 188px; padding: 46px 10px 12px; background: var(--raised); box-shadow: inset -1px 0 var(--edge); display: flex; flex-direction: column; }
+.it { display: flex; align-items: center; height: 30px; padding: 0 8px; border-radius: 7px; white-space: nowrap; } .it:hover { background: var(--under); } .it.on { background: var(--under); font-weight: 700; }
+.cap { padding: 14px 8px 4px; line-height: 18px; color: var(--quiet); font-size: 12.5px; } .cap:first-child { padding-top: 0; } .last { margin-top: auto; }
+.body { position: relative; flex: 1; padding: 64px 20px 16px; }
+.line { display: flex; align-items: center; width: 100%; height: 38px; gap: 5px; padding: 0 8px; border-radius: 7px; } .line > :first-child { margin-right: auto; } button.line:hover { background: var(--under); }
+.track { width: 38px; height: 22px; border-radius: 11px; background: var(--control); position: relative; } .track::after { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; } [aria-checked=true] .track { background: var(--blood); } [aria-checked=true] .track::after { transform: translateX(16px); }
+.fld { width: 149px; height: 28px; border-radius: 6px; background: var(--field); box-shadow: inset 0 0 0 1px var(--control); display: flex; align-items: center; } button.fld { padding: 0 10px; justify-content: space-between; } button.fld:hover { background: var(--under); } button.fld.on { box-shadow: inset 0 0 0 2px var(--ink); } button.fld span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.keys { justify-content: center; gap: 3px; } .key { min-width: 21px; height: 20px; border-radius: 5px; background: color-mix(in srgb, var(--raised), var(--ink) 16%); font: 13px/20px var(--sans); text-align: center; }
+.parts { padding: 3px; gap: 2px; } .parts button { flex: 1; height: 22px; border-radius: 4px; text-align: center; color: var(--ink); } .parts button:hover { background: var(--under); } .parts [aria-checked=true] { background: var(--blood); color: #fff; font-weight: 700; }
+.q { color: var(--quiet); }
+.pop { position: absolute; z-index: 3; right: 28px; width: 236px; padding: 4px; border-radius: 10px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--control), 0 5px 18px rgb(0 0 0 / .35); display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row; }
+.pop button { height: 24px; padding: 0 9px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pop button:hover { background: var(--under); } .pop [aria-checked=true] { background: var(--blood); color: #fff; font-weight: 700; } .pop .wide { grid-column: 1 / 3; } .pop hr { grid-column: 1 / 3; border: 0; height: 1px; background: var(--edge); margin: 4px 5px; }
+.list { margin-top: 20px; max-width: 900px; } .list td, .list th { padding: 10px 20px 10px 0; border-top: 1px solid color-mix(in srgb, var(--ink), transparent 80%); vertical-align: top; } .list th { width: 250px; }
+</style>
+
+<header><b>pomodoro.blood, sounds and a plain icon</b><button id="theme">light / dark</button></header>
+<h1>A plain moon for the menu bar</h1>
+<p class="say">One colour and nothing else, which macOS makes white or black to match the icons next to it. The rule is the one the red icon has: the left part is what is left of now, the right part what comes next. Focus is filled, and a break is only an outline.</p>
+<p class="say">So the moon wanes while you focus, and grows again while you rest. That is also how you tell them apart: filled on the left is focus, filled on the right is a break.</p>
+<div class="row"><div class="live"><div class="bar night" id="night"></div><div class="bar day" id="day"></div><label><input type="range" id="at" min="0" max="1800" value="560" aria-label="time"><output id="said"></output></label></div></div>
+
+<table id="moons"></table>
+
+<h2>Settings</h2>
+<p class="say">You can try it: click a sound, a switch or a page. “general” is full, so what happens at the end of an interval gets a page of its own.</p>
+<div class="row" id="pages"></div>
+
+<h2>What else could be set</h2>
+<table class="list">
+<tr><th>In: another sound for each end</th><td>You hear whether to rest or to go back, without looking.</td></tr>
+<tr><th>In: only minutes in the menu bar</th><td>“16m” in place of “15:33”. Nothing ticks at the edge of your eye, and it is narrower next to a notch.</td></tr>
+<tr><th>Later, if you miss it: ring again</th><td>When the next focus waits and you don’t come back, once more after some minutes. Useful, but it asks for attention, so only if it happens to you.</td></tr>
+<tr><th>Later, if you miss it: 5 more minutes</th><td>A second button in the notification, for when you are in the middle of something. A feature and not a setting.</td></tr>
+<tr><th>Out: volume</th><td>The Mac has one. A file of your own can be made quieter.</td></tr>
+<tr><th>Out: colours, or a theme of its own</th><td>The look is the app. Light and dark follow the system.</td></tr>
+<tr><th>Out: turning notifications off</th><td>macOS has that for every app, and the settings link to it.</td></tr>
+<tr><th>Out: what a click on the icon does</th><td>⌃⌥P starts and pauses without the panel already.</td></tr>
+</table>
+
+<script>
+const $ = (q) => document.querySelector(q);
+if (location.hash.includes("light")) document.documentElement.dataset.theme = "light";
+
+// ---- The icon, on a square of 20, as in src/mac/mac.m
+const R = 8.9, CRATERS = [[6.6, 6.8, 2.3], [13.2, 12.9, 2.7], [13.6, 6.4, 1.4], [6.9, 13.4, 1.5]];
+let count = 0;
+const disc = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+// From the top along the left or the right edge, and back along the shadow.
+const part = (r, wide, isLeft) => `M10 ${10 - r}A${r} ${r} 0 0 ${isLeft ? 0 : 1} 10 ${10 + r}A${Math.abs(wide)} ${r} 0 0 ${wide > 0 ? 0 : 1} 10 ${10 - r}z`;
+const within = (left, least = 1.6) => Math.max(-R + least, Math.min(R - least, (2 * left - 1) * R)) || .01;
+/** `left` is what is left of the interval, from 0 to 1. */
+function plain(left, isBreak, hasCraters = true) {
+  const filled = isBreak ? 1 - left : left, id = `m${count++}`, isWhole = filled > .985;
+  // Never so thin that it vanishes in the outline.
+  const wide = within(left, 3), shape = isWhole ? disc(10, 10, R) : filled < .015 ? "" : part(R, wide, !isBreak);
+  // A crater gets smaller as the shadow reaches it, or the edge would look bitten.
+  const room = ([x, y]) => { const edge = 10 + wide * Math.sqrt(1 - ((y - 10) / R) ** 2); return (isBreak ? x - edge : edge - x) - .9; };
+  const holes = hasCraters ? CRATERS.map((c) => [c[0], c[1], isWhole ? c[2] : Math.min(c[2], room(c))]).filter((c) => c[2] > .6) : [];
+  return `<svg viewBox="0 0 20 20" fill="currentColor"><mask id="${id}"><path fill="#fff" d="M0 0h20v20H0z"/><path fill="#000" d="${holes.map((c) => disc(...c)).join("")}"/></mask><path d="${shape}" mask="url(#${id})"/><circle cx="10" cy="10" r="${R - .65}" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>`;
+}
+function red(left, isBreak, isDay) {
+  const [a, b] = isDay ? ["#cf1a35", "#24211d"] : ["#ee3049", "#eeece7"], [now, next] = isBreak ? [b, a] : [a, b], id = `m${count++}`;
+  const holes = `<path d="${CRATERS.map((c) => disc(...c)).join("")}" opacity=".42"/>`;
+  if (left > .985) return `<svg viewBox="0 0 20 20"><path fill="${now}" d="${disc(10, 10, R)}"/>${holes}</svg>`;
+  const wide = within(left);
+  return `<svg viewBox="0 0 20 20"><path fill="${next}" d="${disc(10, 10, R)}"/><path fill="${now}" stroke="${isDay ? "#ededed" : "#1f1f1f"}" stroke-width="1.2" d="${part(R, wide, true)}"/>${holes}</svg>`;
+}
+
+// ---- What is set
+const s = { look: "plain", time: "sec", login: true, rest: true, work: false, sounds: ["Glass", "Hero"], own: "" };
+const SOUNDS = "Basso Blow Bottle Frog Funk Glass Hero Morse Ping Pop Purr Sosumi Submarine Tink".split(" ");
+
+// ---- The menu bar
+const OTHERS = ['<path d="M3 8.5a10 10 0 0 1 14 0M5.6 11.4a6.2 6.2 0 0 1 8.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="14.6" r="1.5"/>', '<rect x="1" y="5.5" width="16" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.8" y="7.3" width="10" height="5.4" rx="1.2"/><path d="M18.2 8.5v3" stroke="currentColor" stroke-width="1.4"/>', '<circle cx="8.6" cy="8.6" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m12.4 12.4 4.4 4.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'].map((d) => `<svg viewBox="0 0 20 20" fill="currentColor">${d}</svg>`).join("");
+const two = (n) => String(n).padStart(2, "0");
+function bar() {
+  // 25 minutes of focus, then 5 of rest.
+  const at = Math.min(1799, +$("#at").value), isBreak = at >= 1500, length = isBreak ? 300 : 1500, left = length - (isBreak ? at - 1500 : at);
+  const time = s.time === "off" ? "" : s.time === "min" ? `${Math.ceil(left / 60)}m` : `${two(Math.floor(left / 60))}:${two(left % 60)}`;
+  for (const id of ["night", "day"]) $(`#${id}`).innerHTML = `<span class="ours">${s.look === "plain" ? plain(left / length, isBreak) : red(left / length, isBreak, id === "day")}${time}</span>${OTHERS}<span>Sat 2 Jan 14:05</span>`;
+  $("#said").textContent = `${isBreak ? "break" : "focus"}, ${Math.round(100 * left / length)} % left`;
+}
+$("#at").oninput = bar;
+
+const STEPS = [[1, 0], [.75, 0], [.5, 0], [.25, 0], [.05, 0], [.97, 1], [.75, 1], [.5, 1], [.25, 1], [.04, 1]];
+$("#moons").innerHTML = `<thead><tr><th></th>${STEPS.map(([l, b]) => `<th>${b ? "break" : l === 1 ? "idle, focus" : "focus"} ${Math.round(100 * l)}</th>`).join("")}</tr></thead>`
+  + [["Plain, dark bar", "", plain], ["Plain, light bar", "day", plain], ["Without craters", "", (l, b) => plain(l, b, false)], ["Red, as now", "", (l, b) => red(l, b, false)]].map(([words, cls, draw]) => `<tr class="${cls}"><th>${words}</th>${STEPS.map(([l, b], i) => `<td><div class="cell ${i === 5 ? "gap" : ""}">${draw(l, !!b)}</div></td>`).join("")}</tr>`).join("");
+
+// ---- The window
+const toggle = (k, words) => `<button class="line" role="switch" aria-checked="${s[k]}" data-a="flip" data-k="${k}"><span>${words}</span><span class="track"></span></button>`;
+const parts = (k, words, options) => `<div class="line"><span>${words}</span><div class="fld parts" role="radiogroup" aria-label="${words}">${options.map((o) => `<button role="radio" aria-checked="${s[k] === o}" data-a="set" data-k="${k}" data-v="${o}">${o}</button>`).join("")}</div></div>`;
+const sound = (w, i, words) => `<div class="line"><span>${words}</span><button class="fld ${w.open === i ? "on" : ""}" data-a="open" data-i="${i}"><span>${s.sounds[i]}</span><span class="q">⌄</span></button></div>`;
+const choice = (w, name, cls = "") => `<button role="radio" class="${cls}" aria-checked="${s.sounds[w.open] === name}" data-a="ring" data-v="${name}">${name}</button>`;
+const pop = (w) => `<div class="pop" style="top:${64 + 38 * w.open + 36}px" data-a="stay">${SOUNDS.map((n) => choice(w, n)).join("")}<hr>${choice(w, "none", s.own ? "" : "wide")}${s.own ? choice(w, s.own) : ""}<button class="wide" data-a="own">choose a file…</button></div>`;
+const PAGES = {
+  general: () => `<div class="line"><span>start/pause anywhere</span><div class="fld keys"><span class="key">⌃</span><span class="key">⌥</span><span class="key">P</span></div></div>${parts("look", "moon in the menu bar", ["red", "plain"])}${parts("time", "time in the menu bar", ["off", "min", "sec"])}${toggle("login", "open at login")}`,
+  "when time is up": (w) => `${sound(w, 0, "sound after focus")}${sound(w, 1, "sound after a break")}${toggle("rest", "auto-start breaks")}${toggle("work", "auto-start focus")}${w.open === null ? "" : pop(w)}`,
+};
+const windows = [];
+function put(title, w) {
+  const box = document.createElement("div");
+  box.innerHTML = `<h3>${title}</h3><div></div>`;
+  $("#pages").append(box);
+  const item = (name, on = w.page === name) => `<button class="it ${on ? "on" : ""}" ${PAGES[name] ? `data-a="page" data-v="${name}"` : ""}>${name}</button>`;
+  windows.push(() => { box.lastChild.innerHTML = `<div class="win"><div class="lights"><i></i><i></i><i></i></div><div class="side"><div class="cap">settings</div>${item("general")}${item("when time is up")}<div class="cap">presets</div>${["25/5", "50/10", "40/20"].map((n) => item(n)).join("")}<button class="it q">+ new preset</button><button class="it last">about</button></div><div class="body">${PAGES[w.page](w)}</div></div>`; });
+  box.lastChild.onclick = (e) => {
+    const { a, k, v, i } = e.target.closest("[data-a]")?.dataset ?? {};
+    if (a === "page") { w.page = v; w.open = null; }
+    if (a === "flip") s[k] = !s[k];
+    if (a === "set") s[k] = v;
+    if (a === "open") w.open = w.open === +i ? null : +i;
+    if (a === "ring") { s.sounds[w.open] = v; if (SOUNDS.includes(v)) new Audio(`file:///System/Library/Sounds/${v}.aiff`).play().catch(() => {}); }
+    if (a === "own") s.own = s.sounds[w.open] = "gong.wav";
+    if (!a) w.open = null;
+    draw();
+  };
+}
+const draw = () => { windows.forEach((each) => each()); bar(); };
+put("General", { page: "general", open: null });
+put("When time is up", { page: "when time is up", open: null });
+put("Choosing a sound: a click plays it, and the list stays open", { page: "when time is up", open: 1 });
+draw();
+$("#theme").onclick = () => { const d = document.documentElement.dataset; d.theme = d.theme === "light" ? "dark" : "light"; };
+</script>
+</html>
