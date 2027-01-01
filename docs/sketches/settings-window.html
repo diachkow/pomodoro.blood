@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>pomodoro.blood: sketches of the settings window</title>
+<title>pomodoro.blood: the settings window</title>
 <style>
 /* The fonts and the colours of the app, from assets/fonts and src/panel/look.blood. One point is one pixel here. */
 @font-face { font-family: Anton; src: url(../../assets/fonts/Anton-Regular.ttf); }
@@ -24,14 +24,13 @@ h1 { font-size: 34px; line-height: 1.15; margin: 40px 0 10px; } h2 { font-size: 
 /* A window of the Mac */
 .win { position: relative; display: flex; border-radius: 11px; overflow: hidden; background: var(--ground); font: 13px/1.4 Kinky, monospace; box-shadow: 0 0 0 1px var(--edge), 0 22px 50px -14px rgb(0 0 0 / .55); user-select: none; -webkit-user-select: none; }
 .win :focus-visible, .pn :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.lights { display: flex; gap: 8px; position: absolute; left: 14px; top: 14px; z-index: 2; } .lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--light); } .lights i:first-child { background: #ff5f57; }
-.bar { height: 40px; display: flex; align-items: center; justify-content: center; font: 600 13px/1 var(--sans); }
+.lights { display: flex; gap: 8px; position: absolute; left: 14px; top: 14px; z-index: 2; } .lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--light); } .lights i:first-child, .lights button { background: #ff5f57; } .lights button { width: 12px; height: 12px; border-radius: 50%; }
 
 /* Lines, as in the settings now: 38 high, controls of 28 */
 .line { display: flex; align-items: center; width: 100%; height: 38px; gap: 5px; padding: 0 8px; border-radius: 7px; } .line > :first-child { margin-right: auto; } button.line:hover { background: var(--under); }
 .track { width: 38px; height: 22px; border-radius: 11px; background: var(--control); position: relative; } .track::after { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; } [aria-checked=true] .track { background: var(--blood); } [aria-checked=true] .track::after { transform: translateX(16px); }
 .fld { height: 28px; border-radius: 6px; background: var(--field); box-shadow: inset 0 0 0 1px var(--control); font-size: 14px; } .fld:focus { outline: none !important; box-shadow: inset 0 0 0 2px var(--ink); } .fld::placeholder { color: var(--quiet); opacity: 1; }
-input.num { width: 46px; text-align: center; font-weight: 700; } input.name { width: 169px; padding: 0 10px; } .unit { width: 37px; padding-left: 3px; color: var(--quiet); }
+input.num { width: 46px; text-align: center; font-weight: 700; } input.name { width: 154px; padding: 0 10px; } .unit { width: 37px; padding-left: 3px; color: var(--quiet); }
 .step { width: 28px; height: 28px; border-radius: 6px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--control); font: 700 16px/28px Kinky, monospace; text-align: center; } .step:hover { background: color-mix(in srgb, var(--raised), var(--ink) 20%); }
 .rec { min-width: 118px; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 0 5px; } .rec.on { box-shadow: inset 0 0 0 2px var(--red); } .rec:hover { background: var(--under); }
 .key { min-width: 21px; height: 20px; padding: 0 5px; border-radius: 5px; background: color-mix(in srgb, var(--raised), var(--ink) 16%); font: 13px/20px var(--sans); text-align: center; }
@@ -40,19 +39,13 @@ input.num { width: 46px; text-align: center; font-weight: 700; } input.name { wi
 .an { font-family: Anton; line-height: 1; font-weight: 400; } .an small { font-size: .46em; color: var(--quiet); margin-left: 3px; }
 .head { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; } .head .an { font-size: 56px; }
 
-/* A: everything in the column on the left */
+/* The window: everything in the column on the left */
 .a { width: 600px; height: 400px; } .side { width: 188px; padding: 46px 10px 12px; background: var(--raised); box-shadow: inset -1px 0 var(--edge); display: flex; flex-direction: column; }
 .it { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 7px; white-space: nowrap; } .it:hover { background: var(--under); } .it.on { background: var(--under); font-weight: 700; } .it canvas { width: 21px; height: 21px; }
-.side .cap { padding: 14px 8px 4px; color: var(--quiet); font-size: 12.5px; } .side .last { margin-top: auto; } .body { position: relative; flex: 1; padding: 42px 20px 16px; display: flex; flex-direction: column; } .body .foot { margin-top: auto; display: flex; justify-content: space-between; padding: 0 8px; }
+.side .cap { padding: 14px 8px 4px; line-height: 18px; color: var(--quiet); font-size: 12.5px; } .side .cap:first-child { padding-top: 0; } .side .last { margin-top: auto; } .body { position: relative; flex: 1; padding: 64px 20px 16px; display: flex; flex-direction: column; } .body .foot { margin-top: auto; display: flex; justify-content: space-between; padding: 0 8px; }
 .body .head { height: 78px; margin-bottom: 8px; } .body.p { padding-top: 24px; }
-/* B: tabs */
-.b { width: 440px; flex-direction: column; } .tabs { display: flex; justify-content: center; gap: 4px; padding: 0 0 10px; border-bottom: 1px solid var(--edge); } .tabs button { padding: 5px 14px; border-radius: 7px; } .tabs button:hover, .tabs .on { background: var(--under); } .tabs .on { font-weight: 700; } .b .body { padding: 14px 20px 16px; } .b .foot { margin-top: 12px; }
-.pks { display: flex; gap: 6px; } .pk { flex: 0 1 92px; display: grid; justify-items: center; gap: 5px; padding: 7px 2px 5px; border-radius: 7px; color: var(--quiet); white-space: nowrap; font-size: 12.5px; } .pk:hover, .pk.on { background: var(--under); color: var(--ink); } .pk.on { font-weight: 700; } .pk.add { align-content: center; font-size: 19px; flex: 0 0 40px; } .pk canvas { width: 34.5px; height: 34.5px; }
-.b .pks { margin-bottom: 10px; }
-/* C: one sheet */
-.c { width: 760px; flex-direction: column; } .two { display: grid; grid-template-columns: 1fr 1fr; } .two > div { padding: 4px 20px 14px; } .two > div + div { border-left: 1px solid var(--edge); } .colo { display: flex; gap: 8px 22px; flex-wrap: wrap; padding: 12px 28px 14px; border-top: 1px solid var(--edge); font-size: 12.5px; } .colo > :first-child { margin-right: auto; } .c .pk { flex-basis: 74px; } .c .pks { margin-bottom: 8px; }
-/* About */
-.about { position: absolute; inset: 0; overflow: hidden; } .about .moon { position: absolute; right: -72px; top: -66px; } .about .txt { position: absolute; left: 28px; right: 28px; bottom: 20px; } .about .an { font-size: 46px; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ground); margin-bottom: 6px; } .about dl { display: grid; grid-template-columns: 82px 1fr; gap: 5px 0; margin-top: 14px; } .about dt { color: var(--quiet); } .about dd { margin: 0; } .b .about { position: relative; height: 330px; margin: -14px -20px -16px; }
+/* About: the words in the lower left, the moon in the upper right */
+.about { position: absolute; inset: 0; overflow: hidden; } .about .moon { position: absolute; right: -72px; top: -66px; } .about .txt { position: absolute; left: 28px; bottom: 20px; } .about .an { font-size: 40px; margin-bottom: 4px; } .about p + p:not(.near) { margin-top: 14px; }
 
 /* The panel */
 .pn { position: relative; width: 280px; border-radius: 10px; background: var(--ground); font: 13px/1.4 Kinky, monospace; box-shadow: 0 0 0 1px var(--edge), 0 20px 44px -16px rgb(0 0 0 / .6); overflow: hidden; user-select: none; -webkit-user-select: none; } .pn .moon { position: absolute; left: 102px; top: -35px; }
@@ -60,35 +53,29 @@ input.num { width: 46px; text-align: center; font-weight: 700; } input.name { wi
 .pn .ln { position: relative; display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 0 18px; color: var(--quiet); } .pn .ln > span:first-child { background: var(--ground); padding-right: 6px; }
 .stamp { position: relative; isolation: isolate; color: #fff; font-weight: 700; padding: 3px 9px; } .stamp::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--blood); filter: url(#rough); } .stamp:hover::before { background: #a6102a; }
 .cmd { display: flex; align-items: center; gap: 9px; width: 264px; height: 28px; margin: 0 8px; padding: 0 10px; border-radius: 7px; } .cmd:hover, .cmd.hover { background: var(--under); } .cmd kbd, .cmd .pair { margin-left: auto; color: var(--quiet); } .cmd kbd { font: 13px var(--sans); } .cmd.on { font-weight: 700; } .cmd canvas { width: 21px; height: 21px; } .cmd .pair { font-weight: 400; }
-.pn .deeds { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; } .pn .pks { padding: 14px 10px 6px 12px; align-items: flex-end; gap: 0; } .pn .pk { flex: 0 0 48px; padding: 5px 0 3px; } .pn .pk.add { flex: 0 0 22px; padding-bottom: 8px; } .pn .pks .stamp { margin: 0 8px 7px auto; }
+.pn .deeds { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; }
 .pn .ln .stamp { top: 11px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.list { padding: 20px 0 10px; }
+.menu { position: absolute; z-index: 3; width: 124px; padding: 4px; border-radius: 10px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--control), 0 5px 18px rgb(0 0 0 / .35); } .menu button { display: block; width: 100%; height: 28px; padding: 0 8px; border-radius: 7px; } .menu button:hover { background: var(--under); } .menu :disabled { opacity: .45; pointer-events: none; }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough" x="-12%" y="-25%" width="124%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".055 .085" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
 <header><b>pomodoro.blood, settings window</b><button id="theme">light / dark</button></header>
-<h1>Three windows to choose from</h1>
-<p class="say">They all hold the same things and work: switch, type, click a preset, record a shortcut. Nothing has a save button, since a window for settings changes things at once.</p>
+<h1>The settings window</h1>
+<p class="say">The panel and the window belong together here. Click a preset to choose it. Right-click it for “edit”, which opens the window on that preset. What you change in the window shows in the panel at once.</p>
+<div class="row" id="live"></div>
 
-<h2>A. One column for everything (my pick)</h2>
-<p class="say">Each preset is a line of its own on the left, so “edit” in the panel can open exactly that one. The window always has the same size.</p>
-<div class="row" id="A"></div>
+<h2>Every page</h2>
+<div class="row" id="pages"></div>
 
-<h2>B. Tabs</h2>
-<p class="say">The smallest, and the most like other apps. Presets need a second choice inside their tab, and the window changes its height from tab to tab.</p>
-<div class="row" id="B"></div>
-
-<h2>C. One sheet</h2>
-<p class="say">Nothing to click through, but everything speaks at once, and “about” is only a line at the bottom.</p>
-<div class="row" id="C"></div>
+<h2>The panel</h2>
+<p class="say">A name takes the place of 25/5, and the numbers move to the right. Presets can still be dragged into another order, now up and down.</p>
+<div class="row" id="panels"></div>
 
 <h2>The shortcut field</h2>
-<p class="say">Click it, then press the keys. Esc keeps the old ones, ⌫ leaves it empty. It works in every window above.</p>
+<p class="say">Click it, then press the keys. Esc keeps the old ones, ⌫ leaves it empty.</p>
 <div class="row" id="keys"></div>
-
-<h2>What names do to the panel</h2>
-<p class="say">Under a small moon there is room for five letters, so “deep work” doesn’t fit there. Either the presets become lines, or the name appears only for the chosen one.</p>
-<div class="row" id="panels"></div>
 
 <script>
 const $ = (q) => document.querySelector(q), isDark = () => document.documentElement.dataset.theme !== "light";
@@ -134,11 +121,13 @@ const smallMoon = (focus, rest, isChosen) => (x, y) => {
 const moon = (cells, p, on) => `<canvas ${p ? `data-p="${p.f},${p.b},${on ? 1 : 0}"` : 'class="moon"'} data-c="${cells}" style="width:${cells * 1.5}px;height:${cells * 1.5}px"></canvas>`;
 const ink = (root) => root.querySelectorAll("canvas").forEach((c) => { const [f, b, on] = (c.dataset.p ?? "").split(",").map(Number); engrave(c, +c.dataset.c, c.dataset.p ? smallMoon(f, b, on) : bigMoon); });
 
-// ---- What the windows show
+// ---- What there is to show
 const safe = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const pair = (p) => `${p.f}/${p.b}`, called = (p) => safe(p.name || pair(p));
-const fresh = (extra) => ({ page: 0, keys: ["⌃", "⌥", "P"], on: { rest: true, work: false, ding: true, bar: true, login: true }, sets: [{ name: "", f: 25, b: 5, l: 15, n: 4 }, { name: "deep work", f: 50, b: 10, l: 20, n: 3 }, { name: "", f: 40, b: 20, l: 30, n: 3 }], ...extra });
-const lights = '<div class="lights"><i></i><i></i><i></i></div>';
+/** `page` is 0 for general, 1 to 4 for a preset, 9 for about, and null while the window is closed. */
+const fresh = (extra) => ({ page: 0, chosen: 0, run: null, menu: null, keys: ["⌃", "⌥", "P"], on: { rest: true, work: false, ding: true, bar: true, login: true }, sets: [{ name: "", f: 25, b: 5, l: 15, n: 4 }, { name: "deep work", f: 50, b: 10, l: 20, n: 3 }, { name: "", f: 40, b: 20, l: 30, n: 3 }], ...extra });
+
+// ---- The window
 const SWITCHES = [["rest", "auto-start breaks"], ["work", "auto-start focus"], ["ding", "sound at the end"], ["bar", "time in the menu bar"], ["login", "open at login"]];
 const caps = (keys) => keys.map((k) => `<span class="key">${k}</span>`).join("");
 const recorder = (s) => `<div class="line"><span>start/pause anywhere</span><button class="fld rec ${s.recording ? "on" : ""}" data-a="rec">${s.recording ? (s.held?.length ? caps(s.held) : '<span class="q">press keys…</span>') : s.keys.length ? caps(s.keys) : '<span class="q">none</span>'}</button></div>`
@@ -148,57 +137,81 @@ const general = (s) => recorder(s) + SWITCHES.map(([k, words]) => `<button class
 const numbers = (p) => [["f", "focus", "min"], ["b", "break", "min"], ["l", "long break", "min"], ["n", "rounds", ""]].map(([k, words, unit]) => `<div class="line"><span>${words}</span><input class="fld num" value="${p[k]}" data-k="${k}" aria-label="${words}"><span class="unit">${unit}</span><button class="step" data-a="step" data-k="${k}" data-by="-1" aria-label="${words}: less">−</button><button class="step" data-a="step" data-k="${k}" data-by="1" aria-label="${words}: more">+</button></div>`).join("");
 const naming = (p) => `<div class="line"><span>name</span><input class="fld name" maxlength="14" value="${safe(p.name)}" placeholder="${pair(p)}" data-k="name" aria-label="name"></div>`;
 const head = (p) => `<div class="head"><span class="an">${p.f}<small>/${p.b}</small></span>${moon(46, p, true)}</div>`;
-const LINKS = { mail: '<a href="mailto:diachkovspecial@gmail.com">diachkovspecial@gmail.com</a>', hub: '<a href="https://github.com/diachkow/pomodoro.blood">github.com/diachkow/pomodoro.blood</a>' };
-const about = () => `<div class="about">${moon(158)}<div class="txt"><div class="an">pomodoro.blood</div><p>Free and open source, under the MIT license.</p><dl><dt>version</dt><dd>0.2.0</dd><dt>made by</dt><dd>Vitalii Diachkov<br>${LINKS.mail}</dd><dt>source</dt><dd>${LINKS.hub}</dd></dl></div></div>`;
-const picks = (s, at, add = true) => `<div class="pks">${s.sets.map((p, i) => `<button class="pk ${i === at ? "on" : ""}" data-a="pick" data-i="${i}">${moon(23, p, i === at)}<span>${called(p)}</span></button>`).join("")}${add && s.sets.length < 4 ? '<button class="pk add" data-a="add" aria-label="new preset">+</button>' : ""}</div>`;
+const about = () => `<div class="about">${moon(158)}<div class="txt"><div class="an">pomodoro.blood</div><p class="near q">version 0.2.0</p><p>Made by Vitalii Diachkov</p><p class="near"><a href="mailto:diachkovspecial@gmail.com">diachkovspecial@gmail.com</a></p><p>Free and open source, MIT license</p><p class="near"><a href="https://github.com/diachkow/pomodoro.blood">github.com/diachkow/pomodoro.blood</a></p></div></div>`;
+function drawWindow(s) {
+  const item = (page, words, more = "", cls = "") => `<button class="it ${s.page === page ? "on" : ""} ${cls}" data-a="page" data-i="${page}">${more}${words}</button>`, p = s.sets[s.page - 1];
+  return `<div class="win a"><div class="lights"><button data-a="close" aria-label="close"></button><i></i><i></i></div>
+    <div class="side"><div class="cap">settings</div>${item(0, "general")}<div class="cap">presets</div>${s.sets.map((each, i) => item(i + 1, called(each), moon(14, each, s.page === i + 1))).join("")}${s.sets.length < 4 ? '<button class="it q" data-a="add">+ new preset</button>' : ""}${item(9, "about", "", "last")}</div>
+    <div class="body ${p ? "p" : ""}">${s.page === 9 ? about() : p ? head(p) + naming(p) + numbers(p) + `<div class="foot">${s.sets.length > 1 ? `<button class="word" data-a="del" data-i="${s.page - 1}">delete</button>` : ""}</div>` : general(s)}</div></div>`;
+}
 
-// Page 0 is general, 1 to 4 a preset, 9 about.
-const LAYOUTS = {
-  A(s) {
-    const item = (page, words, more = "", cls = "") => `<button class="it ${s.page === page ? "on" : ""} ${cls}" data-a="page" data-i="${page}">${more}${words}</button>`;
-    const p = s.sets[s.page - 1];
-    return `<div class="win a">${lights}<div class="side">${item(0, "general")}<div class="cap">presets</div>${s.sets.map((each, i) => item(i + 1, called(each), moon(14, each, s.page === i + 1))).join("")}${s.sets.length < 4 ? '<button class="it q" data-a="add">+ new preset</button>' : ""}${item(9, "about", "", "last")}</div>
-      <div class="body ${p ? "p" : ""}">${s.page === 9 ? about() : p ? head(p) + naming(p) + numbers(p) + `<div class="foot">${s.sets.length > 1 ? '<button class="word" data-a="del">delete</button>' : ""}</div>` : general(s)}</div></div>`;
-  },
-  B(s) {
-    const at = s.page > 0 && s.page < 9 ? s.page - 1 : -1, tab = (page, words, on) => `<button class="${on ? "on" : ""}" data-a="page" data-i="${page}">${words}</button>`;
-    return `<div class="win b">${lights}<div class="bar">pomodoro.blood</div><div class="tabs">${tab(0, "general", !s.page)}${tab(1, "presets", at >= 0)}${tab(9, "about", s.page === 9)}</div>
-      <div class="body">${s.page === 9 ? about() : at >= 0 ? picks(s, at) + naming(s.sets[at]) + numbers(s.sets[at]) + (s.sets.length > 1 ? '<div class="foot"><button class="word" data-a="del">delete</button></div>' : "") : general(s)}</div></div>`;
-  },
-  C(s) {
-    const at = Math.max(0, s.page - 1);
-    return `<div class="win c">${lights}<div class="bar">pomodoro.blood</div><div class="two"><div>${picks(s, at)}${naming(s.sets[at])}${numbers(s.sets[at])}</div><div>${general(s)}</div></div>
-      <div class="colo"><span>pomodoro.blood 0.2.0, free and open source (MIT)</span><span>Vitalii Diachkov, ${LINKS.mail}</span><span>${LINKS.hub}</span></div></div>`;
-  },
-  K: (s) => `<div class="win" style="width:372px;display:block;padding:8px 12px">${recorder(s)}</div>`,
-};
+// ---- The panel
+const two = (n) => String(n).padStart(2, "0"), clock = (left) => `${two(Math.floor(left / 60))}:${two(left % 60)}`;
+const digits = (t) => `<div class="time">${[...t].map((c) => `<i${c === ":" ? ' class="k"' : ""}>${c}</i>`).join("")}</div>`;
+const until = (left) => { const d = new Date(Date.now() + left * 1000); return `${d.getHours()}:${two(d.getMinutes())}`; };
+function drawPanel(s) {
+  if (s.run) {
+    const { p, left, paused, round, ends } = s.run, now = p.name ? safe(p.name) : "focus";
+    return `<div class="pn">${moon(158)}${digits(clock(left))}<div class="ln"><span>${paused ? "paused" : `${now} ${round}/${p.n} until ${ends ?? until(left)}`}</span></div><div class="deeds"><button class="stamp" data-a="pause">${paused ? "RESUME" : "PAUSE"}</button><button class="word" data-a="stop">skip</button><button class="word" data-a="stop">stop</button></div></div>`;
+  }
+  const p = s.sets[s.chosen];
+  const menu = s.menu && `<div class="menu" style="left:${s.menu.x}px;top:${s.menu.y}px"><button data-a="edit" data-i="${s.menu.i}">edit</button><button data-a="del" data-i="${s.menu.i}" ${s.sets.length < 2 ? "disabled" : ""}>delete</button></div>`;
+  return `<div class="pn">${moon(158)}${digits(clock(p.f * 60))}<div class="ln"><span>then ${p.b} min of rest</span><button class="stamp" data-a="start">START</button></div>
+    <div class="list">${s.sets.map((each, i) => `<button class="cmd ${i === s.chosen ? "on" : ""} ${s.menu?.i === i ? "hover" : ""}" data-a="pick" data-i="${i}">${moon(14, each, i === s.chosen)}<span>${called(each)}</span>${each.name ? `<span class="pair">${pair(each)}</span>` : ""}</button>`).join("")}</div>
+    <button class="cmd" data-a="page" data-i="0"><span>settings</span><kbd>⌘,</kbd></button><button class="cmd" style="margin-bottom:8px"><span>quit</span><kbd>⌘Q</kbd></button>${menu || ""}</div>`;
+}
+const drawField = (s) => `<div class="win" style="width:372px;display:block;padding:8px 12px">${recorder(s)}</div>`;
 
 // ---- What they do
 const MODS = (e) => [e.ctrlKey && "⌃", e.altKey && "⌥", e.shiftKey && "⇧", e.metaKey && "⌘"].filter(Boolean);
 const keyOf = (e) => /^Key|^Digit/.test(e.code) ? e.code.slice(-1) : /^F\d+$/.test(e.code) ? e.code : { Space: "Space", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Enter: "↩", Tab: "⇥", Comma: ",", Period: ".", Slash: "/", Semicolon: ";", Minus: "-", Equal: "=" }[e.code];
+const MOST = { f: 60, b: 30, l: 60, n: 8 }, within = (k, n) => Math.min(MOST[k], Math.max(1, n || 1));
 let recording = null;
-function put(where, title, layout, s) {
-  const box = document.createElement("div");
-  box.innerHTML = `<h3>${title}</h3><div></div>`;
-  $(where).append(box);
-  const stage = box.lastChild;
-  const draw = () => { stage.innerHTML = LAYOUTS[layout](s); ink(stage); };
-  const preset = () => s.sets[Math.max(0, s.page - 1)];
-  const LIMITS = { f: 60, b: 30, l: 60, n: 8 }, within = (k, n) => Math.min(LIMITS[k], Math.max(1, n || 1));
-  stage.onclick = (e) => {
-    const b = e.target.closest("[data-a]");
-    if (!b) return;
-    const { a, k, i, by } = b.dataset;
+/** Shows `parts`, which all draw the same state, next to each other. */
+function put(where, title, s, ...parts) {
+  const stages = parts.map((part) => {
+    const box = document.createElement("div");
+    box.innerHTML = `${title ? `<h3>${title}</h3>` : ""}<div></div>`;
+    $(where).append(box);
+    return [part, box.lastChild];
+  });
+  const draw = () => stages.forEach(([part, stage]) => { stage.innerHTML = part === drawWindow && s.page === null ? "" : part(s); ink(stage); });
+  const act = (e) => {
+    const b = e.target.closest("[data-a]"), had = s.menu;
+    s.menu = null;
+    if (!b) { if (had) draw(); return; }
+    const { a, k, by } = b.dataset, i = +b.dataset.i;
     if (a === "rec") { recording?.stop(); Object.assign(s, { recording: true, problem: "", held: [] }); recording = { s, draw, stop() { s.recording = false; recording = null; draw(); } }; }
-    if (a === "page") s.page = +i;
-    if (a === "pick") s.page = +i + 1;
+    if (a === "page") s.page = i;
+    if (a === "edit") s.page = i + 1;
+    if (a === "close") s.page = null;
+    if (a === "pick") s.chosen = i;
     if (a === "flip") s.on[k] = !s.on[k];
-    if (a === "step") preset()[k] = within(k, preset()[k] + +by);
+    if (a === "step") s.sets[s.page - 1][k] = within(k, s.sets[s.page - 1][k] + +by);
     if (a === "add") { s.sets.push({ name: "", f: 15, b: 5, l: 15, n: 4 }); s.page = s.sets.length; }
-    if (a === "del") { s.sets.splice(Math.max(0, s.page - 1), 1); s.page = Math.min(Math.max(1, s.page), s.sets.length); }
+    if (a === "del") {
+      s.sets.splice(i, 1);
+      if (s.chosen > i || s.chosen === s.sets.length) s.chosen--;
+      if (s.page > 0 && s.page < 9 && (s.page > i + 1 || s.page > s.sets.length)) s.page--;
+    }
+    // A copy, since a change counts from the next start.
+    if (a === "start") s.run = { p: { ...s.sets[s.chosen] }, left: s.sets[s.chosen].f * 60, round: 1 };
+    if (a === "pause") s.run.paused = !s.run.paused;
+    if (a === "stop") s.run = null;
     draw();
   };
-  stage.onchange = ({ target: { dataset: { k }, value } }) => { preset()[k] = k === "name" ? value.trim() : within(k, parseInt(value, 10)); draw(); };
+  for (const [part, stage] of stages) {
+    stage.onclick = act;
+    stage.onchange = ({ target: { dataset: { k }, value } }) => { s.sets[s.page - 1][k] = k === "name" ? value.trim() : within(k, parseInt(value, 10)); draw(); };
+    stage.oncontextmenu = (e) => {
+      if (part !== drawPanel) return;
+      e.preventDefault();
+      const b = e.target.closest("[data-a=pick]"), room = stage.firstChild.getBoundingClientRect();
+      s.menu = b && { i: +b.dataset.i, x: Math.min(e.clientX - room.left, 150), y: Math.min(e.clientY - room.top, room.height - 70) };
+      draw();
+    };
+  }
+  setInterval(() => { if (s.run && !s.run.paused && !s.run.ends) { s.run.left = Math.max(0, s.run.left - 1); stages.filter(([part]) => part === drawPanel).forEach(([, stage]) => { stage.querySelector(".time").outerHTML = digits(clock(s.run.left)); }); } }, 1000);
   draw();
 }
 addEventListener("keydown", (e) => {
@@ -218,30 +231,19 @@ addEventListener("keydown", (e) => {
 addEventListener("keyup", (e) => { if (recording) { recording.s.held = MODS(e); recording.draw(); } });
 addEventListener("mousedown", (e) => { if (recording && !e.target.closest("[data-a=rec]")) recording.stop(); });
 
-put("#A", "General", "A", fresh());
-put("#A", "A preset with a name", "A", fresh({ page: 2 }));
-put("#A", "About", "A", fresh({ page: 9 }));
-put("#A", "General, if you didn’t allow notifications", "A", fresh({ denied: true }));
-put("#B", "General", "B", fresh());
-put("#B", "Presets", "B", fresh({ page: 2 }));
-put("#B", "About", "B", fresh({ page: 9 }));
-put("#C", "All of it", "C", fresh({ page: 2 }));
-put("#keys", "As it is", "K", fresh());
-put("#keys", "While it listens", "K", fresh({ recording: true, held: ["⌃", "⇧"] }));
-put("#keys", "A letter alone", "K", fresh({ recording: true, problem: "needs ⌃, ⌥ or ⌘ as well" }));
-put("#keys", "Another app has it", "K", fresh({ keys: ["⌥", "⌘", "P"], problem: "another app has taken it" }));
-
-// ---- The panel
-const time = (t) => `<div class="time">${[...t].map((c) => `<i${c === ":" ? ' class="k"' : ""}>${c}</i>`).join("")}</div>`;
-const foot = '<button class="cmd"><span>settings</span><kbd>⌘,</kbd></button><button class="cmd" style="margin-bottom:8px"><span>quit</span><kbd>⌘Q</kbd></button>';
-const line = (p, on) => `<button class="cmd ${on ? "on" : ""}">${moon(14, p, on)}<span>${called(p)}</span>${p.name ? `<span class="pair">${pair(p)}</span>` : ""}</button>`;
-const sets = [...fresh().sets, { name: "email", f: 15, b: 5 }];
-const panel = (title, inside) => { const box = document.createElement("div"); box.innerHTML = `<h3>${title}</h3><div class="pn">${moon(158)}${inside}</div>`; $("#panels").append(box); ink(box); };
-panel("1. Lines (my pick)", `${time("50:00")}<div class="ln"><span>then 10 min of rest</span><button class="stamp">START</button></div><div style="padding:20px 0 10px">${sets.slice(0, 3).map((p, i) => line(p, i === 1)).join("")}</div>${foot}`);
-panel("1. Lines, with four of them", `${time("50:00")}<div class="ln"><span>then 10 min of rest</span><button class="stamp">START</button></div><div style="padding:20px 0 10px">${sets.map((p, i) => line(p, i === 1)).join("")}</div>${foot}`);
-panel("2. As now, the name above", `${time("50:00")}<div class="ln"><span>deep work, then 10 min</span></div><div class="pks">${sets.slice(0, 3).map((p, i) => `<button class="pk ${i === 1 ? "on" : ""}" style="background:none">${moon(23, p, i === 1)}<span>${pair(p)}</span></button>`).join("")}<button class="pk add">+</button><button class="stamp">START</button></div>${foot}`);
-panel("While it runs, with the round", `${time("18:37")}<div class="ln"><span>deep work 2/3 until 17:21</span></div><div class="deeds"><button class="stamp">PAUSE</button><button class="word">skip</button><button class="word">stop</button></div>`);
-
+const email = { name: "email", f: 15, b: 5, l: 15, n: 4 }, four = [...fresh().sets, email];
+put("#live", "", fresh({ page: 2, chosen: 1 }), drawPanel, drawWindow);
+put("#pages", "General", fresh(), drawWindow);
+put("#pages", "A preset", fresh({ page: 2 }), drawWindow);
+put("#pages", "About", fresh({ page: 9 }), drawWindow);
+put("#pages", "General, if you didn’t allow notifications", fresh({ denied: true }), drawWindow);
+put("#panels", "Right click on a preset", fresh({ chosen: 0, menu: { i: 1, x: 96, y: 292 } }), drawPanel);
+put("#panels", "With four of them", fresh({ chosen: 1, sets: four }), drawPanel);
+put("#panels", "While it runs, in the second round", fresh({ run: { p: four[1], left: 1117, round: 2, ends: "17:21" } }), drawPanel);
+put("#keys", "As it is", fresh(), drawField);
+put("#keys", "While it listens", fresh({ recording: true, held: ["⌃", "⇧"] }), drawField);
+put("#keys", "A letter alone", fresh({ recording: true, problem: "needs ⌃, ⌥ or ⌘ as well" }), drawField);
+put("#keys", "Another app has it", fresh({ keys: ["⌥", "⌘", "P"], problem: "another app has taken it" }), drawField);
 $("#theme").onclick = () => { document.documentElement.dataset.theme = isDark() ? "light" : "dark"; ink(document); };
 </script>
 </html>
