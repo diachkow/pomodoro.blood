@@ -1,0 +1,21 @@
+namespace pomodoro_tests
+
+/// As version 0.1.1 and 0.4.0 wrote it. Add one only when the file changes in another way than by a new field.
+priv const OLD_FILES: [str; 2] = [
+    r#"{"presets":[{"focus":25,"rest":5,"long_rest":15,"rounds":4},{"focus":11,"rest":3,"long_rest":20,"rounds":2}],"chosen":1,"shows_time":true,"starts_rest":true,"starts_focus":false,"rings":true}"#
+    r#"{"presets":[{"name":"","focus":25,"rest":5,"long_rest":15,"rounds":4},{"name":"deep work","focus":11,"rest":3,"long_rest":20,"rounds":2}],"chosen":1,"shows_time":true,"only_minutes":false,"starts_rest":true,"starts_focus":false,"rings":true,"after_focus":"Glass","after_rest":"none","own_sound":null,"notifies":true,"is_red":false,"keys":{"code":35,"ctrl":true,"opt":true,"shift":false,"cmd":false}}"#
+]
+
+/// Otherwise an update would put the usual presets in place of yours, without a word.
+test "an update keeps the presets of an older version" {
+    for text in OLD_FILES {
+        provide { std.sys.MemFs } {
+            std.sys.write_text("settings.json", text)?
+            provide { pomodoro.Storage.File(".") } {
+                let settings = pomodoro.Storage.load()?
+                assert settings.presets().len == 2
+                assert settings.preset().rhythm == pomodoro.Rhythm.new(11, 3, 20, 2)
+            }
+        }
+    }
+}
