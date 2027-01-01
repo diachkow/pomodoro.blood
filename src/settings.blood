@@ -4,12 +4,12 @@ namespace pomodoro
 @derive(Copy, Eq)
 pub enum TimeShown { Nothing, Minutes, Seconds }
 
-/// Everything you can set. There is always a preset, and the chosen one is always there, because only this file can build one.
+/// Everything you can set. There is always a preset, and the selected one is always there, because only this file can build one.
 @derive(Eq)
 pub struct Settings {
     priv presets: Vec<Preset>
     /// The place of the preset you used last.
-    priv chosen: u64
+    priv selected: u64
     pub time: TimeShown = .Seconds
     /// The moon in the menu bar has colours, and not only that of the icons next to it.
     pub is_red: bool = false
@@ -27,24 +27,24 @@ pub struct Settings {
 pub const MOST_PRESETS: u64 = 4
 
 pub fn Settings.new() -> Settings {
-    Settings { presets: [Preset.new("", Rhythm.new(25, 5, 15, 4)), Preset.new("", Rhythm.new(50, 10, 20, 3)), Preset.new("", Rhythm.new(40, 20, 30, 3))], chosen: 0 }
+    Settings { presets: [Preset.new("", Rhythm.new(25, 5, 15, 4)), Preset.new("", Rhythm.new(50, 10, 20, 3)), Preset.new("", Rhythm.new(40, 20, 30, 3))], selected: 0 }
 }
 
 /// The settings with these presets instead, if there are any.
-pub fn Settings.with_presets(move s: Settings, move presets: Vec<Preset>, chosen: u64) -> Settings {
+pub fn Settings.with_presets(move s: Settings, move presets: Vec<Preset>, selected: u64) -> Settings {
     if presets.is_empty() { return move s }
     presets.truncate(MOST_PRESETS)
     let last = presets.len() - 1
-    Settings { presets: move presets, chosen: std.num.min(chosen, last), ..move s }
+    Settings { presets: move presets, selected: std.num.min(selected, last), ..move s }
 }
 
-pub fn Settings.preset(s: Settings) -> Preset { s.presets[s.chosen].clone() }
+pub fn Settings.selected_preset(s: Settings) -> Preset { s.presets[s.selected].clone() }
 
 pub fn Settings.presets(s: Settings) -> [Preset] from s { s.presets.view_of() }
 
-pub fn Settings.chosen(s: Settings) -> u64 { s.chosen }
+pub fn Settings.selected(s: Settings) -> u64 { s.selected }
 
-pub fn Settings.choose(mut s: Settings, at: u64) { if at < s.presets.len() { s.chosen = at } }
+pub fn Settings.select(mut s: Settings, at: u64) { if at < s.presets.len() { s.selected = at } }
 
 /// Replaces the preset at this place, if there is one.
 pub fn Settings.change(mut s: Settings, at: u64, move to: Preset) { if at < s.presets.len() { s.presets[at] = move to } }
@@ -68,10 +68,10 @@ pub fn Settings.has_room(s: Settings) -> bool { s.presets.len() < MOST_PRESETS }
 /// Adds one at the end.
 pub fn Settings.add(mut s: Settings, move preset: Preset) { if s.has_room() { s.presets.push(move preset) } }
 
-/// Puts the preset at `from` to the place `to`. The chosen one stays chosen.
+/// Puts the preset at `from` to the place `to`. The selected one stays selected.
 pub fn Settings.reorder(mut s: Settings, from_: u64, to: u64) {
     if from_ >= s.presets.len() || to >= s.presets.len() { return }
-    s.chosen = moved_to(s.chosen, from_, to)
+    s.selected = moved_to(s.selected, from_, to)
     s.presets = moved(s.presets, from_, to)
 }
 
@@ -86,9 +86,9 @@ pub fn moved<T: std.Clone>(items: [T], from_: u64, to: u64) -> Vec<T> {
     [items[moved_to(at, to, from_)].clone() for at in 0..items.len]
 }
 
-/// Removes the one at this place, unless it is the only one. If it was chosen, the one that takes its place is.
+/// Removes the one at this place, unless it is the only one. If it was selected, the one that takes its place is.
 pub fn Settings.remove(mut s: Settings, at: u64) {
     if s.presets.len() < 2 || at >= s.presets.len() { return }
     s.presets = [s.presets[each].clone() for each in 0..s.presets.len() if each != at]
-    if s.chosen > at || s.chosen == s.presets.len() { s.chosen -= 1 }
+    if s.selected > at || s.selected == s.presets.len() { s.selected -= 1 }
 }

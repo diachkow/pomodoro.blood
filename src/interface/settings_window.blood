@@ -48,7 +48,7 @@ priv fn sidebar(s: State, p: Palette, page: Page, mut v: ui.View<Msg>) {
         }
         if s.settings.has_room() {
             v.row("add", ui.Box { h: .Fixed { pt: ITEM_HIGH }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
-                text_button(s, p, "+ new preset", "new preset", TEXT, p.quiet, .Add, mut v)
+                text_button(s, p, "+ new preset", "new preset", TEXT, p.quiet, .AddPreset, mut v)
             }
         }
         v.space()
@@ -74,7 +74,7 @@ priv fn item(s: State, p: Palette, key: str, words: str, is_shown: bool, page: P
         ring(s, p, ITEM, ITEM_HIGH, mut v, 0.0)
         if page is .Preset(at) {
             let side = LISTED.to_f32() * CELL
-            v.image("moon", ui.Size { w: side, h: side }, picture(s.settings_pictures, .Listed { tag: s.tags[at], is_chosen: is_shown }))
+            v.image("moon", ui.Size { w: side, h: side }, picture(s.settings_pictures, .Listed { tag: s.tags[at], is_selected: is_shown }))
             v.decorative()
         }
         text(mut v, "words", words, TEXT, if is_shown { BOLD } else { PLAIN }, p.ink)
@@ -239,17 +239,17 @@ priv fn sound_list(s: State, p: Palette, after: pomodoro.Ending, mut v: ui.View<
 /// A line in the list. The one after the last sound asks for a file.
 priv fn listed_sound(s: State, p: Palette, all: [pomodoro.Sound], at: u64, wide: f32, high: f32, mut v: ui.View<Msg>) {
     let sound: Option<pomodoro.Sound> = if at < all.len { .Some(all[at]) } else { .None }
-    let is_chosen = if s.sounds is .Some(after) { sound == .Some(s.settings.sound(after)) } else { false }
-    let ground = if is_chosen { rgb(BLOOD) } else { p.raised }
-    let under = if is_chosen { ground } else { p.under }
+    let is_selected = if s.sounds is .Some(after) { sound == .Some(s.settings.sound(after)) } else { false }
+    let ground = if is_selected { rgb(BLOOD) } else { p.raised }
+    let under = if is_selected { ground } else { p.under }
     let look = v.style(ui.Style { bg: .Some(ground), hover_bg: .Some(under), pressed_bg: .Some(under), radius: 6.0 })
     v.row("sound$at", ui.Box { style: look, w: .Fixed { pt: wide }, h: .Fixed { pt: high }, align: .Center, pad: ui.Insets.xy(9.0, 0.0) }) { mut v =>
         v.on_click(if sound is .Some(one) { .Take(one) } else { .AskForSound })
         let words = if sound is .Some(one) { called(s, one, 26) } else { "choose a file…" }
         v.describe_label(words)
-        v.describe(ui.SELECTABLE | (if is_chosen { ui.SELECTED } else { 0u8 }), "")
+        v.describe(ui.SELECTABLE | (if is_selected { ui.SELECTED } else { 0u8 }), "")
         ring(s, p, wide, high, mut v, 0.0)
-        text(mut v, "word", words, TEXT, if is_chosen { BOLD } else { PLAIN }, if is_chosen { rgb(WHITE) } else { p.ink })
+        text(mut v, "word", words, TEXT, if is_selected { BOLD } else { PLAIN }, if is_selected { rgb(WHITE) } else { p.ink })
         v.decorative()
     }
     // The sounds of macOS stand in two columns, and everything else in one.
@@ -285,7 +285,7 @@ priv fn draw_preset(s: State, p: Palette, at: u64, mut v: ui.View<Msg>) {
         for part in pomodoro.PARTS { amount(s, p, rhythm, part, mut v) }
         v.space()
         v.row("foot", ui.Box { h: .Fixed { pt: 22.0 }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
-            if s.settings.presets().len > 1 { text_button(s, p, "delete", "delete this preset", TEXT, p.ink, .Delete(at), mut v) }
+            if s.settings.presets().len > 1 { text_button(s, p, "delete", "delete this preset", TEXT, p.ink, .DeletePreset(at), mut v) }
             trouble(s, p, mut v)
         }
     }

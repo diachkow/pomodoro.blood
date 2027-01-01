@@ -14,7 +14,7 @@ test "an update keeps the presets of an older version" {
             provide { pomodoro.Storage.File(".") } {
                 let settings = pomodoro.Storage.load()?
                 assert settings.presets().len == 2
-                assert settings.preset().rhythm == pomodoro.Rhythm.new(11, 3, 20, 2)
+                assert settings.selected_preset().rhythm == pomodoro.Rhythm.new(11, 3, 20, 2)
             }
         }
     }

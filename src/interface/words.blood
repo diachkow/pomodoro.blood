@@ -3,7 +3,7 @@ namespace pomodoro.interface
 
 /// What is left, as `16:24`. A second that has begun still counts.
 priv fn time_left(s: State) -> str {
-    let left = if s.timer is .Idle { s.settings.preset().rhythm.get(.Focus).to_i64() * 60 } else { seconds_left(s) }
+    let left = if s.timer is .Idle { s.settings.selected_preset().rhythm.get(.Focus).to_i64() * 60 } else { seconds_left(s) }
     "${two(left / 60)}:${two(left % 60)}"
 }
 
@@ -22,9 +22,9 @@ priv fn is_break(s: State) -> bool { if s.timer.interval() is .Some(i) { !(i.kin
 /// What is going on, under the time.
 priv fn status_line(s: State) -> str {
     match s.timer {
-        .Idle => if s.could_not_save { "could not save settings" } else { "then ${s.settings.preset().rhythm.get(.ShortBreak)} min of rest" }
+        .Idle => if s.could_not_save { "could not save settings" } else { "then ${s.settings.selected_preset().rhythm.get(.ShortBreak)} min of rest" }
         .Running { interval, .. } => {
-            let what = if is_break(s) { "rest" } else { "${s.doing ?? "focus"} ${interval.round}/${interval.rhythm.get(.Rounds)}" }
+            let what = if is_break(s) { "rest" } else { "${s.running_name ?? "focus"} ${interval.round}/${interval.rhythm.get(.Rounds)}" }
             "$what until ${time_in(s, s.timer.left(s.now))}"
         }
         .Paused { .. } => if s.timer.is_waiting() { if is_break(s) { "time for a break" } else { "the break is over" } } else { "paused" }
@@ -35,7 +35,7 @@ priv fn status_line(s: State) -> str {
 priv fn spoken(s: State) -> str {
     let left = seconds_left(s)
     match s.timer {
-        .Idle => "${s.settings.preset().rhythm.get(.Focus)} minutes"
+        .Idle => "${s.settings.selected_preset().rhythm.get(.Focus)} minutes"
         .Running { .. } | .Paused { .. } => "${if is_break(s) { "Rest" } else { "Focus" }}, ${left / 60} minutes ${left % 60} seconds left"
     }
 }
@@ -58,7 +58,7 @@ priv fn main_button_label(s: State) -> str {
 /// What a notification says about the interval that just ended.
 priv fn notification(s: State, ended: pomodoro.Interval) -> (str, str, Option<pomodoro.Offer>) {
     if !(ended.kind is .Focus) {
-        return ("The break is over", "Next: ${s.doing ?? ended.rhythm.pair()}", if s.timer.is_waiting() { .Some(.Start) } else { .None })
+        return ("The break is over", "Next: ${s.running_name ?? ended.rhythm.pair()}", if s.timer.is_waiting() { .Some(.Start) } else { .None })
     }
     let minutes = ended.next().length() / 60_000_000_000
     match s.timer {

@@ -119,7 +119,7 @@ priv fn moon(matter: Matter, dark: bool) -> Picture {
 }
 
 /// A small moon for a preset, `cells` wide. An hour is a full one: first the focus, then the break.
-priv fn small_moon(rhythm: pomodoro.Rhythm, is_chosen: bool, cells: u64, dark: bool) -> Picture {
+priv fn small_moon(rhythm: pomodoro.Rhythm, is_selected: bool, cells: u64, dark: bool) -> Picture {
     let size = cells.to_f32() * CELL
     let radius = size / 2.0 - 1.0
     // One cell wide, whatever the size.
@@ -134,8 +134,8 @@ priv fn small_moon(rhythm: pomodoro.Rhythm, is_chosen: bool, cells: u64, dark: b
         let from_center = x * x + y * y
         if from_center > 1.0 { return .None }
         let z = std.f32.sqrt(1.0 - from_center)
-        if z * cos - x * sin > 0.0 { return .Some(Light { value: 0.62, matter: if is_chosen { .Red } else { .Bone } }) }
-        if z * break_cos - x * break_sin > 0.0 { return .Some(Light { value: 0.9, matter: if is_chosen { .Bone } else { .Gone } }) }
+        if z * cos - x * sin > 0.0 { return .Some(Light { value: 0.62, matter: if is_selected { .Red } else { .Bone } }) }
+        if z * break_cos - x * break_sin > 0.0 { return .Some(Light { value: 0.9, matter: if is_selected { .Bone } else { .Gone } }) }
         if from_center > rim * rim { .Some(Light { value: 0.8, matter: .Gone }) } else { .None }
     }
 }

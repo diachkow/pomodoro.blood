@@ -138,7 +138,7 @@ priv fn draw_preset_menu(s: State, p: Palette, menu: PresetMenu, mut v: ui.View<
         v.col("menu", ui.Box { style: look, w: .Fixed { pt: MENU_WIDTH }, h: .Hug, pad: ui.Insets.all(4.0) }) { mut v =>
             command(s, p, "edit", "", MENU_WIDTH - 8.0, p.raised, false, .OpenSettings(.Preset(at)), mut v)
             v.on_key(.Down, ui.Mods {}, .Reach(.Delete))
-            command(s, p, "delete", "", MENU_WIDTH - 8.0, p.raised, s.settings.presets().len < 2, .Delete(at), mut v)
+            command(s, p, "delete", "", MENU_WIDTH - 8.0, p.raised, s.settings.presets().len < 2, .DeletePreset(at), mut v)
             v.on_key(.Up, ui.Mods {}, .Reach(.Edit))
         }
     }
@@ -164,7 +164,7 @@ priv fn is_dragged(s: State, at: u64) -> bool { if s.drag is .Some(drag) { drag.
 /// A preset as a line: its moon, its name, and how long if the name doesn't say it.
 priv fn preset_row(s: State, p: Palette, preset: pomodoro.Preset, at: u64, mut v: ui.View<Msg>) {
     let tag = s.tags[at]
-    let is_chosen = at == s.settings.chosen()
+    let is_selected = at == s.settings.selected()
     // The others make room while you drag one over them.
     let place = if s.drag is .Some(drag) && drag.is_held { pomodoro.moved_to(at, drag.from_, drag.to) } else { at }
     let y = v.spring("y$tag", place.to_f32() * ROW, motion.REFLOW)
@@ -180,7 +180,7 @@ priv fn preset_row(s: State, p: Palette, preset: pomodoro.Preset, at: u64, mut v
         })
         let box = ui.Box { style: look, w: .Fixed { pt: ROW_WIDTH }, h: .Fixed { pt: ROW }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0), gap: 9.0 }
         v.row("preset", box) { mut v =>
-            v.on_click(.Pick(at))
+            v.on_click(.SelectPreset(at))
             v.on_drag { e =>
                 match e.kind {
                     .Start => .Some(.Grab(at))
@@ -193,13 +193,13 @@ priv fn preset_row(s: State, p: Palette, preset: pomodoro.Preset, at: u64, mut v
             v.on_key(.Down, ui.Mods { opt: true }, .Shift { at, down: true })
             let length = "${preset.rhythm.get(.Focus)} minutes, then ${preset.rhythm.get(.ShortBreak)}"
             v.describe_label(if preset.own_name() is .Some(name) { "$name, $length" } else { length })
-            v.describe(ui.SELECTABLE | (if is_chosen { ui.SELECTED } else { 0u8 }), "")
+            v.describe(ui.SELECTABLE | (if is_selected { ui.SELECTED } else { 0u8 }), "")
             v.on_key(.Enter, ui.Mods { ctrl: true }, .OpenPresetMenu(PresetMenu { at }))
             ring(s, p, ROW_WIDTH, ROW, mut v, 0.0)
             let side = LISTED.to_f32() * CELL
-            v.image("moon", ui.Size { w: side, h: side }, picture(s.popover_pictures, .Listed { tag, is_chosen }))
+            v.image("moon", ui.Size { w: side, h: side }, picture(s.popover_pictures, .Listed { tag, is_selected }))
             v.decorative()
-            text(mut v, "name", preset.name(), TEXT, if is_chosen { BOLD } else { PLAIN }, p.ink)
+            text(mut v, "name", preset.name(), TEXT, if is_selected { BOLD } else { PLAIN }, p.ink)
             v.decorative()
             v.space()
             if preset.own_name() is .Some(_) {

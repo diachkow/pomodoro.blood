@@ -71,7 +71,7 @@ priv fn written(s: Settings) -> str {
         .Some(Saved.Keys { code: k.code(), ctrl: k.held().ctrl, opt: k.held().opt, shift: k.held().shift, cmd: k.held().cmd })
     } else { .None }
     std.json.encode(Saved {
-        presets, chosen: s.chosen(), shows_time: !(s.time is .Nothing), only_minutes: s.time is .Minutes
+        presets, chosen: s.selected(), shows_time: !(s.time is .Nothing), only_minutes: s.time is .Minutes
         starts_rest: s.habits.starts_break, starts_focus: s.habits.starts_focus
         rings: !(s.sound(.Focus) is .Silence && s.sound(.Break) is .Silence)
         after_focus: word_of(s.sound(.Focus)), after_rest: word_of(s.sound(.Break)), own_sound: s.own_sound.clone()

@@ -21,7 +21,7 @@ pub struct State {
     pub settings: pomodoro.Settings
     pub timer: pomodoro.Timer = .Idle
     /// The name of the preset that the timer was started with, if you gave it one.
-    pub doing: Option<str> = .None
+    pub running_name: Option<str> = .None
     /// As of the last look at the clock.
     pub now: std.time.Timestamp
     /// Seconds from UTC to the clock on the wall.
@@ -113,8 +113,8 @@ pub enum Msg {
     Skip
     Stop
     /// The preset at this place.
-    Pick(u64)
-    Add
+    SelectPreset(u64)
+    AddPreset
     Step { part: pomodoro.Part, more: bool }
     /// The same, over and over, until `LetGo`.
     Hold { part: pomodoro.Part, more: bool }
@@ -138,7 +138,7 @@ pub enum Msg {
     ClosePresetMenu
     Reach(Goal)
     /// The preset at this place.
-    Delete(u64)
+    DeletePreset(u64)
     /// Opens the settings window on this page.
     OpenSettings(Page)
     Flip(Switch)
@@ -180,7 +180,7 @@ pub fn State.is_on(s: State, which: Switch) -> bool {
     }
 }
 
-pub fn State.has_chosen(s: State, choice: Choice) -> bool {
+pub fn State.is_selected(s: State, choice: Choice) -> bool {
     match choice {
         .Moon { is_red } => s.settings.is_red == is_red
         .Time(time) => s.settings.time == time
@@ -224,8 +224,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             s.timer = .Idle
             pomodoro.Notices.clear()
         }
-        .Pick(at) => pick(mut s, at)
-        .Add => if s.settings.has_room() {
+        .SelectPreset(at) => select_preset(mut s, at)
+        .AddPreset => if s.settings.has_room() {
             for tag in 0..pomodoro.MOST_PRESETS { if !s.tags.contains(tag) {
                 s.tags.push(tag)
                 break
@@ -294,7 +294,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             s.drag = .Some(Drag { dy, to, is_held: drag.is_held || dy.abs() > 4.0, ..drag })
         }
         .Drop => {
-            if s.drag is .Some(drag) { if drag.is_held { reorder(mut s, drag.from_, drag.to) } else { pick(mut s, drag.from_) } }
+            if s.drag is .Some(drag) { if drag.is_held { reorder(mut s, drag.from_, drag.to) } else { select_preset(mut s, drag.from_) } }
             s.drag = .None
             s.presses += 1
         }
@@ -310,7 +310,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .ClosePresetMenu => s.preset_menu = .None
         .Reach(goal) => if s.preset_menu is .Some(_) || s.sounds is .Some(_) { cmds.focus(id_of(s, goal)) }
-        .Delete(at) => {
+        .DeletePreset(at) => {
             s.preset_menu = .None
             if s.tags.len() > 1 {
                 s.tags = [s.tags[each] for each in 0..s.tags.len() if each != at]
@@ -444,7 +444,7 @@ priv fn fill_name(mut s: State) {
 }
 
 /// The preset on the page of a preset.
-priv fn edited(s: State) -> pomodoro.Preset { if s.page is .Some(.Preset(at)) { s.settings.presets()[at].clone() } else { s.settings.preset() } }
+priv fn edited(s: State) -> pomodoro.Preset { if s.page is .Some(.Preset(at)) { s.settings.presets()[at].clone() } else { s.settings.selected_preset() } }
 
 /// Changes that one. The timer goes on with what it started with.
 priv fn change_preset(mut s: State, move preset: pomodoro.Preset) needs { pomodoro.Storage } {
@@ -490,8 +490,8 @@ priv fn step(mut s: State, part: pomodoro.Part, more: bool) needs { pomodoro.Sto
     fill(mut s, part)
 }
 
-priv fn pick(mut s: State, at: u64) needs { pomodoro.Storage } {
-    s.settings.choose(at)
+priv fn select_preset(mut s: State, at: u64) needs { pomodoro.Storage } {
+    s.settings.select(at)
     save(mut s)
 }
 
@@ -523,8 +523,8 @@ priv fn pass_time(mut s: State) needs { pomodoro.Notices, pomodoro.Storage, std.
 
 priv fn toggle(mut s: State) needs { pomodoro.Notices } {
     if s.timer is .Idle {
-        s.timer = pomodoro.Timer.start(s.settings.preset().rhythm, s.now)
-        s.doing = s.settings.preset().own_name()
+        s.timer = pomodoro.Timer.start(s.settings.selected_preset().rhythm, s.now)
+        s.running_name = s.settings.selected_preset().own_name()
         // Now you know what for.
         if s.settings.notifies { pomodoro.Notices.ask() }
     } else { s.timer = s.timer.toggle(s.now) }

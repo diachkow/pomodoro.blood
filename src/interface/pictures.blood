@@ -5,7 +5,7 @@ namespace pomodoro.interface
 @derive(Copy, Eq)
 priv enum Subject {
     Moon { is_red: bool, dark: bool }
-    Small { rhythm: pomodoro.Rhythm, is_chosen: bool, cells: u64, dark: bool }
+    Small { rhythm: pomodoro.Rhythm, is_selected: bool, cells: u64, dark: bool }
     /// For so many letters.
     Stamp { letters: u64, is_red: bool, is_hovered: bool, dark: bool }
 }
@@ -21,7 +21,7 @@ priv enum Slot {
     /// The preset being changed.
     Edited
     /// Goes by its tag, so that it keeps its picture wherever you drag it.
-    Listed { tag: u64, is_chosen: bool }
+    Listed { tag: u64, is_selected: bool }
     Stamp { word: Word, is_red: bool, is_hovered: bool }
 }
 
@@ -47,7 +47,7 @@ priv fn place(slot: Slot) -> u64 {
     match slot {
         .Moon => 0
         .Edited => 1
-        .Listed { tag, is_chosen } => 2 + 2 * tag + (if is_chosen { 1 } else { 0 })
+        .Listed { tag, is_selected } => 2 + 2 * tag + (if is_selected { 1 } else { 0 })
         .Stamp { word, is_red, is_hovered } => {
             2 + 2 * pomodoro.MOST_PRESETS + 4 * letters(word) + (if is_red { 2 } else { 0 }) + (if is_hovered { 1 } else { 0 })
         }
@@ -65,7 +65,7 @@ priv fn width_of_stamp(letters: u64) -> f32 { letters.to_f32() * TEXT * LETTER +
 priv fn Subject.engrave(subject: Subject) -> Picture {
     match subject {
         .Moon { is_red, dark } => moon(if is_red { .Red } else { .Bone }, dark)
-        .Small { rhythm, is_chosen, cells, dark } => small_moon(rhythm, is_chosen, cells, dark)
+        .Small { rhythm, is_selected, cells, dark } => small_moon(rhythm, is_selected, cells, dark)
         .Stamp { letters, is_red, is_hovered, dark } => stamp(width_of_stamp(letters), BUTTON.to_f32(), stamp_ink(is_red, is_hovered, dark))
     }
 }
@@ -88,7 +88,7 @@ priv fn settings_subjects(s: State) -> Vec<(Slot, Subject)> {
     let dark = s.looks.dark
     let wanted = listed(s)
     wanted.push((.Moon, .Moon { is_red: true, dark }))
-    wanted.push((.Edited, .Small { rhythm: edited(s).rhythm, is_chosen: true, cells: EDITED, dark }))
+    wanted.push((.Edited, .Small { rhythm: edited(s).rhythm, is_selected: true, cells: EDITED, dark }))
     wanted
 }
 
@@ -97,9 +97,9 @@ priv fn listed(s: State) -> Vec<(Slot, Subject)> {
     let wanted: Vec<(Slot, Subject)> = []
     let at: u64 = 0
     for preset in s.settings.presets() {
-        for is_chosen in [false, true] {
-            let moon = Subject.Small { rhythm: preset.rhythm, is_chosen, cells: LISTED, dark: s.looks.dark }
-            wanted.push((.Listed { tag: s.tags[at], is_chosen }, moon))
+        for is_selected in [false, true] {
+            let moon = Subject.Small { rhythm: preset.rhythm, is_selected, cells: LISTED, dark: s.looks.dark }
+            wanted.push((.Listed { tag: s.tags[at], is_selected }, moon))
         }
         at += 1
     }
