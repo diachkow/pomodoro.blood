@@ -85,8 +85,8 @@ priv fn item(s: State, p: Palette, key: str, words: str, is_shown: bool, page: P
 priv fn draw_general(s: State, p: Palette, mut v: ui.View<Msg>) {
     v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(20.0, 64.0, 20.0, 16.0) }) { mut v =>
         shortcut(s, p, mut v)
-        switch(s, p, "auto-start breaks", .StartsBreak, mut v)
-        switch(s, p, "auto-start focus", .StartsFocus, mut v)
+        switch(s, p, "auto-start breaks", .AutoStartBreaks, mut v)
+        switch(s, p, "auto-start focus", .AutoStartFocus, mut v)
         if s.notices_off && s.settings.notifies { not_allowed(s, p, mut v) } else { switch(s, p, "notifications", .Notifies, mut v) }
         one_of(s, p, "moon in the menu bar", [("plain", .Moon { is_red: false }), ("red", .Moon { is_red: true })], mut v)
         one_of(s, p, "time in the menu bar", [("off", .Time(.Nothing)), ("min", .Time(.Minutes)), ("sec", .Time(.Seconds))], mut v)

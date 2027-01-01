@@ -19,7 +19,7 @@ pub enum Timer {
 
 /// What starts without you.
 @derive(Copy, Eq)
-pub struct Habits { pub starts_break: bool, pub starts_focus: bool }
+pub struct AutoStart { pub breaks: bool, pub focus: bool }
 
 /// An interval that is over by more than this ended while the Mac slept, in nanoseconds.
 priv const SLEPT: i64 = 60_000_000_000
@@ -85,14 +85,14 @@ pub fn Timer.skip(t: Timer, now: std.time.Timestamp) -> Timer {
 
 /// Call it at the end of an interval, and as often as you like before. Gives what ended, if something did. Then `t` is what
 /// comes after it.
-pub fn Timer.advance(mut t: Timer, habits: Habits, now: std.time.Timestamp) -> Option<Interval> {
+pub fn Timer.advance(mut t: Timer, auto_start: AutoStart, now: std.time.Timestamp) -> Option<Interval> {
     let .Running { interval, ends } = t else { return .None }
     // Somebody set the clock back. It must not take longer than it should.
     if ends.ns - now.ns > interval.length() { t = run(interval, now) }
     if now.ns < ends.ns { return .None }
     let next = interval.next()
     if interval.kind is .Focus {
-        if !habits.starts_break {
+        if !auto_start.breaks {
             t = wait(next)
             return .Some(interval)
         }
@@ -105,6 +105,6 @@ pub fn Timer.advance(mut t: Timer, habits: Habits, now: std.time.Timestamp) -> O
         return .Some(next)
     }
     // Nobody focuses while the Mac sleeps.
-    t = if habits.starts_focus && now.ns - ends.ns < SLEPT { run(next, now) } else { wait(next) }
+    t = if auto_start.focus && now.ns - ends.ns < SLEPT { run(next, now) } else { wait(next) }
     .Some(interval)
 }

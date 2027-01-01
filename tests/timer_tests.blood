@@ -4,7 +4,7 @@ namespace pomodoro_tests
 test "an interval ends once it ran for exactly its length, however often it was paused" {
     verify.property(seed: 3, trials: 400) { mut t =>
         let rhythm = pomodoro.Rhythm.new(t.pick(61), t.pick(31), t.pick(61), t.pick(9))
-        let habits = pomodoro.Habits { starts_break: t.pick(2) == 0, starts_focus: t.pick(2) == 0 }
+        let auto_start = pomodoro.AutoStart { breaks: t.pick(2) == 0, focus: t.pick(2) == 0 }
         let now = std.time.Timestamp { ns: 1_798_600_000_000_000_000 }
         let timer = pomodoro.Timer.start(rhythm, now)
         for _ in 0..t.pick(4) { timer = timer.skip(now) }
@@ -17,7 +17,7 @@ test "an interval ends once it ran for exactly its length, however often it was 
             let is_running = timer is .Running { .. }
             now = std.time.Timestamp { ns: now.ns + step }
             if is_running { ran += step }
-            let ended = timer.advance(habits, now)
+            let ended = timer.advance(auto_start, now)
             if ran < interval.length() { is_right = is_right && ended is .None && timer.left(now) == interval.length() - ran } else {
                 is_right = is_right && ended is .Some(_)
                 break

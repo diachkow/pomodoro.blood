@@ -72,7 +72,7 @@ priv fn written(s: Settings) -> str {
     } else { .None }
     std.json.encode(Saved {
         presets, chosen: s.selected(), shows_time: !(s.time is .Nothing), only_minutes: s.time is .Minutes
-        starts_rest: s.habits.starts_break, starts_focus: s.habits.starts_focus
+        starts_rest: s.auto_start.breaks, starts_focus: s.auto_start.focus
         rings: !(s.sound(.Focus) is .Silence && s.sound(.Break) is .Silence)
         after_focus: word_of(s.sound(.Focus)), after_rest: word_of(s.sound(.Break)), own_sound: s.own_sound.clone()
         notifies: s.notifies, is_red: s.is_red, keys
@@ -84,7 +84,7 @@ priv fn read(text: str) -> Settings fails { std.json.Bad } {
     let presets = [Preset.new(p.name, Rhythm.new(p.focus, p.rest, p.long_rest, p.rounds)) for p in saved.presets]
     let s = Settings.new().with_presets(move presets, saved.chosen)
     s.time = if !saved.shows_time { .Nothing } else if saved.only_minutes { .Minutes } else { .Seconds }
-    s.habits = Habits { starts_break: saved.starts_rest, starts_focus: saved.starts_focus }
+    s.auto_start = AutoStart { breaks: saved.starts_rest, focus: saved.starts_focus }
     s.set_sound(.Focus, if saved.rings { sound_of(saved.after_focus) } else { .Silence })
     s.set_sound(.Break, if saved.rings { sound_of(saved.after_rest) } else { .Silence })
     s.own_sound = saved.own_sound.clone()

@@ -10,7 +10,7 @@ pub enum Page { General, Sounds, Preset(u64), About }
 
 /// What is on or off in the settings.
 @derive(Copy, Eq)
-pub enum Switch { StartsBreak, StartsFocus, Notifies, AtLogin }
+pub enum Switch { AutoStartBreaks, AutoStartFocus, Notifies, AtLogin }
 
 /// One of several in the settings.
 @derive(Copy, Eq)
@@ -173,8 +173,8 @@ pub fn State.new(looks: pomodoro.desktop.Looks, move settings: pomodoro.Settings
 
 pub fn State.is_on(s: State, which: Switch) -> bool {
     match which {
-        .StartsBreak => s.settings.habits.starts_break
-        .StartsFocus => s.settings.habits.starts_focus
+        .AutoStartBreaks => s.settings.auto_start.breaks
+        .AutoStartFocus => s.settings.auto_start.focus
         .Notifies => s.settings.notifies
         .AtLogin => s.opens_at_login
     }
@@ -514,7 +514,7 @@ priv fn pass_time(mut s: State) needs { pomodoro.Notices, pomodoro.Storage, std.
     s.now = std.sys.Clock.wall()
     // Without a time zone it is the time of UTC, which is still better than none.
     s.zone = std.sys.Clock.zone_offset(s.now) ?? 0
-    let .Some(ended) = s.timer.advance(s.settings.habits, s.now) else { return }
+    let .Some(ended) = s.timer.advance(s.settings.auto_start, s.now) else { return }
     play(s, if ended.kind is .Focus { .Focus } else { .Break })
     if !s.settings.notifies { return }
     let (title, text, offer) = notification(s, ended)
@@ -539,8 +539,8 @@ priv fn skip(mut s: State) needs { pomodoro.Notices } {
 priv fn flip(mut s: State, which: Switch) needs { pomodoro.Notices, pomodoro.Storage, pomodoro.desktop.AtLogin } {
     let on = !s.is_on(which)
     match which {
-        .StartsBreak => s.settings.habits.starts_break = on
-        .StartsFocus => s.settings.habits.starts_focus = on
+        .AutoStartBreaks => s.settings.auto_start.breaks = on
+        .AutoStartFocus => s.settings.auto_start.focus = on
         .Notifies => {
             s.settings.notifies = on
             pomodoro.Notices.clear()
