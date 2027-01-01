@@ -124,10 +124,12 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
         let kept = std.path.join(folder, "sound")
         try {
             let name = std.path.file_name(file)?
-            let copy = std.path.join(kept, name)
+            // First next to the others: macOS takes `Bell.wav` and `bell.wav` for the same file, and yours may be the copy itself.
+            let copy = std.path.join(folder, "new-sound")
             std.sys.Fs.make_dir_all(kept)?
-            if file != copy { let _ = std.sys.Fs.copy_file(file, copy)? }
-            for entry in std.sys.Fs.list(kept)? { if entry.name != name { std.sys.Fs.remove(std.path.join(kept, entry.name))? } }
+            let _ = std.sys.Fs.copy_file(file, copy)?
+            for entry in std.sys.Fs.list(kept)? { std.sys.Fs.remove(std.path.join(kept, entry.name))? }
+            std.sys.Fs.rename(copy, std.path.join(kept, name))?
             name
         } catch {
             std.sys.IoError { kind, .. } => fail could_not("copy the sound", kind)
