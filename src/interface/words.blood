@@ -28,7 +28,7 @@ priv fn is_break(s: State) -> bool { if s.timer.interval() is .Some(i) { !(i.kin
 /// What is going on, under the time.
 priv fn status_line(s: State) -> str {
     match s.timer {
-        .Idle => if s.could_not_save { "could not save settings" } else { then(s.settings.selected_preset()) }
+        .Idle => if s.saved is .Err(_) { "could not save settings" } else { then(s.settings.selected_preset()) }
         .Running { interval, .. } => {
             let what = if is_break(s) { "break" } else { "${s.running_name ?? "focus"} ${interval.round}/${interval.rhythm.get(.Rounds)}" }
             "$what until ${time_in(s, s.timer.left(s.now))}"

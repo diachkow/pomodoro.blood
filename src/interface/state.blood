@@ -26,19 +26,17 @@ pub struct State {
     /// Both in nanoseconds.
     priv ran: u64 = 0
     priv last_look: u64 = 0
-    /// As of when its page opened, or the last interval ended. `.None` if the history can't be read.
-    pub statistics: Option<pomodoro.Statistics> = .None
-    /// The last interval is missing in the history.
-    pub could_not_add: bool = false
-    /// The page asks whether you really want to clear them.
-    pub asks_to_clear: bool = false
-    pub could_not_clear: bool = false
+    /// As of when its page opened, or the last interval ended. Or why the history can't be read.
+    pub statistics: Result<pomodoro.Statistics, pomodoro.Problem> = .Err(pomodoro.Problem { reason: "history not read yet" })
+    /// Whether the last interval is in the history.
+    pub recorded: Result<(), pomodoro.Problem> = .Ok(())
+    pub clearing: Clearing = .No
     /// What the settings window shows, if it is open.
     pub page: Option<Page> = .None
     /// The settings window should come to the front.
     pub brings_settings_to_front: bool = false
-    /// The last change. The popover and the settings say so until one can be saved again.
-    pub could_not_save: bool = false
+    /// How saving the last change went. The popover and the settings show a problem until one can be saved again.
+    pub saved: Result<(), pomodoro.Problem> = .Ok(())
     pub is_popover_open: bool = false
     pub popover_at: pomodoro.desktop.Corner = pomodoro.desktop.Corner {}
     pub opens_at_login: bool
@@ -54,8 +52,8 @@ pub struct State {
     pub sound_list: Option<pomodoro.Ending> = .None
     /// What you are choosing a file for.
     priv asked_after: pomodoro.Ending = .Focus
-    /// The file you chose isn't a sound, or couldn't be copied.
-    pub is_file_unusable: bool = false
+    /// Whether the file you chose could be used.
+    pub own_sound: Result<(), pomodoro.Problem> = .Ok(())
     /// You didn't allow notifications.
     pub notifications_off: bool = false
     /// Where the keyboard is, if that is worth a ring.
@@ -82,6 +80,14 @@ pub struct State {
     priv left: u64 = 0
     /// The popover had the keyboard since it opened, so losing it means you left.
     priv had_keyboard: bool = false
+}
+
+/// Where you are in clearing the statistics.
+pub enum Clearing {
+    No
+    /// The page asks whether you really want to.
+    Asking
+    Failed(pomodoro.Problem)
 }
 
 /// A preset on its way to another place. Until `is_held`, it may still be a click.
@@ -295,7 +301,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             if menu.corner is .None { cmds.after(std.time.millis(40), .Reach(command_id("edit"))) }
         }
         .ClosePresetMenu => s.preset_menu = .None
-        .Reach(id) => if s.preset_menu is .Some(_) || s.sound_list is .Some(_) || s.asks_to_clear { cmds.focus(id) }
+        .Reach(id) => if s.preset_menu is .Some(_) || s.sound_list is .Some(_) || s.clearing is .Asking { cmds.focus(id) }
         .DeletePreset(at) => {
             s.preset_menu = .None
             if s.tags.len() > 1 {
@@ -313,7 +319,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         .Change(to) => change(mut s, to)
         .OpenSoundList(after) => {
             s.sound_list = .Some(after)
-            s.is_file_unusable = false
+            s.own_sound = .Ok(())
             // If a key opened it, a key will choose, beginning with the one you have. It has to be drawn first.
             if !s.ring.is_none() { cmds.after(std.time.millis(40), .Reach(sound_id(s.settings.sound(after).index()))) }
         }
@@ -339,16 +345,19 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .StopRecording => stop_recording(mut s)
         .AskToClear(asks) => {
-            s.asks_to_clear = asks
-            s.could_not_clear = false
+            s.clearing = if asks { .Asking } else { .No }
             // If a key asked, a key will answer, beginning with the harmless one. It has to be drawn first.
             if asks && !s.ring.is_none() { cmds.after(std.time.millis(40), .Reach(ui.key("window").child("page").child("foot").child("cancel"))) }
         }
-        .ClearStatistics => if s.asks_to_clear {
-            s.asks_to_clear = false
-            s.could_not_clear = try { pomodoro.Storage.clear_history()?; false } catch { pomodoro.Problem { .. } => true }
-            // What was missing in it is gone as well.
-            if !s.could_not_clear { s.could_not_add = false }
+        .ClearStatistics => if s.clearing is .Asking {
+            match try pomodoro.Storage.clear_history() {
+                .Ok(_) => {
+                    s.clearing = .No
+                    // What was missing in it is gone as well.
+                    s.recorded = .Ok(())
+                }
+                .Err(problem) => s.clearing = .Failed(problem)
+            }
             count(mut s)
         }
         .Visit(link) => pomodoro.desktop.Desktop.visit(link)
@@ -364,10 +373,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
     }
     if s.page is .None { s.hold = .None }
     if s.page != .Some(.Sounds) { s.sound_list = .None }
-    if s.page != .Some(.Statistics) {
-        s.asks_to_clear = false
-        s.could_not_clear = false
-    }
+    if s.page != .Some(.Statistics) { s.clearing = .No }
     if s.page != .Some(.General) { stop_recording(mut s) }
 }
 
@@ -388,14 +394,18 @@ priv fn play(s: State, after: pomodoro.Ending) needs { pomodoro.Notifications, p
 
 /// Takes a file of your own, if it can be played.
 priv fn use_own_sound(mut s: State, file: str) needs { pomodoro.Notifications, pomodoro.Storage } {
-    s.is_file_unusable = !pomodoro.Notifications.play(file)
-    if s.is_file_unusable { return }
-    s.settings.own_sound = try { .Some(pomodoro.Storage.keep_own_sound(file)?) } catch {
-        pomodoro.Problem { .. } => {
-            s.is_file_unusable = true
+    if !pomodoro.Notifications.play(file) {
+        s.own_sound = .Err(pomodoro.Problem { reason: "that file can't be played" })
+        return
+    }
+    match try pomodoro.Storage.keep_own_sound(file) {
+        .Ok(name) => s.settings.own_sound = .Some(name)
+        .Err(problem) => {
+            s.own_sound = .Err(problem)
             return
         }
     }
+    s.own_sound = .Ok(())
     s.settings.set_sound(s.asked_after, .Own)
     save(mut s)
 }
@@ -455,16 +465,16 @@ priv fn open_settings(mut s: State, page: Page) needs { pomodoro.Storage, pomodo
 priv fn count(mut s: State) needs { pomodoro.Storage, pomodoro.desktop.Desktop } {
     if s.page != .Some(.Statistics) { return }
     let (day, first_weekday) = ((s.now.ns / 1_000_000_000 + s.zone) / 86_400, pomodoro.desktop.Desktop.first_weekday().to_u64())
-    s.statistics = try { .Some(pomodoro.Statistics.new(pomodoro.Storage.history()?, day, first_weekday)) } catch {
-        // The page says so.
-        pomodoro.Problem { .. } => .None
+    s.statistics = match try pomodoro.Storage.history() {
+        .Ok(history) => .Ok(pomodoro.Statistics.new(history, day, first_weekday))
+        .Err(problem) => .Err(problem)
     }
 }
 
 priv fn show_page(mut s: State, page: Page) {
     s.page = .Some(page)
     s.sound_list = .None
-    s.is_file_unusable = false
+    s.own_sound = .Ok(())
     s.typing = .None
     s.is_naming = false
     if page is .Preset(_) {
@@ -521,10 +531,7 @@ priv fn pass_time(mut s: State) needs { pomodoro.Notifications, pomodoro.Storage
 priv fn add_to_history(mut s: State, ended: pomodoro.Ended) needs { pomodoro.Storage, pomodoro.desktop.Desktop } {
     let entry = pomodoro.Entry.new(ended, s.ran, s.running_name.clone(), s.zone)
     s.ran = 0
-    s.could_not_add = try {
-        pomodoro.Storage.add_to_history(entry)?
-        false
-    } catch { pomodoro.Problem { .. } => true }
+    s.recorded = try pomodoro.Storage.add_to_history(entry)
     count(mut s)
 }
 
@@ -602,7 +609,7 @@ priv fn stop_recording(mut s: State) needs { pomodoro.desktop.Desktop, pomodoro.
 }
 
 priv fn save(mut s: State) needs { pomodoro.Storage } {
-    s.could_not_save = try { pomodoro.Storage.save(s.settings)?; false } catch { pomodoro.Problem { .. } => true }
+    s.saved = try pomodoro.Storage.save(s.settings)
 }
 
 priv fn open_popover(mut s: State) needs { pomodoro.desktop.Desktop } {

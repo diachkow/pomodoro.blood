@@ -12,21 +12,19 @@ priv const UNDER: f32 = 26.0
 
 priv fn draw_statistics(s: State, p: Palette, mut v: ui.View<Msg>) {
     v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(20.0, 24.0, 20.0, 16.0) }) { mut v =>
-        if s.statistics is .Some(found) {
+        if s.statistics is .Ok(found) {
             today(p, found, mut v)
             v.row("charts", ui.Box { h: .Hug, pad: sides(INSIDE, 18.0, INSIDE, 0.0) }) { mut v =>
                 week(p, found, mut v)
                 v.space()
                 month(s, p, found, mut v)
             }
-        } else {
-            v.row("trouble", ui.Box { h: .Hug, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
-                text(mut v, "words", "could not read your history", TEXT, PLAIN, p.red)
-            }
+        } else if s.statistics is .Err(problem) {
+            v.row("unreadable", ui.Box { h: .Hug, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v => trouble(p, problem, mut v) }
         }
         v.space()
         foot(s, p, mut v) { mut v =>
-            if s.asks_to_clear {
+            if s.clearing is .Asking {
                 // Not where you clicked, so that a second click by accident does nothing.
                 text(mut v, "question", "this can't be undone", TEXT, PLAIN, p.quiet)
                 v.spacer("before", .Fixed { pt: 24.0 }, .Fixed { pt: 1.0 })
@@ -34,9 +32,9 @@ priv fn draw_statistics(s: State, p: Palette, mut v: ui.View<Msg>) {
                 v.spacer("between", .Fixed { pt: 24.0 }, .Fixed { pt: 1.0 })
                 text_button(s, p, "cancel", "cancel", p.ink, .AskToClear(false), mut v)
                 v.key(.Escape, ui.Mods {}, .AskToClear(false))
-            } else if s.could_not_clear { text(mut v, "not cleared", "could not clear them", TEXT, PLAIN, p.red) }
-            else if s.could_not_add { text(mut v, "not added", "could not save the last interval", TEXT, PLAIN, p.red) }
-            else if s.statistics is .Some(found) && !found.is_empty {
+            } else if s.clearing is .Failed(problem) { trouble(p, problem, mut v) }
+            else if s.recorded is .Err(problem) { trouble(p, problem, mut v) }
+            else if s.statistics is .Ok(found) && !found.is_empty {
                 text_button(s, p, "clear statistics", "clear statistics", p.quiet, .AskToClear(true), mut v)
             }
         }

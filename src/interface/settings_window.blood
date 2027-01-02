@@ -130,7 +130,7 @@ priv fn draw_sounds(s: State, p: Palette, mut v: ui.View<Msg>) {
         v.col("lines", ui.Box { w: .Fill, h: .Fill, pad: sides(20.0, 64.0, 20.0, 16.0) }) { mut v =>
             for after in [pomodoro.Ending.Focus, .Break] { sound_line(s, p, after, mut v) }
             v.space()
-            foot(s, p, mut v) { mut v => if s.is_file_unusable { text(mut v, "no sound", "could not use that file", TEXT, PLAIN, p.red) } }
+            foot(s, p, mut v) { mut v => if s.own_sound is .Err(problem) { trouble(p, problem, mut v) } }
         }
         if s.sound_list is .Some(after) { sound_list(s, p, after, mut v) }
     }
@@ -209,12 +209,15 @@ priv fn listed_sound(s: State, p: Palette, after: pomodoro.Ending, at: u64, wide
     v.on_key(.Left, ui.Mods {}, .Reach(sound_id(at.saturating_sub(1))))
 }
 
-/// The last line of a page: what `body` draws, and at the right whether the last change isn't kept.
+priv fn trouble(p: Palette, problem: pomodoro.Problem, mut v: ui.View<Msg>) { text(mut v, "trouble", problem.reason, TEXT, PLAIN, p.red) }
+
+/// The last line of a page, which is what `body` draws, and above it why the last change isn't kept.
 priv fn foot(s: State, p: Palette, mut v: ui.View<Msg>, body: (mut ui.View<Msg>) -> ()) {
+    if s.saved is .Err(problem) {
+        v.row("not saved", ui.Box { h: .Fixed { pt: 22.0 }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v => trouble(p, problem, mut v) }
+    }
     v.row("foot", ui.Box { h: .Fixed { pt: 22.0 }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
         body(mut v)
-        v.space()
-        if s.could_not_save { text(mut v, "trouble", "could not save settings", TEXT, PLAIN, p.red) }
     }
 }
 

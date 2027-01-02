@@ -35,9 +35,8 @@ priv fn read(text: str) -> Settings fails { std.json.Bad } {
     s
 }
 
-priv fn could_not(what: str, kind: std.sys.IoKind) -> Problem {
-    Problem { reason: "could not $what: ${kind.message()}" }
-}
+/// The settings window has room for about 45 letters, so keep `what` short.
+priv fn problem(what: str, kind: std.sys.IoKind) -> Problem { Problem { reason: "$what: ${std.text.ascii_lower_str(kind.message())}" } }
 
 /// In `settings.json` in this folder, and next to it the history in `history.jsonl` and the sound in a folder `sound`.
 pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
@@ -47,10 +46,10 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
             if !std.sys.Fs.exists(file)? { return Settings.new() }
             read(std.sys.Fs.read_text(file)?)?
         } catch {
-            std.sys.IoError { kind, .. } => fail could_not("read your settings in $file", kind)
+            std.sys.IoError { kind, .. } => fail problem("could not read your settings in $file", kind)
             // Somebody wrote into it. Keep that, since the next change replaces the file.
             std.json.Bad { .. } | std.Malformed { .. } => {
-                std.sys.Fs.rename(file, "$file.broken") catch { std.sys.IoError { kind, .. } => fail could_not("read your settings in $file", kind) }
+                std.sys.Fs.rename(file, "$file.broken") catch { std.sys.IoError { kind, .. } => fail problem("could not read your settings in $file", kind) }
                 Settings.new()
             }
         }
@@ -60,7 +59,7 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
         try {
             std.sys.Fs.make_dir_all(folder)?
             std.sys.write_text(std.path.join(folder, "settings.json"), text)?
-        } catch { std.sys.IoError { kind, .. } => fail could_not("save your settings", kind) }
+        } catch { std.sys.IoError { kind, .. } => fail problem("settings not saved", kind) }
     }
     fn history() -> Vec<Entry> fails { Problem } {
         let file = std.path.join(folder, "history.jsonl")
@@ -73,7 +72,7 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
                 if entry.is_possible() { entries.push(move entry) }
             }
             entries
-        } catch { std.sys.IoError { kind, .. } => fail could_not("read your history", kind) }
+        } catch { std.sys.IoError { kind, .. } => fail problem("history not read", kind) }
     }
     fn add_to_history(entry: Entry) fails { Problem } {
         let file = std.path.join(folder, "history.jsonl")
@@ -87,11 +86,11 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
             let history = std.sys.Fs.open(file, .Append)?
             defer std.sys.Fs.close_quiet(move history)
             std.sys.Fs.write_all(history, line)?
-        } catch { std.sys.IoError { kind, .. } => fail could_not("save your history", kind) }
+        } catch { std.sys.IoError { kind, .. } => fail problem("interval not saved", kind) }
     }
     fn clear_history() fails { Problem } {
         let file = std.path.join(folder, "history.jsonl")
-        try { if std.sys.Fs.exists(file)? { std.sys.Fs.remove(file)? } } catch { std.sys.IoError { kind, .. } => fail could_not("clear your history", kind) }
+        try { if std.sys.Fs.exists(file)? { std.sys.Fs.remove(file)? } } catch { std.sys.IoError { kind, .. } => fail problem("history not cleared", kind) }
     }
     fn keep_own_sound(file: str) -> str fails { Problem } {
         let kept = std.path.join(folder, "sound")
@@ -105,7 +104,7 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
             std.sys.Fs.rename(copy, std.path.join(kept, name))?
             name
         } catch {
-            std.sys.IoError { kind, .. } => fail could_not("copy the sound", kind)
+            std.sys.IoError { kind, .. } => fail problem("sound not copied", kind)
             std.NotFound { .. } => fail Problem { reason: "that sound has no name" }
         }
     }
