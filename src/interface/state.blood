@@ -539,7 +539,11 @@ priv fn toggle(mut s: State) needs { pomodoro.Notifications } {
 }
 
 priv fn skip(mut s: State) needs { pomodoro.Notifications, pomodoro.Storage, pomodoro.desktop.Desktop } {
-    if s.timer.interval() is .Some(interval) { add_to_history(mut s, pomodoro.Ended { interval, at: s.now, outcome: .Skipped }) }
+    if s.timer.interval() is .Some(interval) {
+        // A focus that waits hasn't begun. But a break that waits is one you didn't take.
+        let never_began = s.timer is .Waiting { .. } && interval.kind is .Focus
+        if !never_began { add_to_history(mut s, pomodoro.Ended { interval, at: s.now, outcome: .Skipped }) }
+    }
     s.timer = s.timer.skip(s.now)
     pomodoro.Notifications.clear()
 }
