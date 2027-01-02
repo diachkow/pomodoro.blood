@@ -89,7 +89,8 @@ _Avoid_: preferences, editor
 
 **Statistics**:
 The page that shows your focus time: today with its finished rounds, this week, and this month.
-_Avoid_: stats, report, insights
+You can **clear** them, which deletes the history for good.
+_Avoid_: stats, report, insights; reset, clean
 
 **Notification**:
 What macOS shows when an interval ends, with a **button** that skips the break or starts what waits.

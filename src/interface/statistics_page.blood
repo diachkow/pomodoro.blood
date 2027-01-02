@@ -26,7 +26,19 @@ priv fn draw_statistics(s: State, p: Palette, mut v: ui.View<Msg>) {
         }
         v.space()
         foot(s, p, mut v) { mut v =>
-            if s.could_not_add { text(mut v, "not added", "could not save the last interval", TEXT, PLAIN, p.red) }
+            if s.asks_to_clear {
+                // Not where you clicked, so that a second click by accident does nothing.
+                text(mut v, "question", "this can't be undone", TEXT, PLAIN, p.quiet)
+                v.spacer("before", .Fixed { pt: 24.0 }, .Fixed { pt: 1.0 })
+                text_button(s, p, "clear", "clear all statistics, for good", p.red, .ClearStatistics, mut v)
+                v.spacer("between", .Fixed { pt: 24.0 }, .Fixed { pt: 1.0 })
+                text_button(s, p, "cancel", "cancel", p.ink, .AskToClear(false), mut v)
+                v.key(.Escape, ui.Mods {}, .AskToClear(false))
+            } else if s.could_not_clear { text(mut v, "not cleared", "could not clear them", TEXT, PLAIN, p.red) }
+            else if s.could_not_add { text(mut v, "not added", "could not save the last interval", TEXT, PLAIN, p.red) }
+            else if s.statistics is .Some(found) && !found.is_empty {
+                text_button(s, p, "clear statistics", "clear statistics", p.quiet, .AskToClear(true), mut v)
+            }
         }
     }
 }

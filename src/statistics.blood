@@ -11,6 +11,8 @@ pub struct Statistics {
     pub week: [u64; 7] = [0, 0, 0, 0, 0, 0, 0]
     pub month: Vec<u64>
     pub last_week: u64 = 0
+    /// Nothing was ever recorded.
+    pub is_empty: bool
 }
 
 /// `day` is today, in days since 1970. A week begins with `first_weekday`, where 0 is Sunday.
@@ -20,7 +22,7 @@ pub fn Statistics.new(history: [Entry], day: i64, first_weekday: u64) -> Statist
     let weekday = (day + 11 - first_weekday.to_i64()) % 7
     let (week, month) = (day - weekday, day + 1 - today.day.to_i64())
     let days = std.time.days_in_month(today.year, today.month).to_u64()
-    let found = Statistics { today, weekday: weekday.to_u64(), rounds: 0, month: Vec.filled(days, 0) }
+    let found = Statistics { today, weekday: weekday.to_u64(), rounds: 0, month: Vec.filled(days, 0), is_empty: history.len == 0 }
     for e in history {
         if !(e.interval.kind is .Focus) { continue }
         let at = e.day()

@@ -30,6 +30,9 @@ pub struct State {
     pub statistics: Option<pomodoro.Statistics> = .None
     /// The last interval is missing in the history.
     pub could_not_add: bool = false
+    /// The page asks whether you really want to clear them.
+    pub asks_to_clear: bool = false
+    pub could_not_clear: bool = false
     /// What the settings window shows, if it is open.
     pub page: Option<Page> = .None
     /// The settings window should come to the front.
@@ -150,6 +153,9 @@ pub enum Msg {
     /// Waits for another shortcut, or stops waiting and keeps the old one.
     Record
     StopRecording
+    /// Asks whether to clear the statistics, or stops asking.
+    AskToClear(bool)
+    ClearStatistics
     /// Opens a link.
     Visit(str)
     Quit
@@ -289,7 +295,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             if menu.corner is .None { cmds.after(std.time.millis(40), .Reach(command_id("edit"))) }
         }
         .ClosePresetMenu => s.preset_menu = .None
-        .Reach(id) => if s.preset_menu is .Some(_) || s.sound_list is .Some(_) { cmds.focus(id) }
+        .Reach(id) => if s.preset_menu is .Some(_) || s.sound_list is .Some(_) || s.asks_to_clear { cmds.focus(id) }
         .DeletePreset(at) => {
             s.preset_menu = .None
             if s.tags.len() > 1 {
@@ -332,6 +338,19 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             s.recording = .Some(Recording {})
         }
         .StopRecording => stop_recording(mut s)
+        .AskToClear(asks) => {
+            s.asks_to_clear = asks
+            s.could_not_clear = false
+            // If a key asked, a key will answer, beginning with the harmless one. It has to be drawn first.
+            if asks && !s.ring.is_none() { cmds.after(std.time.millis(40), .Reach(ui.key("window").child("page").child("foot").child("cancel"))) }
+        }
+        .ClearStatistics => if s.asks_to_clear {
+            s.asks_to_clear = false
+            s.could_not_clear = try { pomodoro.Storage.clear_history()?; false } catch { pomodoro.Problem { .. } => true }
+            // What was missing in it is gone as well.
+            if !s.could_not_clear { s.could_not_add = false }
+            count(mut s)
+        }
         .Visit(link) => pomodoro.desktop.Desktop.visit(link)
         .Quit => {
             stop(mut s)
@@ -345,6 +364,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
     }
     if s.page is .None { s.hold = .None }
     if s.page != .Some(.Sounds) { s.sound_list = .None }
+    if s.page != .Some(.Statistics) {
+        s.asks_to_clear = false
+        s.could_not_clear = false
+    }
     if s.page != .Some(.General) { stop_recording(mut s) }
 }
 
