@@ -180,6 +180,12 @@ static void post_key(NSWindow *window, unsigned short code, NSString *typed, NSE
                              charactersIgnoringModifiers:typed isARepeat:NO keyCode:code] atStart:NO];
 }
 
+static void post_mouse(NSWindow *window, NSEventType type, NSPoint at) {
+    int pressed = type != NSEventTypeMouseMoved;
+    [NSApp postEvent:[NSEvent mouseEventWithType:type location:at modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
+                         windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:pressed pressure:pressed] atStart:NO];
+}
+
 // The keys that type something on a US keyboard, without Shift and with it.
 static NSString *const us = @"`1234567890-=qwertyuiop[]\\asdfghjkl;'zxcvbnm,./";
 static NSString *const shifted = @"~!@#$%^&*()_+QWERTYUIOP{}|ASDFGHJKL:\"ZXCVBNM<>?";
@@ -253,30 +259,20 @@ static void drive(NSString *line) {
         [NSPasteboard.generalPasteboard clearContents];
         [NSPasteboard.generalPasteboard setString:[line substringFromIndex:6] forType:NSPasteboardTypeString];
         post_key(window, 9, @"v", NSEventModifierFlagCommand);
-    } else if ([what isEqual:@"hover"] && words.count == 3) { // <x> <y>, as for click
+    } else if ([@[ @"hover", @"click", @"rightclick", @"down", @"drag", @"up" ] containsObject:what] && words.count == 3) { // <x> <y>, from the top left of the window
         NSPoint at = NSMakePoint(words[1].doubleValue, window.contentView.bounds.size.height - words[2].doubleValue);
-        [NSApp postEvent:[NSEvent mouseEventWithType:NSEventTypeMouseMoved location:at modifierFlags:0
-                             timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber context:nil eventNumber:0
-                             clickCount:0 pressure:0] atStart:NO];
-        g_pointer = at;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 80 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ tell_cursor(window); });
-    } else if ([what isEqual:@"rightclick"] && words.count == 3) {
-        NSPoint at = NSMakePoint(words[1].doubleValue, window.contentView.bounds.size.height - words[2].doubleValue);
-        for (int up = 0; up < 2; up++)
-            [NSApp postEvent:[NSEvent mouseEventWithType:up ? NSEventTypeRightMouseUp : NSEventTypeRightMouseDown location:at
-                                 modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
-                                 windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1] atStart:NO];
-    } else if ([what isEqual:@"click"] && words.count == 3) { // click <x> <y>, from the top left of the window
-        NSPoint at = NSMakePoint(words[1].doubleValue, window.contentView.bounds.size.height - words[2].doubleValue);
-        for (int up = 0; up < 2; up++)
-            [NSApp postEvent:[NSEvent mouseEventWithType:up ? NSEventTypeLeftMouseUp : NSEventTypeLeftMouseDown location:at
-                                 modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
-                                 windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1] atStart:NO];
-    } else if (([what isEqual:@"down"] || [what isEqual:@"drag"] || [what isEqual:@"up"]) && words.count == 3) { // <x> <y>, as for click
-        NSPoint at = NSMakePoint(words[1].doubleValue, window.contentView.bounds.size.height - words[2].doubleValue);
-        NSEventType type = [what isEqual:@"down"] ? NSEventTypeLeftMouseDown : [what isEqual:@"up"] ? NSEventTypeLeftMouseUp : NSEventTypeLeftMouseDragged;
-        [NSApp postEvent:[NSEvent mouseEventWithType:type location:at modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
-                             windowNumber:window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1] atStart:NO];
+        if ([what isEqual:@"click"] || [what isEqual:@"down"]) post_mouse(window, NSEventTypeLeftMouseDown, at);
+        if ([what isEqual:@"click"] || [what isEqual:@"up"]) post_mouse(window, NSEventTypeLeftMouseUp, at);
+        if ([what isEqual:@"drag"]) post_mouse(window, NSEventTypeLeftMouseDragged, at);
+        if ([what isEqual:@"rightclick"]) {
+            post_mouse(window, NSEventTypeRightMouseDown, at);
+            post_mouse(window, NSEventTypeRightMouseUp, at);
+        }
+        if ([what isEqual:@"hover"]) {
+            post_mouse(window, NSEventTypeMouseMoved, at);
+            g_pointer = at;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 80 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ tell_cursor(window); });
+        }
     } else if ([what isEqual:@"leave"]) { // as if another app got the keyboard
         lose_key(window);
     } else if ([what isEqual:@"look"] && words.count >= 2) { // look light|dark [less-motion]
