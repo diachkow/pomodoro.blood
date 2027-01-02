@@ -184,6 +184,10 @@ priv fn floating(
         let look = v.style(ui.Style {
             bg: .Some(p.raised), border_w: 1.0, border: .Some(p.control), radius: 10.0, shadow_blur: 18.0, shadow_dy: 5.0, shadow_alpha: 0.35
         })
-        v.col("list", ui.Box { style: look, w: .Fixed { pt: wide }, h: .Hug, pad: ui.Insets.all(4.0) }) { mut v => body(mut v) }
+        v.col("list", ui.Box { style: look, w: .Fixed { pt: wide }, h: .Hug, pad: ui.Insets.all(4.0) }) { mut v =>
+            // It doesn't take the hand from the window, and the space around it wants none.
+            v.cursor(.Pointer)
+            body(mut v)
+        }
     }
 }

@@ -9,10 +9,11 @@ Package {
     ]
     ffi: Ffi {
         symbols: ["pomodoro_drive_*"]
-        macos: Link {
+        links: [Link {
+            target: "macos"
             c_sources: ["drive.m"]
             c_flags: ["-fobjc-arc", "-Wall", "-Wextra", "-Werror"]
             frameworks: ["AppKit", "QuartzCore"]
-        }
+        }]
     }
 }

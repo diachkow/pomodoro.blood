@@ -94,25 +94,13 @@ priv fn find_keyboard(mut s: State, mut r: ui.app.Runner<Window, Msg>) needs { u
     for window in [Window.Popover, .Settings] {
         let .Some(at) = r.find_slot(window) else { continue }
         let .Some(slot) = r.take_slot(at) else { continue }
-        let hovered = slot.session.scene.hovered()
         // The popover has the keyboard as long as it is open.
         if s.is_popover_open == (window is .Popover) && slot.session.scene.focus_visible() { ring = slot.session.scene.focused() }
         r.restore_slot(at, move slot)
-        // Over a field, pkg/ui shows the text cursor by itself.
-        let is_hand = !hovered.is_none() && !is_quiet(hovered)
-        let _ = r.with_window(window) { mut w => let _ = w.set_cursor(if is_hand { .Pointer } else { .Default }) }
     }
     if ring == s.ring { return }
     s.ring = ring
     r.invalidate_all()
-}
-
-/// Nothing that wants a hand: a number to type, or the space around a menu.
-priv fn is_quiet(id: ui.Id) -> bool {
-    let page = ui.key("window").child("page")
-    if id == ui.key("root").child("away") || id == page.child("away") { return true }
-    for label in ["focus", "break", "long break", "rounds"] { if id == page.child(label).child("field") { return true } }
-    false
 }
 
 priv fn popover_spec(s: State) -> ui.app.WindowSpec {

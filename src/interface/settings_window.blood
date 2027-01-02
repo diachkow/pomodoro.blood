@@ -23,6 +23,8 @@ pub fn draw_settings(s: State, mut v: ui.View<Msg>) {
     let .Some(page) = s.page else { return }
     let p = palette(s.appearance.dark)
     v.row("window", ui.Box { style: v.style(ui.Style { bg: .Some(p.ground) }), w: .Fill, h: .Fill }) { mut v =>
+        // For everything in it that you can press. A field shows the text cursor by itself.
+        v.cursor(.Pointer)
         sidebar(s, p, page, mut v)
         match page {
             .General => draw_general(s, p, mut v)
