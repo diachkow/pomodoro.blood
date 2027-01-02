@@ -69,13 +69,6 @@ static NSRunningApplication *g_before; // the last one in front that isn't ours
 
 static PomodoroWatcher *g_watcher;
 
-// pkg/ui asks for a place in the Dock when it opens its first window. Answering here keeps the icon from flashing up there.
-static BOOL (*g_set_policy)(id, SEL, NSInteger);
-static BOOL stay_out_of_dock(id self, SEL cmd, NSInteger policy) {
-    (void)policy;
-    return g_set_policy(self, cmd, NSApplicationActivationPolicyAccessory);
-}
-
 // Call once, before the first window opens. Gives a descriptor that becomes readable when something happened, or -1.
 int32_t pomodoro_desktop_start(void) {
     if (g_pipe[0] >= 0) return g_pipe[0];
@@ -84,9 +77,6 @@ int32_t pomodoro_desktop_start(void) {
         fcntl(g_pipe[i], F_SETFL, O_NONBLOCK);
         fcntl(g_pipe[i], F_SETFD, FD_CLOEXEC);
     }
-    Method set_policy = class_getInstanceMethod(NSApplication.class, @selector(setActivationPolicy:));
-    g_set_policy = (BOOL (*)(id, SEL, NSInteger))method_getImplementation(set_policy);
-    method_setImplementation(set_policy, (IMP)stay_out_of_dock);
     [NSApplication sharedApplication];
     g_events = [NSMutableArray array];
     g_watcher = [PomodoroWatcher new];
