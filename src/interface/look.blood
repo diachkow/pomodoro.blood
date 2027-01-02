@@ -19,9 +19,9 @@ priv struct Palette {
     /// Words that can wait. Still easy to read.
     quiet: ui.Color
     edge: ui.Color
-    /// What you type into, and the line around everything in the settings that you can use. It stands out by at least 3 to 1.
     /// Behind what the pointer is on.
     under: ui.Color
+    /// What you type into, and the line around everything in the settings that you can use. It stands out by at least 3 to 1.
     field: ui.Color
     control: ui.Color
     /// Focus, as a word. On a stamp it is a little darker, and the same by day and by night.
@@ -76,11 +76,7 @@ priv fn font(size: f32, face: u8) -> ui.Font { ui.Font { size_pt: size, face, ex
 priv fn sides(left: f32, top: f32, right: f32, bottom: f32) -> ui.Insets { ui.Insets { left, top, right, bottom, specified: true } }
 
 /// As wide as it is: every letter takes the same room.
-priv fn width_of(words: str, size: f32) -> f32 {
-    let count: f32 = 0.0
-    for _ in words.chars() { count += 1.0 }
-    count * size * LETTER
-}
+priv fn width_of(words: str, size: f32) -> f32 { std.text.char_count(words).to_f32() * size * LETTER }
 
 priv fn text(mut v: ui.View<Msg>, key: str, words: str, size: f32, face: u8, color: ui.Color) {
     v.text(key, words, v.style(ui.Style { font: font(size, face), color: .Some(color) }))

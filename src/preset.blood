@@ -66,23 +66,18 @@ pub const MOST_LETTERS: u64 = 14
 
 /// Without spaces around the name, which can't be longer than `MOST_LETTERS`. Nothing is no name.
 pub fn Preset.new(name: str, rhythm: Rhythm) -> Preset {
-    let short = first_letters(name.trim()).trim()
+    let short = first_letters(name.trim(), MOST_LETTERS).trim()
     Preset { own_name: if short.is_empty() { .None } else { .Some(move short) }, rhythm }
 }
 
 /// The same, in another rhythm.
 pub fn Preset.with(p: Preset, rhythm: Rhythm) -> Preset { Preset { own_name: p.own_name(), rhythm } }
 
-/// As many as a name can have.
-pub fn first_letters(text: str) -> str {
-    let kept = ""
-    let count: u64 = 0
-    for letter in text.chars() {
-        if count == MOST_LETTERS { break }
-        kept.push(std.text.from_scalar(letter))
-        count += 1
-    }
-    kept
+/// The text, or only so many letters of it.
+pub fn first_letters(text: str, most: u64) -> str {
+    let letters = [letter for letter in text.chars()]
+    letters.truncate(most)
+    std.text.join([std.text.from_scalar(letter) for letter in letters], "")
 }
 
 pub fn Preset.own_name(p: Preset) -> Option<str> { p.own_name.clone() }

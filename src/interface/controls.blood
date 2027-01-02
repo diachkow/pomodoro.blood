@@ -8,14 +8,36 @@ priv fn ring(s: State, p: Palette, wide: f32, high: f32, mut v: ui.View<Msg>, ou
     let _ = v.paint_rect(ui.PaintRect { at, fill: ui.Color.clear(), radius: 7.0, border_w: 2.0, border_color: p.ink })
 }
 
-/// A command as a plain word. `label` is what VoiceOver says.
-priv fn text_button(s: State, p: Palette, words: str, label: str, size: f32, color: ui.Color, move msg: Msg, mut v: ui.View<Msg>) {
-    let wide = width_of(words, size)
-    v.row(label, ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: 22.0 }, align: .Center }) { mut v =>
+/// Words in a control, which says what VoiceOver reads.
+priv fn label(mut v: ui.View<Msg>, words: str, face: u8, color: ui.Color) {
+    text(mut v, "label", words, TEXT, face, color)
+    v.decorative()
+}
+
+/// One of several, for VoiceOver.
+priv fn describe_option(mut v: ui.View<Msg>, words: str, is_selected: bool) {
+    v.describe_label(words)
+    v.describe(ui.SELECTABLE | (if is_selected { ui.SELECTED } else { 0u8 }), "")
+}
+
+/// How a line to press looks, which stands on `ground`.
+priv fn pressable(p: Palette, ground: ui.Color) -> ui.Style {
+    ui.Style { bg: .Some(ground), hover_bg: .Some(p.under), pressed_bg: .Some(p.under), radius: 7.0 }
+}
+
+/// How a field looks. While you use it, its line is thicker and has this colour.
+priv fn field_look(p: Palette, is_used: bool, color: ui.Color) -> ui.Style {
+    ui.Style { bg: .Some(p.field), radius: 6.0, border_w: if is_used { 2.0 } else { 1.0 }, border: .Some(if is_used { color } else { p.control }) }
+}
+
+/// A command as a plain word. `spoken` is what VoiceOver says.
+priv fn text_button(s: State, p: Palette, words: str, spoken: str, color: ui.Color, move msg: Msg, mut v: ui.View<Msg>) {
+    let wide = width_of(words, TEXT)
+    v.row(spoken, ui.Box { align: .Center, ..ui.Box.fixed(wide, 22.0) }) { mut v =>
         v.on_click(move msg)
-        v.describe_label(label)
+        v.describe_label(spoken)
         ring(s, p, wide, 22.0, mut v)
-        let style = ui.Style { font: font(size, PLAIN), color: .Some(color), hover_color: .Some(p.ink.mix_srgb(p.red, 0.6)), inherit_hover: true }
+        let style = ui.Style { font: font(TEXT, PLAIN), color: .Some(color), hover_color: .Some(p.ink.mix_srgb(p.red, 0.6)), inherit_hover: true }
         v.text("word", words, v.style(style))
         v.decorative()
     }
@@ -24,68 +46,59 @@ priv fn text_button(s: State, p: Palette, words: str, label: str, size: f32, col
 /// Words that open `address`, with a line under them.
 priv fn link(s: State, p: Palette, words: str, address: str, mut v: ui.View<Msg>) {
     let wide = width_of(words, TEXT)
-    v.row(words, ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: 22.0 } }) { mut v =>
+    v.row(words, ui.Box.fixed(wide, 22.0)) { mut v =>
         let ink = if v.is_hovered(v.scope_id()) { p.red } else { p.ink }
         let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(0.0, 18.0, wide, 1.0), fill: ink })
-        text_button(s, p, words, words, TEXT, p.ink, .Visit(address.clone()), mut v)
+        text_button(s, p, words, words, p.ink, .Visit(address.clone()), mut v)
     }
 }
 
 /// The main button: a stamp, red or in the colour of a break. It has `ROUGH` around it that isn't part of it.
-priv fn main_button(s: State, p: Palette, words: str, kind: Word, is_red: bool, move msg: Msg, mut v: ui.View<Msg>) {
-    let wide = width_of_stamp(letters(kind)) + 2.0 * ROUGH
-    let high = BUTTON.to_f32() + 2.0 * ROUGH
-    v.stack("stamp", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high } }) { mut v =>
-        v.on_click(move msg)
+priv fn main_button(s: State, p: Palette, mut v: ui.View<Msg>) {
+    let (words, is_red) = (main_button_label(s), !is_break(s))
+    let box = ui.Box { align: .Center, justify: .Center, ..ui.Box.fixed(width_of_stamp(words.len()) + 2.0 * ROUGH, BUTTON.to_f32() + 2.0 * ROUGH) }
+    v.stack("stamp", box) { mut v =>
+        v.on_click(.Toggle)
         v.describe_label(words)
-        ring(s, p, wide, high, mut v)
+        ring(s, p, width_of_stamp(words.len()) + 2.0 * ROUGH, BUTTON.to_f32() + 2.0 * ROUGH, mut v)
         // A picture doesn't change with what it stands on, so there is another one.
-        let is_hovered = v.is_hovered(v.scope_id())
-        v.image("ink", ui.Size { w: wide, h: high }, picture(s.popover_pictures, .Stamp { word: kind, is_red, is_hovered }))
-        v.decorative()
-        v.row("over", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: high }, align: .Center, justify: .Center }) { mut v =>
-            text(mut v, "word", std.text.ascii_upper_str(words), TEXT, BOLD, if is_red { rgb(WHITE) } else { p.ground })
-            v.decorative()
-        }
+        draw_picture(s.popover_pictures, .Stamp { letters: words.len(), is_red, is_hovered: v.is_hovered(v.scope_id()) }, mut v)
+        v.row("over", box) { mut v => label(mut v, std.text.ascii_upper_str(words), BOLD, if is_red { rgb(WHITE) } else { p.ground }) }
     }
 }
 
 /// A command as a line of its own, `wide` with its `keys` on the right, as in every menu of the Mac.
 priv fn command(s: State, p: Palette, words: str, keys: str, wide: f32, ground: ui.Color, is_off: bool, move msg: Msg, mut v: ui.View<Msg>) {
-    let look = v.style(ui.Style {
-        bg: .Some(ground), hover_bg: .Some(p.under), pressed_bg: .Some(p.under), radius: 7.0, opacity: if is_off { 0.45 } else { 1.0 }
-    })
-    v.row(words, ui.Box { style: look, w: .Fixed { pt: wide }, h: .Fixed { pt: ROW }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+    let look = v.style(ui.Style { opacity: if is_off { 0.45 } else { 1.0 }, ..pressable(p, ground) })
+    v.row(words, ui.Box { style: look, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0), ..ui.Box.fixed(wide, ROW) }) { mut v =>
         v.on_click(move msg)
         v.describe_label(words)
         if is_off { v.describe(ui.DISABLED, "") }
         // Inside, since the next line begins right below.
         ring(s, p, wide, ROW, mut v, 0.0)
-        text(mut v, "words", words, TEXT, PLAIN, p.ink)
-        v.decorative()
+        label(mut v, words, PLAIN, p.ink)
         v.space()
         v.text("keys", keys, v.style(ui.Style { font: ui.Font.sized(TEXT, 0), color: .Some(p.quiet) }))
         v.decorative()
     }
 }
 
-/// Less or more of `part`. A click is one, and holding it goes on until you let go. The keyboard can only click.
-priv fn stepper(s: State, p: Palette, part: pomodoro.Part, more: bool, label: str, is_at_end: bool, mut v: ui.View<Msg>) {
-    let key = if more { "more" } else { "less" }
+/// Less or more of `part`, which is `count` now. A click is one, and holding it goes on until you let go. The keyboard can only click.
+priv fn stepper(s: State, p: Palette, part: pomodoro.Part, count: u64, more: bool, spoken: str, mut v: ui.View<Msg>) {
+    let is_at_end = count == (if more { part.most() } else { 1 })
     let look = v.style(ui.Style {
         bg: .Some(p.raised), hover_bg: .Some(p.raised.mix_srgb(p.ink, 0.2)), pressed_bg: .Some(p.raised.mix_srgb(p.ink, 0.34))
         border_w: 1.0, border: .Some(p.control), radius: 6.0, opacity: if is_at_end { 0.4 } else { 1.0 }
     })
-    v.row(key, ui.Box { style: look, w: .Fixed { pt: SIDE }, h: .Fixed { pt: SIDE }, align: .Center, justify: .Center }) { mut v =>
+    v.row(spoken, ui.Box { style: look, align: .Center, justify: .Center, ..ui.Box.fixed(SIDE, SIDE) }) { mut v =>
         v.on_click(.Step { part, more })
-        v.describe_label(label)
+        v.describe_label(spoken)
         if is_at_end { v.describe(ui.DISABLED, "") }
         ring(s, p, SIDE, SIDE, mut v)
         text(mut v, "sign", if more { "+" } else { "−" }, 16.0, BOLD, p.ink)
         v.decorative()
     }
-    let mask = ui.InputMask.of(.Down).with(.Up).with(.Cancel)
-    v.on_input_masked(mask, { move e =>
+    v.on_input_masked(ui.InputMask.of(.Down).with(.Up).with(.Cancel), { move e =>
         match e.kind {
             .Down { button, .. } if button is .Left => .Send(.Hold { part, more })
             .Up { .. } | .Cancel => .Send(.LetGo)
@@ -95,19 +108,17 @@ priv fn stepper(s: State, p: Palette, part: pomodoro.Part, more: bool, label: st
 }
 
 /// On or off, as in the settings of the Mac. The whole line can be pressed.
-priv fn switch(s: State, p: Palette, words: str, which: Switch, mut v: ui.View<Msg>) {
-    let on = s.is_on(which)
+priv fn switch(s: State, p: Palette, words: str, on: bool, flipped: Change, mut v: ui.View<Msg>) {
     v.row(words, ui.Box { h: .Fixed { pt: LINE }, align: .Center }) { mut v =>
-        let look = v.style(ui.Style { hover_bg: .Some(p.under), pressed_bg: .Some(p.under), radius: 7.0, bg: .Some(p.ground) })
-        v.row("switch", ui.Box { style: look, h: .Fixed { pt: LINE - 2.0 }, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
-            v.on_click(.Flip(which))
+        let box = ui.Box { style: v.style(pressable(p, p.ground)), h: .Fixed { pt: LINE - 2.0 }, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }
+        v.row("switch", box) { mut v =>
+            v.on_click(.Change(flipped))
             v.describe_label(words)
             v.describe_switch(on)
             ring(s, p, WIDE, LINE - 2.0, mut v, 0.0)
-            text(mut v, "words", words, TEXT, PLAIN, p.ink)
-            v.decorative()
+            label(mut v, words, PLAIN, p.ink)
             v.space()
-            v.row("track", ui.Box { w: .Fixed { pt: 38.0 }, h: .Fixed { pt: 22.0 } }) { mut v =>
+            v.row("track", ui.Box.fixed(38.0, 22.0)) { mut v =>
                 let moved = v.spring("on", if on { 1.0 } else { 0.0 }, motion.REFLOW)
                 let track = p.control.mix_srgb(rgb(BLOOD), moved)
                 let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(0.0, 0.0, 38.0, 22.0), fill: track, radius: 11.0 })
@@ -118,31 +129,61 @@ priv fn switch(s: State, p: Palette, words: str, which: Switch, mut v: ui.View<M
     }
 }
 
-/// One of several, which stand next to each other in a field.
-priv fn one_of(s: State, p: Palette, words: str, options: [(str, Choice)], mut v: ui.View<Msg>) {
-    v.row(words, ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
-        text(mut v, "words", words, TEXT, PLAIN, p.ink)
-        v.decorative()
-        v.space()
-        let look = v.style(ui.Style { bg: .Some(p.field), radius: 6.0, border_w: 1.0, border: .Some(p.control) })
-        let (inset, gap) = (3.0f32, 2.0f32)
-        let count = options.len.to_f32()
+/// One of several to choose from, in a list or next to each other. The one you have is red.
+priv fn option(
+    s: State, p: Palette, key: str, words: str, spoken: str, is_selected: bool, in_list: bool, wide: f32, high: f32, move msg: Msg, mut v: ui.View<Msg>
+) {
+    let ground = if is_selected { rgb(BLOOD) } else if in_list { p.raised } else { p.field }
+    let under = if is_selected { ground } else { p.under }
+    let look = v.style(ui.Style { bg: .Some(ground), hover_bg: .Some(under), pressed_bg: .Some(under), radius: if in_list { 6.0 } else { 4.0 } })
+    let box = ui.Box { style: look, align: .Center, justify: if in_list { .Start } else { .Center }, ..ui.Box.fixed(wide, high) }
+    v.row(key, if in_list { ui.Box { pad: ui.Insets.xy(9.0, 0.0), ..box } } else { box }) { mut v =>
+        v.on_click(move msg)
+        describe_option(mut v, spoken, is_selected)
+        ring(s, p, wide, high, mut v, if in_list { 0.0 } else { 3.0 })
+        label(mut v, words, if is_selected { BOLD } else { PLAIN }, if is_selected { rgb(WHITE) } else { p.ink })
+    }
+}
+
+/// Some of them next to each other in a field: the words, what they change, and whether you have it.
+priv fn one_of(s: State, p: Palette, words: str, options: [(str, Change, bool)], mut v: ui.View<Msg>) {
+    line(p, words, "", p.ink, mut v) { mut v =>
+        let (inset, gap, count) = (3.0f32, 2.0f32, options.len.to_f32())
         let (wide, high) = ((FIELD - 2.0 * inset - (count - 1.0) * gap) / count, SIDE - 2.0 * inset)
-        v.row("field", ui.Box { style: look, w: .Fixed { pt: FIELD }, h: .Fixed { pt: SIDE }, pad: ui.Insets.all(inset), gap }) { mut v =>
-            for (option, choice) in options {
-                let is_selected = s.is_selected(choice)
-                let ground = if is_selected { rgb(BLOOD) } else { p.field }
-                let under = if is_selected { ground } else { p.under }
-                let look = v.style(ui.Style { bg: .Some(ground), hover_bg: .Some(under), pressed_bg: .Some(under), radius: 4.0 })
-                v.row(option, ui.Box { style: look, w: .Fixed { pt: wide }, h: .Fixed { pt: high }, align: .Center, justify: .Center }) { mut v =>
-                    v.on_click(.Choose(choice))
-                    v.describe_label("$words, $option")
-                    v.describe(ui.SELECTABLE | (if is_selected { ui.SELECTED } else { 0u8 }), "")
-                    ring(s, p, wide, high, mut v)
-                    text(mut v, "word", option, TEXT, if is_selected { BOLD } else { PLAIN }, if is_selected { rgb(WHITE) } else { p.ink })
-                    v.decorative()
-                }
-            }
+        v.row("field", ui.Box { style: v.style(field_look(p, false, p.ink)), pad: ui.Insets.all(inset), gap, ..ui.Box.fixed(FIELD, SIDE) }) { mut v =>
+            for (word, to, is_selected) in options { option(s, p, word, word, "$words, $word", is_selected, false, wide, high, .Change(to), mut v) }
         }
+    }
+}
+
+/// A line in the settings: the words, and what `body` draws on the right. A `note` stands under them and not in a line of its own,
+/// or what you click next would move away.
+priv fn line(p: Palette, words: str, note: str, color: ui.Color, mut v: ui.View<Msg>, body: (mut ui.View<Msg>) -> ()) {
+    v.row(words, ui.Box { h: .Fixed { pt: LINE }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+        v.col("about", ui.Box.hug()) { mut v =>
+            text(mut v, "words", words, TEXT, PLAIN, p.ink)
+            if note.is_empty() { v.decorative() } else { text(mut v, "note", note, SMALL, PLAIN, color) }
+        }
+        v.space()
+        body(mut v)
+    }
+}
+
+/// A small list over everything else in its window, with `first` as the first thing in it. A press anywhere else closes it.
+priv fn floating(
+    p: Palette, spoken: str, left: f32, top: f32, wide: f32, move close: Msg, move escape: Msg, first: ui.Id, mut v: ui.View<Msg>
+    body: (mut ui.View<Msg>) -> ()
+) {
+    v.stack("away", ui.Box { style: v.style(ui.Style { overlay: true }), w: .Fill, h: .Fill, pad: sides(left, top, 0.0, 0.0) }) { mut v =>
+        v.on_click(close.clone())
+        v.on_right_click(move close)
+        v.describe_label(spoken)
+        // The keys of the window don't reach what is over it.
+        v.key(.Escape, ui.Mods {}, move escape)
+        v.key(.Down, ui.Mods {}, .Reach(first))
+        let look = v.style(ui.Style {
+            bg: .Some(p.raised), border_w: 1.0, border: .Some(p.control), radius: 10.0, shadow_blur: 18.0, shadow_dy: 5.0, shadow_alpha: 0.35
+        })
+        v.col("list", ui.Box { style: look, w: .Fixed { pt: wide }, h: .Hug, pad: ui.Insets.all(4.0) }) { mut v => body(mut v) }
     }
 }

@@ -31,7 +31,7 @@ pub fn run(fonts: str) -> u8
                 sh.on_close(.CloseSettings)
                 sh.on_change { info => .SettingsChanged(info) }
             }
-            if s.timer is .Running { .. } { sh.at("second", next_second, .Tick) }
+            if s.timer is .Running { .. } { sh.at("second", next_second, .Wake) }
         }
         , { window, s, mut v =>
             match window {
@@ -48,14 +48,10 @@ pub fn run(fonts: str) -> u8
             s.has_shortcut = pomodoro.desktop.ShortcutListener.listen(s.settings.shortcut)
         }
         for event in pomodoro.desktop.events() { let _ = r.send(mut s, .Popover, .Outside(event), on) }
-        let notifications_off = pomodoro.Notifications.are_off()
-        if notifications_off != s.notifications_off {
-            s.notifications_off = notifications_off
-            r.invalidate_all()
-        }
-        let appearance = pomodoro.desktop.appearance()
-        if appearance != s.appearance {
+        let (appearance, notifications_off) = (pomodoro.desktop.appearance(), pomodoro.Notifications.are_off())
+        if appearance != s.appearance || notifications_off != s.notifications_off {
             s.appearance = appearance
+            s.notifications_off = notifications_off
             r.invalidate_all()
         }
         pass_time(mut s)
@@ -68,15 +64,11 @@ pub fn run(fonts: str) -> u8
             show_in_menu_bar(s)
             r.invalidate(.Popover)
         }
-        let is_redrawn = false
         // Also right before it opens, so it never opens with an old moon.
-        if s.is_popover_open { let _ = r.with_window(.Popover) { mut w => is_redrawn = prepare_popover(mut s, mut w) } }
-        if is_redrawn { r.invalidate(.Popover) }
+        if s.is_popover_open { update_pictures(mut s, mut r, .Popover) }
         if r.is_open(.Settings) {
             has_window = true
-            is_redrawn = false
-            let _ = r.with_window(.Settings) { mut w => is_redrawn = prepare_settings(mut s, mut w) }
-            if is_redrawn { r.invalidate(.Settings) }
+            update_pictures(mut s, mut r, .Settings)
             if s.brings_settings_to_front { pomodoro.desktop.to_front(SETTINGS_TITLE) }
             s.brings_settings_to_front = false
         } else if has_window {
@@ -88,6 +80,12 @@ pub fn run(fonts: str) -> u8
         if s.is_popover_open { pomodoro.desktop.shape_popover(TITLE, ARROW, edge_of(s.appearance.dark)) }
     }
     0
+}
+
+priv fn update_pictures(mut s: State, mut r: ui.app.Runner<Window, Msg>, window: Window) needs { ui.WindowHost } {
+    let is_new = false
+    let _ = r.with_window(window) { mut w => is_new = prepare(mut s, window, mut w) }
+    if is_new { r.invalidate(window) }
 }
 
 /// Finds out what the keyboard acts on, and whether it was moved there by the keyboard.
@@ -119,25 +117,21 @@ priv fn is_quiet(id: ui.Id) -> bool {
 
 priv fn popover_spec(s: State) -> ui.app.WindowSpec {
     let height = popover_height(s)
-    ui.app.WindowSpec {
-        kind: .FloatingPanel {
-            size: ui.Size { w: POPOVER_WIDTH, h: height }
-            origin: .Some(ui.app.Point.new(s.popover_at.x, s.popover_at.top - height))
-            close: .Ask
-            visible: s.is_popover_open
-        }
-        theme: if s.appearance.dark { .Dark } else { .Light }
-        motion: if s.appearance.less_motion { .Reduced } else { .Full }
-    }
+    window_spec(s, .FloatingPanel {
+        size: ui.Size { w: POPOVER_WIDTH, h: height }
+        origin: .Some(ui.app.Point.new(s.popover_at.x, s.popover_at.top - height))
+        close: .Ask
+        visible: s.is_popover_open
+    })
 }
 
 priv fn settings_spec(s: State) -> ui.app.WindowSpec {
     let size = ui.Size { w: SETTINGS_WIDTH, h: SETTINGS_HEIGHT }
-    ui.app.WindowSpec {
-        kind: .Standard { initial_size: size, min: .Some(size), close: .Ask }
-        theme: if s.appearance.dark { .Dark } else { .Light }
-        motion: if s.appearance.less_motion { .Reduced } else { .Full }
-    }
+    window_spec(s, .Standard { initial_size: size, min: .Some(size), close: .Ask })
+}
+
+priv fn window_spec(s: State, kind: ui.app.WindowKind) -> ui.app.WindowSpec {
+    ui.app.WindowSpec { kind, theme: if s.appearance.dark { .Dark } else { .Light }, motion: if s.appearance.less_motion { .Reduced } else { .Full } }
 }
 
 /// For whoever looks into the log. Gives the exit code.

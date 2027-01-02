@@ -29,9 +29,8 @@ pub fn draw_popover(s: State, mut v: ui.View<Msg>) {
         draw_timer(s, p, mut v)
         if s.preset_menu is .Some(menu) { draw_preset_menu(s, p, menu, mut v) }
     }
-    let held = ui.Mods { cmd: true }
     v.key(.Escape, ui.Mods {}, .ClosePopover)
-    v.key(.Char { ch: ',' }, held, .OpenSettings(.General))
+    v.key(.Char { ch: ',' }, ui.Mods { cmd: true }, .OpenSettings(.General))
     // Unless the keyboard is on something else.
     if s.preset_menu is .None && s.ring.is_none() {
         v.key(.Enter, ui.Mods {}, .Toggle)
@@ -40,10 +39,7 @@ pub fn draw_popover(s: State, mut v: ui.View<Msg>) {
 }
 
 priv fn draw_timer(s: State, p: Palette, mut v: ui.View<Msg>) {
-    v.row("sky", ui.Box { pad: sides(102.0, 0.0, 0.0, 0.0), h: .Hug }) { mut v =>
-        v.image("moon", ui.Size { w: MOON_COLUMNS.to_f32() * CELL, h: MOON_ROWS.to_f32() * CELL }, picture(s.popover_pictures, .Moon))
-        v.decorative()
-    }
+    v.row("sky", ui.Box { pad: sides(102.0, 0.0, 0.0, 0.0), h: .Hug }) { mut v => draw_picture(s.popover_pictures, .Moon, mut v) }
     v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, ARROW + 116.0, 0.0, if s.timer is .Idle { FOOT } else { 13.0 }) }) { mut v =>
         digits(s, p, mut v)
         v.row("line", ui.Box { h: .Fixed { pt: if s.timer is .Idle { 50.0 } else { 30.0 } }, pad: sides(0.0, 4.0, EDGE - ROUGH, 0.0) }) { mut v =>
@@ -51,25 +47,24 @@ priv fn draw_timer(s: State, p: Palette, mut v: ui.View<Msg>) {
             // Hides the moon behind the words.
             let under = v.style(ui.Style { bg: .Some(p.ground) })
             let wide = EDGE + width_of(words, TEXT) + 6.0
-            v.row("under", ui.Box { style: under, w: .Fixed { pt: wide }, h: .Fixed { pt: 22.0 }, align: .Center, pad: sides(EDGE, 0.0, 0.0, 0.0) }) { mut v =>
+            v.row("under", ui.Box { style: under, align: .Center, pad: sides(EDGE, 0.0, 0.0, 0.0), ..ui.Box.fixed(wide, 22.0) }) { mut v =>
                 let has_failed = s.timer is .Idle && s.could_not_save
                 text(mut v, "words", words, TEXT, PLAIN, if has_failed { p.red } else { p.quiet })
             }
             v.space()
             if s.timer is .Idle {
                 // Lower than the words, or it would touch the moon.
-                v.col("go", ui.Box { w: .Hug, pad: sides(0.0, 7.0, 0.0, 0.0) }) { mut v => main_button(s, p, "start", .Start, true, .Toggle, mut v) }
+                v.col("go", ui.Box { w: .Hug, pad: sides(0.0, 7.0, 0.0, 0.0) }) { mut v => main_button(s, p, mut v) }
             }
         }
         v.space()
         if s.timer is .Idle { presets_and_commands(s, p, mut v) } else {
-            v.row("deeds", ui.Box { h: .Fixed { pt: 30.0 }, align: .Center, pad: sides(EDGE - ROUGH, 0.0, EDGE, 0.0) }) { mut v =>
-                let kind: Word = if main_button_label(s) == "resume" { .Resume } else { .Start }
-                main_button(s, p, main_button_label(s), kind, !is_break(s), .Toggle, mut v)
+            v.row("buttons", ui.Box { h: .Fixed { pt: 30.0 }, align: .Center, pad: sides(EDGE - ROUGH, 0.0, EDGE, 0.0) }) { mut v =>
+                main_button(s, p, mut v)
                 v.space()
-                text_button(s, p, "skip", "skip", TEXT, p.ink, .Skip, mut v)
+                text_button(s, p, "skip", "skip", p.ink, .Skip, mut v)
                 v.space()
-                text_button(s, p, "stop", "stop", TEXT, p.ink, .Stop, mut v)
+                text_button(s, p, "stop", "stop", p.ink, .Stop, mut v)
             }
         }
     }
@@ -104,7 +99,7 @@ priv fn poster(words: str, x: f32, y: f32, size: f32, color: ui.Color, mut v: ui
 /// The presets, and everything else you can do before you start.
 priv fn presets_and_commands(s: State, p: Palette, mut v: ui.View<Msg>) {
     v.col("presets", ui.Box { pad: sides(EDGE - INSIDE, 0.0, 0.0, 10.0) }) { mut v =>
-        v.stack("shelf", ui.Box { w: .Fixed { pt: ROW_WIDTH }, h: .Fixed { pt: list_height(s) } }) { mut v =>
+        v.stack("shelf", ui.Box.fixed(ROW_WIDTH, list_height(s))) { mut v =>
             // The one you drag comes last, or it would go behind the others.
             for is_last in [false, true] {
                 for at in 0..s.settings.presets().len { if is_dragged(s, at) == is_last { preset_row(s, p, s.settings.presets()[at], at, mut v) } }
@@ -126,37 +121,19 @@ priv fn draw_preset_menu(s: State, p: Palette, menu: PresetMenu, mut v: ui.View<
     // It can't leave the popover.
     let left = std.f32.min(corner.x, POPOVER_WIDTH - MENU_WIDTH - 6.0).round()
     let top = std.f32.min(corner.y, popover_height(s) - 2.0 * ROW - 8.0 - 6.0).round()
-    let over = v.style(ui.Style { overlay: true })
-    v.stack("away", ui.Box { style: over, w: .Fill, h: .Fill, pad: sides(left, top, 0.0, 0.0) }) { mut v =>
-        v.on_click(.ClosePresetMenu)
-        v.on_right_click(.ClosePresetMenu)
-        v.describe_label("close the menu")
-        // The keys of the window don't reach what is over it.
-        v.key(.Escape, ui.Mods {}, .ClosePopover)
-        v.key(.Down, ui.Mods {}, .Reach(.Edit))
-        let look = v.style(ui.Style { bg: .Some(p.raised), border_w: 1.0, border: .Some(p.control), radius: 10.0, shadow_blur: 18.0, shadow_dy: 5.0, shadow_alpha: 0.35 })
-        v.col("menu", ui.Box { style: look, w: .Fixed { pt: MENU_WIDTH }, h: .Hug, pad: ui.Insets.all(4.0) }) { mut v =>
-            command(s, p, "edit", "", MENU_WIDTH - 8.0, p.raised, false, .OpenSettings(.Preset(at)), mut v)
-            v.on_key(.Down, ui.Mods {}, .Reach(.Delete))
-            command(s, p, "delete", "", MENU_WIDTH - 8.0, p.raised, s.settings.presets().len < 2, .DeletePreset(at), mut v)
-            v.on_key(.Up, ui.Mods {}, .Reach(.Edit))
-        }
+    floating(p, "close the menu", left, top, MENU_WIDTH, .ClosePresetMenu, .ClosePopover, command_id("edit"), mut v) { mut v =>
+        command(s, p, "edit", "", MENU_WIDTH - 8.0, p.raised, false, .OpenSettings(.Preset(at)), mut v)
+        v.on_key(.Down, ui.Mods {}, .Reach(command_id("delete")))
+        command(s, p, "delete", "", MENU_WIDTH - 8.0, p.raised, s.settings.presets().len < 2, .DeletePreset(at), mut v)
+        v.on_key(.Up, ui.Mods {}, .Reach(command_id("edit")))
     }
 }
 
-/// Where the keyboard has to go while a menu or a list opens or closes.
-priv fn id_of(s: State, goal: Goal) -> ui.Id {
-    let root = ui.key("root")
-    match goal {
-        .Edit => root.child("away").child("menu").child("edit")
-        .Delete => root.child("away").child("menu").child("delete")
-        .Preset(at) => root.child("page").child("presets").child("shelf").child("place${s.tags[at]}").child("preset")
-        .SoundField(after) => ui.key("window").child("page").child("lines").child(after_what(after)).child("field")
-        .Sound(at) => {
-            let list = ui.key("window").child("page").child("away").child("list")
-            if at < pomodoro.MAC_SOUNDS { list.child("pair${at / 2}").child("sound$at") } else { list.child("sound$at") }
-        }
-    }
+/// A command in the menu of a preset.
+priv fn command_id(words: str) -> ui.Id { ui.key("root").child("away").child("list").child(words) }
+
+priv fn preset_id(s: State, at: u64) -> ui.Id {
+    ui.key("root").child("page").child("presets").child("shelf").child("place${s.tags[at]}").child("preset")
 }
 
 priv fn is_dragged(s: State, at: u64) -> bool { if s.drag is .Some(drag) { drag.is_held && drag.from_ == at } else { false } }
@@ -173,12 +150,10 @@ priv fn preset_row(s: State, p: Palette, preset: pomodoro.Preset, at: u64, mut v
     let top = (2.0 * y).round() / 2.0
     v.col("place$tag", ui.Box { w: .Fixed { pt: ROW_WIDTH }, h: .Hug, pad: sides(0.0, top, 0.0, 0.0) }) { mut v =>
         let is_lifted = is_dragged(s, at) || (if s.preset_menu is .Some(menu) { menu.at == at } else { false })
-        let look = v.style(ui.Style {
-            bg: .Some(if is_lifted { p.raised } else { p.ground }), hover_bg: .Some(if is_lifted { p.raised } else { p.under })
-            pressed_bg: .Some(if is_lifted { p.raised } else { p.under }), radius: 7.0
-            border_w: if is_lifted { 1.0 } else { 0.0 }, border: .Some(p.control)
-        })
-        let box = ui.Box { style: look, w: .Fixed { pt: ROW_WIDTH }, h: .Fixed { pt: ROW }, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0), gap: 9.0 }
+        let look = v.style(if is_lifted {
+            ui.Style { bg: .Some(p.raised), hover_bg: .Some(p.raised), radius: 7.0, border_w: 1.0, border: .Some(p.control) }
+        } else { pressable(p, p.ground) })
+        let box = ui.Box { style: look, align: .Center, pad: ui.Insets.xy(INSIDE, 0.0), gap: 9.0, ..ui.Box.fixed(ROW_WIDTH, ROW) }
         v.row("preset", box) { mut v =>
             v.on_click(.SelectPreset(at))
             v.on_drag { e =>
@@ -192,15 +167,11 @@ priv fn preset_row(s: State, p: Palette, preset: pomodoro.Preset, at: u64, mut v
             v.on_key(.Up, ui.Mods { opt: true }, .Shift { at, down: false })
             v.on_key(.Down, ui.Mods { opt: true }, .Shift { at, down: true })
             let length = "${preset.rhythm.get(.Focus)} minutes, then ${preset.rhythm.get(.ShortBreak)}"
-            v.describe_label(if preset.own_name() is .Some(name) { "$name, $length" } else { length })
-            v.describe(ui.SELECTABLE | (if is_selected { ui.SELECTED } else { 0u8 }), "")
+            describe_option(mut v, if preset.own_name() is .Some(name) { "$name, $length" } else { length }, is_selected)
             v.on_key(.Enter, ui.Mods { ctrl: true }, .OpenPresetMenu(PresetMenu { at }))
             ring(s, p, ROW_WIDTH, ROW, mut v, 0.0)
-            let side = LISTED.to_f32() * CELL
-            v.image("moon", ui.Size { w: side, h: side }, picture(s.popover_pictures, .Listed { tag, is_selected }))
-            v.decorative()
-            text(mut v, "name", preset.name(), TEXT, if is_selected { BOLD } else { PLAIN }, p.ink)
-            v.decorative()
+            draw_picture(s.popover_pictures, .Listed { tag, is_selected }, mut v)
+            label(mut v, preset.name(), if is_selected { BOLD } else { PLAIN }, p.ink)
             v.space()
             if preset.own_name() is .Some(_) {
                 text(mut v, "length", preset.rhythm.pair(), TEXT, PLAIN, p.quiet)

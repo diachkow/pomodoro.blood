@@ -22,25 +22,17 @@ priv enum Slot {
     Edited
     /// Goes by its tag, so that it keeps its picture wherever you drag it.
     Listed { tag: u64, is_selected: bool }
-    Stamp { word: Word, is_red: bool, is_hovered: bool }
+    /// For so many letters.
+    Stamp { letters: u64, is_red: bool, is_hovered: bool }
 }
-
-/// What stands on a stamp, by its number of letters.
-@derive(Copy)
-priv enum Word { Start, Resume }
 
 /// How many cells wide the small moons are.
 priv const EDITED: u64 = 46
 priv const LISTED: u64 = 14
 /// How high a stamp is.
 priv const BUTTON: u64 = 24
-
-priv fn letters(w: Word) -> u64 {
-    match w {
-        .Start => 5
-        .Resume => 6
-    }
-}
+/// The most letters on one: `resume`.
+priv const LONGEST: u64 = 6
 
 /// Where its print is. The stamp with the most letters is the last.
 priv fn place(slot: Slot) -> u64 {
@@ -48,16 +40,23 @@ priv fn place(slot: Slot) -> u64 {
         .Moon => 0
         .Edited => 1
         .Listed { tag, is_selected } => 2 + 2 * tag + (if is_selected { 1 } else { 0 })
-        .Stamp { word, is_red, is_hovered } => {
-            2 + 2 * pomodoro.MOST_PRESETS + 4 * letters(word) + (if is_red { 2 } else { 0 }) + (if is_hovered { 1 } else { 0 })
+        .Stamp { letters, is_red, is_hovered } => {
+            2 + 2 * pomodoro.MOST_PRESETS + 4 * letters + (if is_red { 2 } else { 0 }) + (if is_hovered { 1 } else { 0 })
         }
     }
 }
 
-priv fn picture(pictures: Pictures, slot: Slot) -> ui.ImageId {
+priv fn draw_picture(pictures: Pictures, slot: Slot, mut v: ui.View<Msg>) {
+    let (wide, high) = match slot {
+        .Moon => (MOON_COLUMNS.to_f32() * CELL, MOON_ROWS.to_f32() * CELL)
+        .Edited => (EDITED.to_f32() * CELL, EDITED.to_f32() * CELL)
+        .Listed { .. } => (LISTED.to_f32() * CELL, LISTED.to_f32() * CELL)
+        .Stamp { letters, .. } => (width_of_stamp(letters) + 2.0 * ROUGH, BUTTON.to_f32() + 2.0 * ROUGH)
+    }
     let prints: view Vec<Print> = pictures.prints
     let at = place(slot)
-    if at < prints.len() { prints[at].image } else { ui.ImageId.none() }
+    v.image("picture", ui.Size { w: wide, h: high }, if at < prints.len() { prints[at].image } else { ui.ImageId.none() })
+    v.decorative()
 }
 
 priv fn width_of_stamp(letters: u64) -> f32 { letters.to_f32() * TEXT * LETTER + 18.0 }
@@ -70,48 +69,37 @@ priv fn Subject.engrave(subject: Subject) -> Picture {
     }
 }
 
-/// Every picture the popover can show right now.
-priv fn popover_subjects(s: State) -> Vec<(Slot, Subject)> {
+/// Every picture a window can show right now.
+priv fn subjects(s: State, window: Window) -> Vec<(Slot, Subject)> {
     let dark = s.appearance.dark
-    let wanted = listed(s)
-    wanted.push((.Moon, .Moon { is_red: !is_break(s), dark }))
-    for word in [Word.Start, .Resume] {
-        for (red, is_hovered) in [(false, false), (false, true), (true, false), (true, true)] {
-            wanted.push((.Stamp { word, is_red: red, is_hovered }, .Stamp { letters: letters(word), is_red: red, is_hovered, dark }))
-        }
-    }
-    wanted
-}
-
-/// The same for the settings window. Its moon is always red.
-priv fn settings_subjects(s: State) -> Vec<(Slot, Subject)> {
-    let dark = s.appearance.dark
-    let wanted = listed(s)
-    wanted.push((.Moon, .Moon { is_red: true, dark }))
-    wanted.push((.Edited, .Small { rhythm: edited(s).rhythm, is_selected: true, cells: EDITED, dark }))
-    wanted
-}
-
-/// The moons in front of the presets, which both have.
-priv fn listed(s: State) -> Vec<(Slot, Subject)> {
-    let wanted: Vec<(Slot, Subject)> = []
+    let wanted: Vec<(Slot, Subject)> = [(.Moon, .Moon { is_red: window is .Settings || !is_break(s), dark })]
     let at: u64 = 0
     for preset in s.settings.presets() {
         for is_selected in [false, true] {
-            let moon = Subject.Small { rhythm: preset.rhythm, is_selected, cells: LISTED, dark: s.appearance.dark }
-            wanted.push((.Listed { tag: s.tags[at], is_selected }, moon))
+            wanted.push((.Listed { tag: s.tags[at], is_selected }, .Small { rhythm: preset.rhythm, is_selected, cells: LISTED, dark }))
         }
         at += 1
+    }
+    match window {
+        .Settings => wanted.push((.Edited, .Small { rhythm: edited(s).rhythm, is_selected: true, cells: EDITED, dark }))
+        .Popover => for (letters, is_red) in [(5u64, false), (5, true), (LONGEST, false), (LONGEST, true)] {
+            for is_hovered in [false, true] { wanted.push((.Stamp { letters, is_red, is_hovered }, .Stamp { letters, is_red, is_hovered, dark })) }
+        }
     }
     wanted
 }
 
-/// Both bring the pictures of a window up to date, and give whether any of them changed.
-priv fn prepare_popover(mut s: State, mut w: ui.Window) -> bool needs { ui.WindowHost } { print(mut s.popover_pictures, popover_subjects(s), mut w) }
-priv fn prepare_settings(mut s: State, mut w: ui.Window) -> bool needs { ui.WindowHost } { print(mut s.settings_pictures, settings_subjects(s), mut w) }
+/// Brings the pictures of a window up to date, and gives whether any of them changed.
+priv fn prepare(mut s: State, window: Window, mut w: ui.Window) -> bool needs { ui.WindowHost } {
+    let wanted = subjects(s, window)
+    match window {
+        .Popover => print(mut s.popover_pictures, wanted, mut w)
+        .Settings => print(mut s.settings_pictures, wanted, mut w)
+    }
+}
 
 priv fn print(mut pictures: Pictures, wanted: [(Slot, Subject)], mut w: ui.Window) -> bool needs { ui.WindowHost } {
-    if pictures.prints.is_empty() { pictures.prints = [Print {} for _ in 0..place(.Stamp { word: .Resume, is_red: true, is_hovered: true }) + 1] }
+    if pictures.prints.is_empty() { pictures.prints = [Print {} for _ in 0..place(.Stamp { letters: LONGEST, is_red: true, is_hovered: true }) + 1] }
     let is_new = false
     for (slot, subject) in wanted {
         let at = place(slot)

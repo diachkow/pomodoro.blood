@@ -8,13 +8,9 @@ pub enum Window { Popover, Settings }
 @derive(Copy, Eq)
 pub enum Page { General, Sounds, Preset(u64), About }
 
-/// What is on or off in the settings.
-@derive(Copy, Eq)
-pub enum Switch { AutoStartBreaks, AutoStartFocus, Notifies, AtLogin }
-
-/// One of several in the settings.
-@derive(Copy, Eq)
-pub enum Choice { Moon { is_red: bool }, Time(pomodoro.TimeShown) }
+/// What you change in the settings with one click.
+@derive(Copy)
+pub enum Change { AutoStartBreaks(bool), AutoStartFocus(bool), Notifies(bool), AtLogin(bool), RedMoon(bool), Time(pomodoro.TimeShown) }
 
 pub struct State {
     pub appearance: pomodoro.desktop.Appearance
@@ -89,18 +85,12 @@ pub struct Recording { pub modifiers: pomodoro.Modifiers = pomodoro.Modifiers {}
 @derive(Copy)
 pub struct PresetMenu { pub at: u64, pub corner: Option<ui.app.Point> = .None }
 
-/// What the keyboard should be on.
-@derive(Copy)
-pub enum Goal { Edit, Delete, Preset(u64), SoundField(pomodoro.Ending), Sound(u64) }
-
 @derive(Copy)
 priv struct Hold { part: pomodoro.Part, more: bool, count: u64 = 0 }
 
 pub enum Msg {
-    /// Something happened outside the popover.
+    /// Something happened outside the popover, or the next second began.
     Wake
-    /// The next second.
-    Tick
     Outside(pomodoro.desktop.Event)
     PopoverChanged(ui.WindowInfo)
     /// The same for the settings.
@@ -136,13 +126,13 @@ pub enum Msg {
     Shift { at: u64, down: bool }
     OpenPresetMenu(PresetMenu)
     ClosePresetMenu
-    Reach(Goal)
+    /// Puts the keyboard there, in the menu or the list that is open.
+    Reach(ui.Id)
     /// The preset at this place.
     DeletePreset(u64)
     /// Opens the settings window on this page.
     OpenSettings(Page)
-    Flip(Switch)
-    Choose(Choice)
+    Change(Change)
     /// Opens the list of sounds.
     OpenSoundList(pomodoro.Ending)
     CloseSoundList
@@ -171,27 +161,11 @@ pub fn State.new(appearance: pomodoro.desktop.Appearance, move settings: pomodor
     State { appearance, key_name, settings: move settings, tags, now: std.sys.Clock.wall(), opens_at_login: pomodoro.desktop.AtLogin.is_on(), version: pomodoro.desktop.version() }
 }
 
-pub fn State.is_on(s: State, which: Switch) -> bool {
-    match which {
-        .AutoStartBreaks => s.settings.auto_start.breaks
-        .AutoStartFocus => s.settings.auto_start.focus
-        .Notifies => s.settings.notifies
-        .AtLogin => s.opens_at_login
-    }
-}
-
-pub fn State.is_selected(s: State, choice: Choice) -> bool {
-    match choice {
-        .Moon { is_red } => s.settings.is_red == is_red
-        .Time(time) => s.settings.time == time
-    }
-}
-
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
     needs { pomodoro.Notifications, pomodoro.Storage, pomodoro.desktop.AtLogin, pomodoro.desktop.Desktop, pomodoro.desktop.ShortcutListener, std.sys.Clock } {
     pass_time(mut s)
     match move msg {
-        .Wake | .Tick => {}
+        .Wake => {}
         .Outside(event) => match event {
             .ChoseFile => use_own_sound(mut s, pomodoro.desktop.chosen_file())
             .Icon => if s.is_popover_open { s.is_popover_open = false } else if std.sys.Clock.now() - s.left > MOMENT { open_popover(mut s) }
@@ -214,7 +188,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .ClosePopover => if s.preset_menu is .Some(menu) {
             s.preset_menu = .None
-            cmds.focus(id_of(s, .Preset(menu.at)))
+            cmds.focus(preset_id(s, menu.at))
         } else { s.is_popover_open = false }
         .SettingsChanged(info) => if !info.focused { stop_recording(mut s) }
         .CloseSettings => s.page = .None
@@ -226,10 +200,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .SelectPreset(at) => select_preset(mut s, at)
         .AddPreset => if s.settings.has_room() {
-            for tag in 0..pomodoro.MOST_PRESETS { if !s.tags.contains(tag) {
-                s.tags.push(tag)
-                break
-            } }
+            let unused = [tag for tag in 0..pomodoro.MOST_PRESETS if !s.tags.contains(tag)]
+            s.tags.push(unused[0])
             s.settings.add(pomodoro.Preset.new("", pomodoro.Rhythm.new(15, 5, 15, 4)))
             save(mut s)
             open_settings(mut s, .Preset(s.settings.presets().len - 1))
@@ -257,12 +229,14 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .LetGo => let_go(mut s)
         .Type { part, change } => {
-            let _ = s.fields[part.index()].apply_change(change)
+            let at = part.index()
+            let _ = s.fields[at].apply_change(change)
             // Only digits, and no more than there can be.
-            let digits = ""
-            for ch in s.fields[part.index()].value.chars() { if ch >= 48 && ch <= 57 && digits.len() < 2 { digits.push(std.text.from_scalar(ch)) } }
-            if digits != s.fields[part.index()].value { s.fields[part.index()].set(digits) }
-            if typed(s.fields[part.index()], part) is .Some(count) { change_rhythm(mut s, edited(s).rhythm.with(part, count)) }
+            let digits = [std.text.from_scalar(ch) for ch in s.fields[at].value.chars() if ch >= 48 && ch <= 57]
+            digits.truncate(2)
+            let digits = std.text.join(digits, "")
+            if digits != s.fields[at].value { s.fields[at].set(digits) }
+            if typed(s.fields[at], part) is .Some(count) { change_rhythm(mut s, edited(s).rhythm.with(part, count)) }
         }
         .Typing(part) => {
             s.typing = .Some(part)
@@ -275,7 +249,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .Rename(change) => {
             let _ = s.name.apply_change(change)
-            let short = pomodoro.first_letters(s.name.value)
+            let short = pomodoro.first_letters(s.name.value, pomodoro.MOST_LETTERS)
             if short != s.name.value { s.name.set(short) }
             change_preset(mut s, pomodoro.Preset.new(s.name.value, edited(s).rhythm))
         }
@@ -306,14 +280,14 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             let_go(mut s)
             s.preset_menu = .Some(menu)
             // Without a place a key opened it, and a key will choose. It has to be drawn first.
-            if menu.corner is .None { cmds.after(std.time.millis(40), .Reach(.Edit)) }
+            if menu.corner is .None { cmds.after(std.time.millis(40), .Reach(command_id("edit"))) }
         }
         .ClosePresetMenu => s.preset_menu = .None
-        .Reach(goal) => if s.preset_menu is .Some(_) || s.sound_list is .Some(_) { cmds.focus(id_of(s, goal)) }
+        .Reach(id) => if s.preset_menu is .Some(_) || s.sound_list is .Some(_) { cmds.focus(id) }
         .DeletePreset(at) => {
             s.preset_menu = .None
             if s.tags.len() > 1 {
-                s.tags = [s.tags[each] for each in 0..s.tags.len() if each != at]
+                let _ = s.tags.try_remove(at)
                 s.settings.remove(at)
                 save(mut s)
                 // The one that takes its place, or the last.
@@ -324,23 +298,16 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             }
         }
         .OpenSettings(page) => open_settings(mut s, page)
-        .Flip(which) => flip(mut s, which)
-        .Choose(choice) => {
-            match choice {
-                .Moon { is_red } => s.settings.is_red = is_red
-                .Time(time) => s.settings.time = time
-            }
-            save(mut s)
-        }
+        .Change(to) => change(mut s, to)
         .OpenSoundList(after) => {
             s.sound_list = .Some(after)
             s.is_file_unusable = false
             // If a key opened it, a key will choose, beginning with the one you have. It has to be drawn first.
-            if !s.ring.is_none() { cmds.after(std.time.millis(40), .Reach(.Sound(s.settings.sound(after).index()))) }
+            if !s.ring.is_none() { cmds.after(std.time.millis(40), .Reach(sound_id(s.settings.sound(after).index()))) }
         }
         .CloseSoundList => if s.sound_list is .Some(after) {
             s.sound_list = .None
-            if !s.ring.is_none() { cmds.focus(id_of(s, .SoundField(after))) }
+            if !s.ring.is_none() { cmds.focus(sound_field_id(after)) }
         }
         .SelectSound(sound) => if s.sound_list is .Some(after) {
             s.settings.set_sound(after, sound)
@@ -515,20 +482,20 @@ priv fn skip(mut s: State) needs { pomodoro.Notifications } {
     pomodoro.Notifications.clear()
 }
 
-priv fn flip(mut s: State, which: Switch) needs { pomodoro.Notifications, pomodoro.Storage, pomodoro.desktop.AtLogin } {
-    let on = !s.is_on(which)
-    match which {
-        .AutoStartBreaks => s.settings.auto_start.breaks = on
-        .AutoStartFocus => s.settings.auto_start.focus = on
-        .Notifies => {
+priv fn change(mut s: State, to: Change) needs { pomodoro.Notifications, pomodoro.Storage, pomodoro.desktop.AtLogin } {
+    match to {
+        .AutoStartBreaks(on) => s.settings.auto_start.breaks = on
+        .AutoStartFocus(on) => s.settings.auto_start.focus = on
+        .RedMoon(on) => s.settings.is_red = on
+        .Time(time) => s.settings.time = time
+        .Notifies(on) => {
             s.settings.notifies = on
             pomodoro.Notifications.clear()
         }
-        .AtLogin => {
+        .AtLogin(on) => {
             pomodoro.desktop.AtLogin.set(on)
             // macOS may have refused.
             s.opens_at_login = pomodoro.desktop.AtLogin.is_on()
-            return
         }
     }
     save(mut s)
