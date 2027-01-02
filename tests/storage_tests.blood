@@ -14,7 +14,8 @@ priv fn loaded(text: str) -> pomodoro.Settings needs { std.sys.Fs } fails { pomo
     std.sys.write_text("settings.json", text)?
     provide { pomodoro.Storage.File(".") } {
         let settings = pomodoro.Storage.load()?
-        // What it writes has to come back as well.
+        // What it writes has to come back as well, and not what was there before.
+        std.sys.Fs.remove("settings.json")?
         pomodoro.Storage.save(settings)?
         pomodoro.Storage.load()?
     }
