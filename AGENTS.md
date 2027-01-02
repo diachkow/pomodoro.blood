@@ -2,7 +2,7 @@
 
 A pomodoro timer that lives in the menu bar of a Mac, similar to [TomatoBar](https://github.com/ivoronin/TomatoBar), in [Blood](https://github.com/anomalyco/blood).
 
-What it does is in `docs/SPEC.md`, and what comes next in `docs/ROADMAP.md`. Read both before writing code, and if the code has to differ, change them in the same commit.
+How it looks and responds is in `docs/DESIGN.md`, and what comes next in `docs/ROADMAP.md`. Read both before writing code, and if the code has to differ, change them in the same commit. What it does is in the code, and nowhere else.
 
 **Use the words in `docs/GLOSSARY.md`, and no others for the same thing:** in the code, in documents, in commit messages and when you talk to the user. They are the user's words. A new thing gets its name there first.
 

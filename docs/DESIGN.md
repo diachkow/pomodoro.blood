@@ -1,6 +1,6 @@
 # pomodoro: design
 
-What the app does is in [SPEC.md](SPEC.md). This is how it looks and responds, in the words of [GLOSSARY.md](GLOSSARY.md). The look is called Blood moon: black and red, printed in dots.
+This is how the app looks and responds, in the words of [GLOSSARY.md](GLOSSARY.md). The look is called Blood moon: black and red, printed in dots.
 
 ## Idea
 
@@ -34,3 +34,7 @@ The colours are in `src/interface/look.blood`, by role. Light and dark follow th
 - **It lives in the menu bar.** An icon and a popover under it, and nothing in the Dock. The popover has only the timer. What you change now and then is in a window, which is there only while you need it.
 - **Everything works from the keyboard,** with a ring around what it acts on, and with VoiceOver. Return and Space start and pause as long as the keyboard is on nothing else.
 - Esc closes a menu, and then the popover. So does a click elsewhere, or another one on the icon.
+
+## Left out on purpose
+
+Ticking and winding up, which TomatoBar has. Statistics. More than one shortcut. How loud the sound is, which the Mac sets. Ringing again if you don't come back, and more minutes before a break.

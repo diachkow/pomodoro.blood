@@ -1,6 +1,6 @@
 # Developing pomodoro
 
-It is written in [Blood](https://github.com/anomalyco/blood), a young language that still changes with every version. [SPEC.md](SPEC.md) says what the app does, [DESIGN.md](DESIGN.md) how it looks, [GLOSSARY.md](GLOSSARY.md) what we call things, and [ROADMAP.md](ROADMAP.md) what comes next.
+It is written in [Blood](https://github.com/anomalyco/blood), a young language that still changes with every version. [DESIGN.md](DESIGN.md) says how the app looks and responds, [GLOSSARY.md](GLOSSARY.md) what we call things, and [ROADMAP.md](ROADMAP.md) what comes next.
 
 ## Set up
 
