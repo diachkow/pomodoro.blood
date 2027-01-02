@@ -76,13 +76,17 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
         } catch { std.sys.IoError { kind, .. } => fail could_not("read your history", kind) }
     }
     fn add_to_history(entry: Entry) fails { Problem } {
+        let file = std.path.join(folder, "history.jsonl")
         let line = "${std.json.encode(entry)}\n"
         try {
             std.sys.Fs.make_dir_all(folder)?
+            // The last line may have been cut off, by a full disk for example. This one must not become part of it.
+            let before = if std.sys.Fs.exists(file)? { std.sys.Fs.read(file)? } else { [] }
+            if !before.is_empty() && before[before.len() - 1] != '\n' { line = "\n$line" }
             // Only ever adds to it, so that nothing can take away what is there.
-            let file = std.sys.Fs.open(std.path.join(folder, "history.jsonl"), .Append)?
-            defer std.sys.Fs.close_quiet(move file)
-            std.sys.Fs.write_all(file, line)?
+            let history = std.sys.Fs.open(file, .Append)?
+            defer std.sys.Fs.close_quiet(move history)
+            std.sys.Fs.write_all(history, line)?
         } catch { std.sys.IoError { kind, .. } => fail could_not("save your history", kind) }
     }
     fn clear_history() fails { Problem } {

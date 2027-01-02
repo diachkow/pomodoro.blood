@@ -1,10 +1,9 @@
 namespace pomodoro_tests
 
-/// As it was first written. The line before it was cut off, and the one after it is from a version to come.
+/// As it was first written. The line before it was cut off, and the one after it is from a version to come and has no newline.
 priv const LINES: str = r#"{"ended":1798888091,"zone":72
 {"ended":1798888091,"zone":7200,"preset":"deep work","focus":25,"short_break":5,"long_break":15,"rounds":4,"kind":"Focus","round":1,"ran":1500,"outcome":"Finished"}
-{"ended":1798888091,"zone":7200,"preset":null,"focus":25,"short_break":5,"long_break":15,"rounds":4,"kind":"Nap","round":1,"ran":1500,"outcome":"Finished"}
-"#
+{"ended":1798888091,"zone":7200,"preset":null,"focus":25,"short_break":5,"long_break":15,"rounds":4,"kind":"Nap","round":1,"ran":1500,"outcome":"Finished"}"#
 
 /// Otherwise one damaged line, or an update, would take away everything you recorded.
 test "the history keeps every line it can read, and never loses one" {
