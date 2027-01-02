@@ -34,8 +34,16 @@ You see how far you are without opening anything. The moon in the menu bar is fu
 - **⌃⌥P starts and pauses** from any app, or whatever keys you like better.
 - **A sound and a notification** when an interval ends. Choose among the sounds of macOS, or bring your own. Breaks start by themselves, focus waits for you, and you can change all of it.
 - **Light and dark,** as your Mac is. It works with the keyboard and VoiceOver too.
-- **How much you focused,** today, this week and this month, if you want to know. Nothing reminds you of it.
 - **No account.** Your settings and your history stay on your Mac.
+
+## How much you focused
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/statistics-dark.png">
+  <img src="docs/images/statistics-light.png" width="800" alt="The statistics in the settings window: how long you focused today and in how many rounds, a bar for every day of this week, and a small moon for every day of the month, fuller the more you focused.">
+</picture></p>
+
+Today, this week and this month, in the settings when you want to know. Every day of the month is a small moon, fuller the more you focused. Only time with the Mac awake counts. There are no goals, no days in a row to keep up, and nothing reminds you. A day off is fine.
 
 ## Install
 
