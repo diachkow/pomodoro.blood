@@ -1,25 +1,41 @@
 namespace pomodoro_tests
 
-/// Otherwise an interval would end too early or too late, or never, once somebody pauses it or the Mac sleeps.
+/// Otherwise an interval would end too early or too late, or never, once somebody pauses it or sets the clock back, or the Mac sleeps.
 test "an interval ends once it ran for exactly its length, however often it was paused" {
     verify.property(seed: 3, trials: 400) { mut t =>
-        let rhythm = pomodoro.Rhythm.new(t.pick(61), t.pick(31), t.pick(61), t.pick(9))
+        let (focus, short_break, long_break) = (t.pick(60) + 1, t.pick(30) + 1, t.pick(60) + 1)
+        let rhythm = pomodoro.Rhythm.new(focus, short_break, long_break, t.pick(8) + 1)
         let auto_start = pomodoro.AutoStart { breaks: t.pick(2) == 0, focus: t.pick(2) == 0 }
         let now = std.time.Timestamp { ns: 1_798_600_000_000_000_000 }
         let timer = pomodoro.Timer.start(rhythm, now)
         for _ in 0..t.pick(4) { timer = timer.skip(now) }
         let .Some(interval) = timer.interval() else { return false }
+        // Not from `interval.length()`, which may be what is wrong.
+        let minutes = match interval.kind {
+            .Focus => focus
+            .ShortBreak => short_break
+            .LongBreak => long_break
+        }
+        let length = minutes.to_i64() * 60_000_000_000
         let ran: i64 = 0
         let is_right = true
         for _ in 0..200u64 {
-            // Up to five minutes at a time, and sometimes to the very end.
-            let step = if t.pick(6) == 0 { timer.left(now) } else { t.pick(300_000).to_i64() * 1_000_000 }
+            // Up to five minutes at a time, sometimes to the very end or just before it, and now and then somebody sets the clock back
+            // by an hour.
+            let step = match t.pick(30) {
+                0 => -3_600_000_000_000
+                1 | 2 | 3 => timer.left(now)
+                4 | 5 | 6 => timer.left(now) - 1
+                _ => t.pick(300_000).to_i64() * 1_000_000
+            }
             let is_running = timer is .Running { .. }
             now = std.time.Timestamp { ns: now.ns + step }
-            if is_running { ran += step }
+            // No interval is longer than an hour, so then it starts over.
+            if is_running { ran = if step < 0 { 0 } else { ran + step } }
             let ended = timer.advance(auto_start, now)
-            if ran < interval.length() { is_right = is_right && ended is .None && timer.left(now) == interval.length() - ran } else {
-                is_right = is_right && ended is .Some(_)
+            if ran < length { is_right = is_right && ended is .None && timer.left(now) == length - ran } else {
+                // And another one comes after it.
+                is_right = is_right && ended is .Some(_) && timer.interval() is .Some(_)
                 break
             }
             if t.pick(3) == 0 { timer = timer.toggle(now) }
