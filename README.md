@@ -9,7 +9,7 @@ A red moon to focus, a white one to rest.</p>
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
-  <img src="docs/images/hero-light.png" width="800" alt="The popover under the icon in the menu bar, twice. During focus it shows a large red moon and the time that is left, during a break a white one. Below are pause, skip and stop.">
+  <img src="docs/images/hero-light.png" width="800" alt="The popover under the icon in the menu bar, twice. During focus it shows a large red moon and the time that is left, during a break a white one. Below are pause, skip and stop, and the settings.">
 </picture></p>
 
 Work for 25 minutes, rest for 5, and take a longer break after a few rounds. That is all it does. It tells you when an interval is over, and stays out of your way until then.

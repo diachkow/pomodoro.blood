@@ -19,7 +19,7 @@ priv const ARROW: f32 = 9.0
 priv const ROW_WIDTH: f32 = ROOM + 2.0 * INSIDE
 
 /// While the timer runs there is less to choose from.
-priv fn popover_height(s: State) -> f32 { if !(s.timer is .Idle) { ARROW + 271.0 } else { ARROW + 314.0 + list_height(s) } }
+priv fn popover_height(s: State) -> f32 { if !(s.timer is .Idle) { ARROW + 306.0 } else { ARROW + 314.0 + list_height(s) } }
 
 priv fn list_height(s: State) -> f32 { s.settings.presets().len.to_f32() * ROW }
 
@@ -42,7 +42,7 @@ pub fn draw_popover(s: State, mut v: ui.View<Msg>) {
 
 priv fn draw_timer(s: State, p: Palette, mut v: ui.View<Msg>) {
     v.row("sky", ui.Box { pad: sides(102.0, 0.0, 0.0, 0.0), h: .Hug }) { mut v => draw_picture(s.popover_pictures, .Moon, mut v) }
-    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, ARROW + 116.0, 0.0, if s.timer is .Idle { FOOT } else { 13.0 }) }) { mut v =>
+    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(0.0, ARROW + 116.0, 0.0, FOOT) }) { mut v =>
         digits(s, p, mut v)
         v.row("line", ui.Box { h: .Fixed { pt: if s.timer is .Idle { 50.0 } else { 30.0 } }, pad: sides(0.0, 4.0, EDGE - ROUGH, 0.0) }) { mut v =>
             let words = status_line(s)
@@ -67,6 +67,10 @@ priv fn draw_timer(s: State, p: Palette, mut v: ui.View<Msg>) {
                 text_button(s, p, "skip", "skip", p.ink, .Skip, mut v)
                 v.space()
                 text_button(s, p, "stop", "stop", p.ink, .Stop, mut v)
+            }
+            v.spacer("between", .Fixed { pt: 1.0 }, .Fixed { pt: 12.0 })
+            v.col("commands", ui.Box { h: .Hug, pad: sides(EDGE - INSIDE, 0.0, 0.0, 0.0) }) { mut v =>
+                command(s, p, "settings", "⌘,", ROW_WIDTH, p.ground, false, .OpenSettings(.General), mut v)
             }
         }
     }
