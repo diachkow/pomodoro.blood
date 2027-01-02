@@ -1,0 +1,41 @@
+/// Every interval that is over, for the statistics.
+namespace pomodoro
+
+/// How an interval came to its end.
+@derive(Copy, Eq, std.Json)
+pub enum Outcome {
+    Finished
+    /// Its time was over while the Mac slept, so nobody was there.
+    Slept
+    Skipped
+    Stopped
+}
+
+/// An interval in the history. The file has the same fields, a line for each, and older lines must stay readable: a new field needs
+/// a default.
+@derive(Eq, std.Json)
+pub struct Entry {
+    /// When it was over, in seconds since 1970, and how many seconds the clock on the wall was ahead of UTC.
+    priv ended: i64
+    priv zone: i64
+    /// The name of its preset, if you gave it one.
+    priv preset: Option<str>
+    @std.Json(flatten) pub interval: Interval
+    /// For how many seconds it ran while the Mac was awake, without pauses.
+    pub ran: u64
+    pub outcome: Outcome
+}
+
+/// `ran` is in nanoseconds.
+pub fn Entry.new(ended: Ended, ran: u64, move preset: Option<str>, zone: i64) -> Entry {
+    let seconds = std.num.min((ran + 500_000_000) / 1_000_000_000, ended.interval.length().to_u64() / 1_000_000_000)
+    Entry { ended: ended.at.ns / 1_000_000_000, zone, preset: move preset, interval: ended.interval, ran: seconds, outcome: ended.outcome }
+}
+
+/// False for what only somebody who wrote into the file can have meant. The sums rely on it.
+pub fn Entry.is_possible(e: Entry) -> bool {
+    e.ended >= 0 && e.ended < 1_000_000_000_000 && e.zone.abs() <= 86_400 && e.ran <= 3600
+}
+
+/// The day it ended on, by the clock on the wall back then, in days since 1970.
+pub fn Entry.day(e: Entry) -> i64 { (e.ended + e.zone) / 86_400 }

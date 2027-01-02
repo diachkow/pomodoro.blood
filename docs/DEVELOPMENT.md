@@ -61,7 +61,7 @@ There are three packages:
 
 ```
 package.blood, src/   pomodoro        the app
-  src/                                the timer, presets, settings, the shortcut, where they are saved, and `main`
+  src/                                the timer, presets, settings, the shortcut, the history and its statistics, where they are saved, and `main`
   src/interface/                      the popover, the settings window, the icon and the time in the menu bar, and the pictures
   src/desktop/                        what pkg/ui doesn't offer: the menu bar icon, the shortcut, notifications, opening at login, links
 dev/                  pomodoro_dev    the app on throwaway data, in a hidden window that a script drives
@@ -72,6 +72,8 @@ tools/icon.swift                      draws the app's icon, for `mise run app`
 
 - **A folder is enough to keep things apart.** `dev` is a package so that nothing in it can end up in the installed app, and `tests` because it needs a dependency and rights that the app doesn't. A new package needs a reason like these.
 - **The timer knows nothing of the interface or the desktop.** Files directly in `src/`, except `main.blood`, use nothing from `src/interface`, `src/desktop` or `pkg/ui`. No compiler checks this. The interface shows the timer's state and says what the user did.
-- **A `service` is for what the development build has to replace:** notifications, the shortcut, opening at login, the clock, and the folder for the settings. The two `main` functions choose, in their `provide`.
+- **A `service` is for what the development build has to replace:** notifications, the shortcut, opening at login, the clock, and the folder for the settings and the history. The two `main` functions choose, in their `provide`.
+- **The history is a line of JSON for every interval,** in `history.jsonl` next to the settings. The app only ever adds to it, and skips a line it can't read. The statistics are counted from it each time, so a new one covers the past too.
+- **How long an interval ran goes by the clock that stands still while the Mac sleeps,** and when it ends by the one on the wall. So focus time has no hours in it with the lid closed.
 - **The app has to stay at the root of the workspace.** Blood gives the whole machine, `std.sys.Host`, only to a program that no other package depends on, or to the one in the root `package.blood`. `dev` depends on the app.
 - **The popover always exists, mostly hidden, and the settings window only while it is open.** pkg/ui listens to `wake` only while a window exists, and with a second one, even a hidden one, it wakes up 60 times a second.

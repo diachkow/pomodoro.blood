@@ -1,10 +1,13 @@
 namespace pomodoro
 
-/// Where your settings are kept.
+/// Where your settings and your history are kept.
 pub service Storage {
     /// The usual ones if nothing was saved yet.
     fn load() -> Settings fails { Problem };
     fn save(settings: Settings) fails { Problem };
+    /// The oldest first.
+    fn history() -> Vec<Entry> fails { Problem };
+    fn add_to_history(entry: Entry) fails { Problem };
     /// Copies the file of a sound, in place of the one before, so that you can move or delete yours. Gives its name.
     fn keep_own_sound(file: str) -> str fails { Problem };
     /// Where the copy with this name is.
@@ -34,7 +37,7 @@ priv fn could_not(what: str, kind: std.sys.IoKind) -> Problem {
     Problem { reason: "could not $what: ${kind.message()}" }
 }
 
-/// In `settings.json` in this folder, and the sound in a folder `sound` next to it.
+/// In `settings.json` in this folder, and next to it the history in `history.jsonl` and the sound in a folder `sound`.
 pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
     fn load() -> Settings fails { Problem } {
         let file = std.path.join(folder, "settings.json")
@@ -56,6 +59,29 @@ pub layer Storage.File(folder: str): Storage needs { std.sys.Fs } {
             std.sys.Fs.make_dir_all(folder)?
             std.sys.write_text(std.path.join(folder, "settings.json"), text)?
         } catch { std.sys.IoError { kind, .. } => fail could_not("save your settings", kind) }
+    }
+    fn history() -> Vec<Entry> fails { Problem } {
+        let file = std.path.join(folder, "history.jsonl")
+        try {
+            let entries: Vec<Entry> = []
+            if !std.sys.Fs.exists(file)? { return entries }
+            for line in std.text.from_utf8_lossy(std.sys.Fs.read(file)?).lines() {
+                // A line that is damaged, or from a later version, must not take the others with it. It stays in the file.
+                let entry = std.json.decode<Entry>(line) catch { std.json.Bad { .. } => continue }
+                if entry.is_possible() { entries.push(move entry) }
+            }
+            entries
+        } catch { std.sys.IoError { kind, .. } => fail could_not("read your history", kind) }
+    }
+    fn add_to_history(entry: Entry) fails { Problem } {
+        let line = "${std.json.encode(entry)}\n"
+        try {
+            std.sys.Fs.make_dir_all(folder)?
+            // Only ever adds to it, so that nothing can take away what is there.
+            let file = std.sys.Fs.open(std.path.join(folder, "history.jsonl"), .Append)?
+            defer std.sys.Fs.close_quiet(move file)
+            std.sys.Fs.write_all(file, line)?
+        } catch { std.sys.IoError { kind, .. } => fail could_not("save your history", kind) }
     }
     fn keep_own_sound(file: str) -> str fails { Problem } {
         let kept = std.path.join(folder, "sound")

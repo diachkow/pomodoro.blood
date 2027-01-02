@@ -6,7 +6,7 @@ pub enum Window { Popover, Settings }
 
 /// What the settings window shows. `Preset` is the one at this place.
 @derive(Copy, Eq)
-pub enum Page { General, Sounds, Preset(u64), About }
+pub enum Page { General, Sounds, Preset(u64), Statistics, About }
 
 /// What you change in the settings with one click.
 @derive(Copy)
@@ -22,6 +22,14 @@ pub struct State {
     pub now: std.time.Timestamp
     /// Seconds from UTC to the clock on the wall.
     pub zone: i64 = 0
+    /// How long the interval has run while the Mac was awake, and when we last looked, by a clock that stands still while it sleeps.
+    /// Both in nanoseconds.
+    priv ran: u64 = 0
+    priv last_look: u64 = 0
+    /// As of when its page opened, or the last interval ended. `.None` if the history can't be read.
+    pub statistics: Option<pomodoro.Statistics> = .None
+    /// The last interval is missing in the history.
+    pub could_not_add: bool = false
     /// What the settings window shows, if it is open.
     pub page: Option<Page> = .None
     /// The settings window should come to the front.
@@ -190,14 +198,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             s.preset_menu = .None
             cmds.focus(preset_id(s, menu.at))
         } else { s.is_popover_open = false }
-        .SettingsChanged(info) => if !info.focused { stop_recording(mut s) }
+        // It may be another day.
+        .SettingsChanged(info) => if info.focused { count(mut s) } else { stop_recording(mut s) }
         .CloseSettings => s.page = .None
         .Toggle => toggle(mut s)
         .Skip => skip(mut s)
-        .Stop => {
-            s.timer = .Idle
-            pomodoro.Notifications.clear()
-        }
+        .Stop => stop(mut s)
         .SelectPreset(at) => select_preset(mut s, at)
         .AddPreset => if s.settings.has_room() {
             let unused = [tag for tag in 0..pomodoro.MOST_PRESETS if !s.tags.contains(tag)]
@@ -327,7 +333,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .StopRecording => stop_recording(mut s)
         .Visit(link) => pomodoro.desktop.Desktop.visit(link)
-        .Quit => cmds.quit()
+        .Quit => {
+            stop(mut s)
+            cmds.quit()
+        }
     }
     // Whoever left can't be holding anything.
     if !s.is_popover_open {
@@ -410,12 +419,23 @@ priv fn settle(mut s: State, part: pomodoro.Part) needs { pomodoro.Storage } {
 }
 
 /// Opens the settings window, which takes the place of the popover.
-priv fn open_settings(mut s: State, page: Page) needs { pomodoro.desktop.AtLogin } {
+priv fn open_settings(mut s: State, page: Page) needs { pomodoro.Storage, pomodoro.desktop.AtLogin, pomodoro.desktop.Desktop } {
     s.brings_settings_to_front = s.is_popover_open
     s.is_popover_open = false
     // It can also be changed in the settings of the Mac.
     s.opens_at_login = pomodoro.desktop.AtLogin.is_on()
     show_page(mut s, page)
+    count(mut s)
+}
+
+/// Brings the statistics up to date, if you can see them.
+priv fn count(mut s: State) needs { pomodoro.Storage, pomodoro.desktop.Desktop } {
+    if s.page != .Some(.Statistics) { return }
+    let (day, first_weekday) = ((s.now.ns / 1_000_000_000 + s.zone) / 86_400, pomodoro.desktop.Desktop.first_weekday().to_u64())
+    s.statistics = try { .Some(pomodoro.Statistics.new(pomodoro.Storage.history()?, day, first_weekday)) } catch {
+        // The page says so.
+        pomodoro.Problem { .. } => .None
+    }
 }
 
 priv fn show_page(mut s: State, page: Page) {
@@ -456,15 +476,33 @@ priv fn let_go(mut s: State) {
 }
 
 /// Looks at the clock, and tells you if that ended an interval.
-priv fn pass_time(mut s: State) needs { pomodoro.Notifications, pomodoro.Storage, std.sys.Clock } {
+priv fn pass_time(mut s: State) needs { pomodoro.Notifications, pomodoro.Storage, pomodoro.desktop.Desktop, std.sys.Clock } {
     s.now = std.sys.Clock.wall()
     // Without a time zone it is the time of UTC, which is still better than none.
     s.zone = std.sys.Clock.zone_offset(s.now) ?? 0
-    let .Some(ended) = s.timer.advance(s.settings.auto_start, s.now) else { return }
+    let look = std.sys.Clock.now()
+    if s.timer is .Running { .. } { s.ran += look - s.last_look }
+    s.last_look = look
+    let last: Option<pomodoro.Interval> = .None
+    while s.timer.advance(s.settings.auto_start, s.now) is .Some(ended) {
+        add_to_history(mut s, ended)
+        last = .Some(ended.interval)
+    }
+    let .Some(ended) = last else { return }
     play(s, if ended.kind is .Focus { .Focus } else { .Break })
     if !s.settings.notifies { return }
     let (title, text, button) = notification(s, ended)
     pomodoro.Notifications.show(title, text, button)
+}
+
+priv fn add_to_history(mut s: State, ended: pomodoro.Ended) needs { pomodoro.Storage, pomodoro.desktop.Desktop } {
+    let entry = pomodoro.Entry.new(ended, s.ran, s.running_name.clone(), s.zone)
+    s.ran = 0
+    s.could_not_add = try {
+        pomodoro.Storage.add_to_history(entry)?
+        false
+    } catch { pomodoro.Problem { .. } => true }
+    count(mut s)
 }
 
 priv fn toggle(mut s: State) needs { pomodoro.Notifications } {
@@ -477,8 +515,18 @@ priv fn toggle(mut s: State) needs { pomodoro.Notifications } {
     pomodoro.Notifications.clear()
 }
 
-priv fn skip(mut s: State) needs { pomodoro.Notifications } {
+priv fn skip(mut s: State) needs { pomodoro.Notifications, pomodoro.Storage, pomodoro.desktop.Desktop } {
+    if s.timer.interval() is .Some(interval) { add_to_history(mut s, pomodoro.Ended { interval, at: s.now, outcome: .Skipped }) }
     s.timer = s.timer.skip(s.now)
+    pomodoro.Notifications.clear()
+}
+
+priv fn stop(mut s: State) needs { pomodoro.Notifications, pomodoro.Storage, pomodoro.desktop.Desktop } {
+    // What waits hasn't begun.
+    if s.timer is .Running { interval, .. } | .Paused { interval, .. } {
+        add_to_history(mut s, pomodoro.Ended { interval, at: s.now, outcome: .Stopped })
+    }
+    s.timer = .Idle
     pomodoro.Notifications.clear()
 }
 

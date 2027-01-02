@@ -9,6 +9,8 @@ pub extern service Desktop {
     fn show_icon() = "pomodoro_desktop_show_icon";
     priv fn next(mut what: u32) -> bool = "pomodoro_desktop_next";
     priv fn appearance_bits() -> u32 = "pomodoro_desktop_appearance";
+    /// The day a week begins with on this Mac, where 0 is Sunday.
+    fn first_weekday() -> u32 = "pomodoro_desktop_first_weekday";
     priv fn place_under_icon(width: f32, mut x: f32, mut top: f32) = "pomodoro_desktop_place_under_icon";
     /// Cuts the popover called `title` to its shape: round corners, and an arrow of this height at the top that points at the icon.
     /// `edge` is the colour of the line around it, as in `0x2c2a28`. Call it after everything that may have changed one of them.

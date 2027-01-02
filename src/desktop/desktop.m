@@ -326,6 +326,9 @@ uint32_t pomodoro_desktop_appearance(void) {
         | (NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 2u : 0u);
 }
 
+// The day a week begins with, as set in the settings of the Mac. 0 is Sunday.
+uint32_t pomodoro_desktop_first_weekday(void) { return (uint32_t)NSCalendar.currentCalendar.firstWeekday - 1; }
+
 // Where a popover `width` wide goes under the icon: its left edge, and its top edge counted from the bottom of the screen.
 void pomodoro_desktop_place_under_icon(float width, float *x, float *top) {
     NSWindow *bar = g_icon.button.window;

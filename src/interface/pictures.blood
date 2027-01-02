@@ -6,6 +6,8 @@ namespace pomodoro.interface
 priv enum Subject {
     Moon { is_red: bool, dark: bool }
     Small { rhythm: pomodoro.Rhythm, is_selected: bool, cells: u64, dark: bool }
+    /// So many eighths of a red moon.
+    Day { eighths: u64, dark: bool }
     /// For so many letters.
     Stamp { letters: u64, is_red: bool, is_hovered: bool, dark: bool }
 }
@@ -22,6 +24,8 @@ priv enum Slot {
     Edited
     /// Goes by its tag, so that it keeps its picture wherever you drag it.
     Listed { tag: u64, is_selected: bool }
+    /// A day in the statistics, with so many eighths of its moon.
+    Day(u64)
     /// For so many letters.
     Stamp { letters: u64, is_red: bool, is_hovered: bool }
 }
@@ -40,8 +44,9 @@ priv fn place(slot: Slot) -> u64 {
         .Moon => 0
         .Edited => 1
         .Listed { tag, is_selected } => 2 + 2 * tag + (if is_selected { 1 } else { 0 })
+        .Day(eighths) => 2 + 2 * pomodoro.MOST_PRESETS + eighths
         .Stamp { letters, is_red, is_hovered } => {
-            2 + 2 * pomodoro.MOST_PRESETS + 4 * letters + (if is_red { 2 } else { 0 }) + (if is_hovered { 1 } else { 0 })
+            11 + 2 * pomodoro.MOST_PRESETS + 4 * letters + (if is_red { 2 } else { 0 }) + (if is_hovered { 1 } else { 0 })
         }
     }
 }
@@ -50,7 +55,7 @@ priv fn draw_picture(pictures: Pictures, slot: Slot, mut v: ui.View<Msg>) {
     let (wide, high) = match slot {
         .Moon => (MOON_COLUMNS.to_f32() * CELL, MOON_ROWS.to_f32() * CELL)
         .Edited => (EDITED.to_f32() * CELL, EDITED.to_f32() * CELL)
-        .Listed { .. } => (LISTED.to_f32() * CELL, LISTED.to_f32() * CELL)
+        .Listed { .. } | .Day(_) => (LISTED.to_f32() * CELL, LISTED.to_f32() * CELL)
         .Stamp { letters, .. } => (width_of_stamp(letters) + 2.0 * ROUGH, BUTTON.to_f32() + 2.0 * ROUGH)
     }
     let prints: view Vec<Print> = pictures.prints
@@ -64,7 +69,8 @@ priv fn width_of_stamp(letters: u64) -> f32 { letters.to_f32() * TEXT * LETTER +
 priv fn Subject.engrave(subject: Subject) -> Picture {
     match subject {
         .Moon { is_red, dark } => moon(if is_red { .Red } else { .Bone }, dark)
-        .Small { rhythm, is_selected, cells, dark } => small_moon(rhythm, is_selected, cells, dark)
+        .Small { rhythm, is_selected, cells, dark } => preset_moon(rhythm, is_selected, cells, dark)
+        .Day { eighths, dark } => small_moon(eighths.to_f32() / 8.0, 0.0, true, LISTED, dark)
         .Stamp { letters, is_red, is_hovered, dark } => stamp(width_of_stamp(letters), BUTTON.to_f32(), stamp_ink(is_red, is_hovered, dark))
     }
 }
@@ -81,7 +87,10 @@ priv fn subjects(s: State, window: Window) -> Vec<(Slot, Subject)> {
         at += 1
     }
     match window {
-        .Settings => wanted.push((.Edited, .Small { rhythm: edited(s).rhythm, is_selected: true, cells: EDITED, dark }))
+        .Settings => {
+            wanted.push((.Edited, .Small { rhythm: edited(s).rhythm, is_selected: true, cells: EDITED, dark }))
+            for eighths in 0..9u64 { wanted.push((.Day(eighths), .Day { eighths, dark })) }
+        }
         .Popover => for (letters, is_red) in [(5u64, false), (5, true), (LONGEST, false), (LONGEST, true)] {
             for is_hovered in [false, true] { wanted.push((.Stamp { letters, is_red, is_hovered }, .Stamp { letters, is_red, is_hovered, dark })) }
         }

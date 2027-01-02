@@ -34,7 +34,8 @@ You see how far you are without opening anything. The moon in the menu bar is fu
 - **⌃⌥P starts and pauses** from any app, or whatever keys you like better.
 - **A sound and a notification** when an interval ends. Choose among the sounds of macOS, or bring your own. Breaks start by themselves, focus waits for you, and you can change all of it.
 - **Light and dark,** as your Mac is. It works with the keyboard and VoiceOver too.
-- **No account.** Your settings stay on your Mac.
+- **How much you focused,** today, this week and this month, if you want to know. Nothing reminds you of it.
+- **No account.** Your settings and your history stay on your Mac.
 
 ## Install
 

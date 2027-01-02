@@ -9,6 +9,12 @@ priv fn time_left(s: State) -> str {
 
 priv fn seconds_left(s: State) -> i64 { (s.timer.left(s.now) + 999_999_999) / 1_000_000_000 }
 
+/// As in `2 h 5 min`. Only whole minutes count.
+priv fn duration(seconds: u64) -> str {
+    let (hours, minutes) = (seconds / 3600, seconds / 60 % 60)
+    if hours == 0 { "$minutes min" } else if minutes == 0 { "$hours h" } else { "$hours h $minutes min" }
+}
+
 priv fn two(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }
 
 /// The time on the wall in so many nanoseconds, as `9:05`.

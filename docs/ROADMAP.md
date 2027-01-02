@@ -11,5 +11,7 @@ Every step ends with something that works and has been tried out.
 - [x] An icon for the app
 - [x] A window for the settings, names for presets, and a shortcut you can change
 - [x] A moon in one colour for the menu bar, only minutes next to it, a choice of sounds, and a switch for notifications
+- [x] Statistics: today, this week and this month, from a history of every interval
+- [ ] More statistics from the same history: the hours you focus best, how often you finish the focus of each preset, how many breaks you take, and all focus time since you began
 - [ ] To check on the installed app: how the moon looks between the other icons, that the sounds play, and that you can choose a file of your own
 - [ ] To check on the installed app: that another shortcut works in every app, that closing the settings gives the keyboard back to the app you came from, and that "allow them" opens the right place when notifications are off

@@ -28,6 +28,7 @@ pub fn draw_settings(s: State, mut v: ui.View<Msg>) {
             .General => draw_general(s, p, mut v)
             .Sounds => draw_sounds(s, p, mut v)
             .Preset(at) => draw_preset(s, p, at, mut v)
+            .Statistics => draw_statistics(s, p, mut v)
             .About => draw_about(s, p, mut v)
         }
     }
@@ -52,6 +53,7 @@ priv fn sidebar(s: State, p: Palette, page: Page, mut v: ui.View<Msg>) {
             }
         }
         v.space()
+        item(s, p, "statistics", "statistics", page is .Statistics, .Statistics, mut v)
         item(s, p, "about", "about", page is .About, .About, mut v)
     }
 }

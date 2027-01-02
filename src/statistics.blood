@@ -1,0 +1,42 @@
+namespace pomodoro
+
+/// How much you focused. All times are in seconds, and only of intervals that are over.
+pub struct Statistics {
+    pub today: std.time.Date
+    /// The place of today in the week, from 0.
+    pub weekday: u64
+    /// How many you finished today.
+    pub rounds: u64
+    /// Every day of this week, and of this month. Those to come have nothing.
+    pub week: [u64; 7] = [0, 0, 0, 0, 0, 0, 0]
+    pub month: Vec<u64>
+    pub last_week: u64 = 0
+}
+
+/// `day` is today, in days since 1970. A week begins with `first_weekday`, where 0 is Sunday.
+pub fn Statistics.new(history: [Entry], day: i64, first_weekday: u64) -> Statistics {
+    let today = std.time.civil_from_days(day)
+    // 1970 began with a Thursday.
+    let weekday = (day + 11 - first_weekday.to_i64()) % 7
+    let (week, month) = (day - weekday, day + 1 - today.day.to_i64())
+    let days = std.time.days_in_month(today.year, today.month).to_u64()
+    let found = Statistics { today, weekday: weekday.to_u64(), rounds: 0, month: Vec.filled(days, 0) }
+    for e in history {
+        if !(e.interval.kind is .Focus) { continue }
+        let at = e.day()
+        if at == day && e.outcome is .Finished { found.rounds += 1 }
+        if at >= week && at < week + 7 { found.week[(at - week).to_u64()] += e.ran }
+        if at >= week - 7 && at < week { found.last_week += e.ran }
+        if at >= month && at < month + found.month.len().to_i64() { found.month[(at - month).to_u64()] += e.ran }
+    }
+    found
+}
+
+/// What a day of the week is called, as in `monday`, by its place there.
+pub fn Statistics.day_name(s: Statistics, at: u64) -> str {
+    let day = std.time.add_days(s.today, at.to_i64() - s.weekday.to_i64())
+    std.text.ascii_lower_str(std.time.weekday_long(std.time.weekday(day)))
+}
+
+/// The place in the week of the first day of the month.
+pub fn Statistics.month_starts(s: Statistics) -> u64 { (s.weekday + 36 - s.today.day.to_u64()) % 7 }

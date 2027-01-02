@@ -1,0 +1,24 @@
+namespace pomodoro_tests
+
+/// As it was first written. The line before it was cut off, and the one after it is from a version to come.
+priv const LINES: str = r#"{"ended":1798888091,"zone":72
+{"ended":1798888091,"zone":7200,"preset":"deep work","focus":25,"short_break":5,"long_break":15,"rounds":4,"kind":"Focus","round":1,"ran":1500,"outcome":"Finished"}
+{"ended":1798888091,"zone":7200,"preset":null,"focus":25,"short_break":5,"long_break":15,"rounds":4,"kind":"Nap","round":1,"ran":1500,"outcome":"Finished"}
+"#
+
+/// Otherwise one damaged line, or an update, would take away everything you recorded.
+test "the history keeps every line it can read, and never loses one" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("history.jsonl", LINES)?
+        provide { pomodoro.Storage.File(".") } {
+            let before = pomodoro.Storage.history()?
+            assert before.len() == 1
+            assert before[0].ran == 1500
+            pomodoro.Storage.add_to_history(before[0])?
+            let after = pomodoro.Storage.history()?
+            assert after.len() == 2
+            assert after[1] == before[0]
+        }
+        assert std.sys.Fs.read_text("history.jsonl")?.starts_with(LINES)
+    }
+}

@@ -1,0 +1,137 @@
+/// The page with how much you focused.
+namespace pomodoro.interface
+
+/// How wide a day is, and the space after it.
+priv const DAY: f32 = LISTED.to_f32() * CELL
+priv const BETWEEN: f32 = 3.0
+priv const WEEK: f32 = 7.0 * (DAY + BETWEEN) - BETWEEN
+/// How high the longest bar is. With the letters below, it ends where a month of five weeks does.
+priv const BAR: f32 = 97.0
+/// The line under a heading.
+priv const UNDER: f32 = 26.0
+
+priv fn draw_statistics(s: State, p: Palette, mut v: ui.View<Msg>) {
+    v.col("page", ui.Box { w: .Fill, h: .Fill, pad: sides(20.0, 24.0, 20.0, 16.0) }) { mut v =>
+        if s.statistics is .Some(found) {
+            today(p, found, mut v)
+            v.row("charts", ui.Box { h: .Hug, pad: sides(INSIDE, 18.0, INSIDE, 0.0) }) { mut v =>
+                week(p, found, mut v)
+                v.space()
+                month(s, p, found, mut v)
+            }
+        } else {
+            v.row("trouble", ui.Box { h: .Hug, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+                text(mut v, "words", "could not read your history", TEXT, PLAIN, p.red)
+            }
+        }
+        v.space()
+        foot(s, p, mut v) { mut v =>
+            if s.could_not_add { text(mut v, "not added", "could not save the last interval", TEXT, PLAIN, p.red) }
+        }
+    }
+}
+
+priv fn today(p: Palette, found: pomodoro.Statistics, mut v: ui.View<Msg>) {
+    let (spent, rounds) = (found.week[found.weekday], "${found.rounds} ${if found.rounds == 1 { "round" } else { "rounds" }}")
+    v.row("today", ui.Box { h: .Fixed { pt: 82.0 }, pad: ui.Insets.xy(INSIDE, 0.0) }) { mut v =>
+        v.describe_label("today, ${duration(spent)}, $rounds")
+        let at = ui.Rect.new(INSIDE, 0.0, 200.0, 20.0)
+        let _ = v.paint_text("today, $rounds", ui.PaintText { at, color: p.quiet, font: font(TEXT, PLAIN) })
+        let left = INSIDE
+        for (count, unit) in [(spent / 3600, "h"), (spent / 60 % 60, "min")] {
+            if count == 0 && unit == "h" { continue }
+            poster("$count", left, 24.0, 56.0, p.ink, mut v)
+            left += "$count".len().to_f32() * 56.0 * 0.485 + 4.0
+            let at = ui.Rect.new(left, 59.0, 40.0, 20.0)
+            let _ = v.paint_text(unit, ui.PaintText { at, color: p.quiet, font: font(TEXT, PLAIN) })
+            left += width_of(unit, TEXT) + 10.0
+        }
+    }
+}
+
+/// What stands over a chart. The line below it is free.
+priv fn heading(p: Palette, words: str, spent: u64, mut v: ui.View<Msg>) {
+    v.row("what", ui.Box { h: .Fixed { pt: 19.0 } }) { mut v => text(mut v, "words", words, TEXT, PLAIN, p.quiet) }
+    v.row("spent", ui.Box { h: .Fixed { pt: 19.0 } }) { mut v => text(mut v, "words", duration(spent), TEXT, BOLD, p.ink) }
+}
+
+/// The letters of the days, `top` points below the top of what is open.
+priv fn letters(p: Palette, found: pomodoro.Statistics, top: f32, mut v: ui.View<Msg>) {
+    for at in 0..7u64 {
+        let place = ui.Rect.new(at.to_f32() * (DAY + BETWEEN), top, DAY, 18.0)
+        let color = if at == found.weekday { p.ink } else { p.quiet }
+        let font = ui.Font { align: .Center, ..font(SMALL, PLAIN) }
+        let _ = v.paint_text(pomodoro.first_letters(found.day_name(at), 1), ui.PaintText { at: place, color, font })
+    }
+}
+
+/// What fills a chart: the day with the most focus, but at least an hour, or the first five minutes would look like a lot.
+priv fn most(days: [u64]) -> u64 {
+    let most: u64 = 3600
+    for spent in days { most = std.num.max(most, spent) }
+    most
+}
+
+priv fn total(days: [u64]) -> u64 {
+    let total: u64 = 0
+    for spent in days { total += spent }
+    total
+}
+
+/// A bar for every day.
+priv fn week(p: Palette, found: pomodoro.Statistics, mut v: ui.View<Msg>) {
+    v.col("week", ui.Box { w: .Fixed { pt: WEEK }, h: .Hug }) { mut v =>
+        heading(p, "this week", total(found.week), mut v)
+        v.row("before", ui.Box { h: .Fixed { pt: UNDER } }) { mut v =>
+            text(mut v, "words", "last week ${duration(found.last_week)}", TEXT, PLAIN, p.quiet)
+        }
+        v.row("bars", ui.Box.fixed(WEEK, BAR + 20.0)) { mut v =>
+            v.describe_label(std.text.join(["${found.day_name(at)}: ${duration(found.week[at])}" for at in 0..7u64], ", "))
+            let most = most(found.week)
+            for at in 0..found.weekday + 1 {
+                let high = std.f32.max(1.0, (BAR * found.week[at].to_f32() / most.to_f32()).round())
+                let place = ui.Rect.new(at.to_f32() * (DAY + BETWEEN) + 5.0, BAR - high, DAY - 10.0, high)
+                let _ = v.paint_rect(ui.PaintRect { at: place, fill: if found.week[at] < 60 { p.control } else { rgb(BLOOD) } })
+            }
+            letters(p, found, BAR + 2.0, mut v)
+        }
+    }
+}
+
+/// A moon for every day, fuller the more you focused.
+priv fn month(s: State, p: Palette, found: pomodoro.Statistics, mut v: ui.View<Msg>) {
+    v.col("month", ui.Box { w: .Fixed { pt: WEEK }, h: .Hug }) { mut v =>
+        heading(p, std.text.ascii_lower_str(std.time.month_long(found.today.month)), total(found.month), mut v)
+        v.row("letters", ui.Box.fixed(WEEK, UNDER)) { mut v =>
+            letters(p, found, 2.0, mut v)
+            v.decorative()
+        }
+        let most = most(found.month)
+        let (starts, count) = (found.month_starts(), found.month.len())
+        v.col("moons", ui.Box { w: .Fixed { pt: WEEK }, h: .Hug, gap: BETWEEN }) { mut v =>
+            let days = ["${at + 1}: ${duration(found.month[at])}" for at in 0..count if found.month[at] >= 60]
+            v.describe_label(if days.is_empty() { "no day with focus" } else { std.text.join(days, ", ") })
+            for row in 0..(starts + count + 6) / 7 {
+                v.row("row$row", ui.Box { h: .Fixed { pt: DAY }, gap: BETWEEN }) { mut v =>
+                    for column in 0..7u64 {
+                        v.row("day$column", ui.Box.fixed(DAY, DAY)) { mut v =>
+                            let place = 7 * row + column
+                            if place >= starts && place < starts + count { day(s, p, found, place - starts, most, mut v) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A day of the month, from 0. One to come is only a dot.
+priv fn day(s: State, p: Palette, found: pomodoro.Statistics, at: u64, most: u64, mut v: ui.View<Msg>) {
+    if at >= found.today.day.to_u64() {
+        let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(DAY / 2.0 - 1.5, DAY / 2.0 - 1.5, 3.0, 3.0), fill: p.control, radius: 1.5 })
+        return
+    }
+    let spent = found.month[at]
+    // Rounded up, so that a little doesn't look like nothing.
+    draw_picture(s.settings_pictures, .Day(if spent < 60 { 0 } else { (8 * spent + most - 1) / most }), mut v)
+}

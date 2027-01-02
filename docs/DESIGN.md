@@ -27,6 +27,7 @@ The colours are in `src/interface/look.blood`, by role. Light and dark follow th
 - **The popover** is 280 points wide, and 398 high with three presets, 28 for each of them. While the timer runs it is 271, since there is less to choose from. The arrow on top adds 9, and always points at the icon.
 - **The settings window** is 600 × 400 on every page, and can't be resized or minimised: without a place in the Dock, it would be hard to find again. On the left is a column for the pages, a little lighter. About has the moon of the popover in the upper right, and its words opposite, in the lower left.
 - **The app's icon** is the full moon with the leaves of a tomato. `tools/icon.swift` draws it, every size with cells of its own. It is the only tomato: the menu bar keeps its moon, which has to show the time.
+- **The statistics** are there when you look for them, and nowhere else. Today is a number, the week has a bar for every day, and the month a small moon, fuller the more you focused. The day with the most fills its chart, but no less than an hour does, so the first five minutes don't look like a lot. An empty day is an outline, one to come a dot. The week begins as in the Mac's own settings.
 
 ## How it responds
 
@@ -37,4 +38,4 @@ The colours are in `src/interface/look.blood`, by role. Light and dark follow th
 
 ## Left out on purpose
 
-Ticking and winding up, which TomatoBar has. Statistics. More than one shortcut. How loud the sound is, which the Mac sets. Ringing again if you don't come back, and more minutes before a break.
+Ticking and winding up, which TomatoBar has. In the statistics, goals, days in a row, and anything that comes to you by itself: a day off is fine. More than one shortcut. How loud the sound is, which the Mac sets. Ringing again if you don't come back, and more minutes before a break.

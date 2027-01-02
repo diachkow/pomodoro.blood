@@ -118,16 +118,21 @@ priv fn moon(matter: Matter, dark: bool) -> Picture {
     }
 }
 
-/// A small moon for a preset, `cells` wide. An hour is a full one: first the focus, then the break.
-priv fn small_moon(rhythm: pomodoro.Rhythm, is_selected: bool, cells: u64, dark: bool) -> Picture {
+/// A small moon for a preset. An hour is a full one: first the focus, then the break.
+priv fn preset_moon(rhythm: pomodoro.Rhythm, is_selected: bool, cells: u64, dark: bool) -> Picture {
+    let (focus, short_break) = (rhythm.get(.Focus).to_f32(), rhythm.get(.ShortBreak).to_f32())
+    let hour = std.f32.max(60.0, focus + short_break)
+    small_moon(focus / hour, (focus + short_break) / hour, is_selected, cells, dark)
+}
+
+/// A small moon, `cells` wide. `focus` of it is lit, and then the colour of a break goes on until `both`, each from 0 to 1.
+priv fn small_moon(focus: f32, both: f32, is_selected: bool, cells: u64, dark: bool) -> Picture {
     let size = cells.to_f32() * CELL
     let radius = size / 2.0 - 1.0
     // One cell wide, whatever the size.
     let rim = 1.0 - CELL / radius
-    let (focus, short_break) = (rhythm.get(.Focus).to_f32(), rhythm.get(.ShortBreak).to_f32())
-    let hour = std.f32.max(60.0, focus + short_break)
-    let (sin, cos) = std.f32.sin_cos(turn(focus / hour))
-    let (break_sin, break_cos) = std.f32.sin_cos(turn((focus + short_break) / hour))
+    let (sin, cos) = std.f32.sin_cos(turn(focus))
+    let (break_sin, break_cos) = std.f32.sin_cos(turn(both))
     engrave(cells, cells, dark) { column, row =>
         let x = ((column.to_f32() + 0.5) * CELL - size / 2.0) / radius
         let y = ((row.to_f32() + 0.5) * CELL - size / 2.0) / radius

@@ -47,6 +47,19 @@ _Avoid_: paused, pending
 The next interval begins by itself. You set it for breaks and for focus separately.
 _Avoid_: habits
 
+**Outcome**:
+How an interval came to its end: it **finished**, was **skipped** or **stopped**, or you **slept** through its end, or rather the Mac did.
+
+**History**:
+Every interval that is over, as the app keeps it on your Mac. An **entry** is one of them.
+_Avoid_: log, records
+
+**Focus time**:
+For how long you focused while the Mac was awake, without pauses. An interval you skipped or stopped counts with what it ran.
+
+**Finished round**:
+A round whose focus finished. The statistics count no others.
+
 ## What you see
 
 **Menu bar icon**:
@@ -71,8 +84,12 @@ What opens on a preset when you click it with the right button: edit and delete.
 _Avoid_: context menu
 
 **Settings window**:
-The window of its own for everything you can change. It shows one **page** at a time: general, sounds, one for every preset, and about.
+The window of its own for everything you can change. It shows one **page** at a time: general, sounds, one for every preset, the statistics, and about.
 _Avoid_: preferences, editor
+
+**Statistics**:
+The page that shows your focus time: today with its finished rounds, this week, and this month.
+_Avoid_: stats, report, insights
 
 **Notification**:
 What macOS shows when an interval ends, with a **button** that skips the break or starts what waits.
