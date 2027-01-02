@@ -1,41 +1,46 @@
 namespace pomodoro
 
 /// What is left of the interval, next to the moon in the menu bar.
-@derive(Copy, Eq)
+@derive(Copy, Eq, std.Json)
 pub enum TimeShown { Nothing, Minutes, Seconds }
 
 /// Everything you can set. There is always a preset, and the selected one is always there, because only this file can build one.
-@derive(Eq)
+/// The file has the same fields, and older files must stay readable. So a new one needs a default, and a new name the old one as
+/// its `alias`.
+@derive(Eq, std.Json)
 pub struct Settings {
     priv presets: Vec<Preset>
     /// The place of the preset you used last.
-    priv selected: u64
+    @std.Json(alias: "chosen") priv selected: u64
     pub time: TimeShown = .Seconds
     /// The moon in the menu bar has colours, and not only that of the icons next to it.
     pub is_red: bool = false
-    pub auto_start: AutoStart = AutoStart { breaks: true, focus: false }
-    priv after_focus: Sound = .Mac(USUAL_SOUND)
-    priv after_break: Sound = .Mac(USUAL_SOUND)
+    @std.Json(flatten) pub auto_start: AutoStart
+    priv after_focus: Sound = .Glass
+    @std.Json(alias: "after_rest") priv after_break: Sound = .Glass
     /// The name of the one file you chose for a sound. `Storage` has a copy of it.
     pub own_sound: Option<str> = .None
     /// Shows a notification when an interval ends.
     pub notifies: bool = true
     /// Starts and pauses from every app, if you want that.
-    pub shortcut: Option<Shortcut> = .Some(USUAL_SHORTCUT)
+    @std.Json(alias: "keys") pub shortcut: Option<Shortcut> = .Some(USUAL_SHORTCUT)
 }
 
 pub const MOST_PRESETS: u64 = 4
 
 pub fn Settings.new() -> Settings {
-    Settings { presets: [Preset.new("", Rhythm.new(25, 5, 15, 4)), Preset.new("", Rhythm.new(50, 10, 20, 3)), Preset.new("", Rhythm.new(40, 20, 30, 3))], selected: 0 }
+    let rhythms = [Rhythm.new(25, 5, 15, 4), Rhythm.new(50, 10, 20, 3), Rhythm.new(40, 20, 30, 3)]
+    Settings { presets: [Preset.new("", rhythm) for rhythm in rhythms], selected: 0, auto_start: AutoStart { breaks: true, focus: false } }
 }
 
-/// The settings with these presets instead, if there are any.
-pub fn Settings.with_presets(move s: Settings, move presets: Vec<Preset>, selected: u64) -> Settings {
-    if presets.is_empty() { return move s }
-    presets.truncate(MOST_PRESETS)
-    let last = presets.len() - 1
-    Settings { presets: move presets, selected: std.num.min(selected, last), ..move s }
+/// Call it on settings from a file, since somebody may have written into it.
+pub fn Settings.keep_limits(mut s: Settings) {
+    if s.presets.is_empty() { s.presets = Settings.new().presets }
+    s.presets.truncate(MOST_PRESETS)
+    // Once more with the same number, which also keeps all the others within their limits.
+    s.presets = [Preset.new(p.own_name() ?? "", p.rhythm.with(.Focus, p.rhythm.get(.Focus))) for p in s.presets]
+    s.selected = std.num.min(s.selected, s.presets.len() - 1)
+    if s.shortcut is .Some(k) { s.shortcut = Shortcut.new(k.code(), k.modifiers()) }
 }
 
 pub fn Settings.selected_preset(s: Settings) -> Preset { s.presets[s.selected].clone() }
@@ -89,6 +94,6 @@ pub fn moved<T: std.Clone>(items: [T], from_: u64, to: u64) -> Vec<T> {
 /// Removes the one at this place, unless it is the only one. If it was selected, the one that takes its place is.
 pub fn Settings.remove(mut s: Settings, at: u64) {
     if s.presets.len() < 2 || at >= s.presets.len() { return }
-    s.presets = [s.presets[each].clone() for each in 0..s.presets.len() if each != at]
+    let _ = s.presets.try_remove(at)
     if s.selected > at || s.selected == s.presets.len() { s.selected -= 1 }
 }

@@ -165,11 +165,7 @@ priv fn after_what(after: pomodoro.Ending) -> str {
 
 /// What a sound is called in the settings. A long name of a file gets cut off after so many letters.
 priv fn called(s: State, sound: pomodoro.Sound, most: u64) -> str {
-    let name = match sound {
-        .Silence => "none"
-        .Mac(mac_sound) => mac_sound.name()
-        .Own => s.settings.own_sound.clone() ?? ""
-    }
+    let name = if sound is .Silence { "none" } else if sound is .Own { s.settings.own_sound.clone() ?? "" } else { sound.mac_name() }
     let short = ""
     let count: u64 = 0
     for letter in name.chars() {
@@ -214,8 +210,6 @@ priv fn sound_list(s: State, p: Palette, after: pomodoro.Ending, mut v: ui.View<
     let (wide, high) = (236.0f32, 23.0f32)
     let left = SETTINGS_WIDTH - SIDEBAR - 28.0 - wide
     let top = 64.0 + 36.0 + (if after is .Break { LINE } else { 0.0 })
-    let all = sounds(s)
-    let mac_sounds = pomodoro.mac_sounds().len()
     v.stack("away", ui.Box { style: v.style(ui.Style { overlay: true }), w: .Fill, h: .Fill, pad: sides(left, top, 0.0, 0.0) }) { mut v =>
         v.on_click(.CloseSoundList)
         v.describe_label("close the list")
@@ -223,22 +217,22 @@ priv fn sound_list(s: State, p: Palette, after: pomodoro.Ending, mut v: ui.View<
         v.key(.Down, ui.Mods {}, .Reach(.Sound(0)))
         let look = v.style(ui.Style { bg: .Some(p.raised), border_w: 1.0, border: .Some(p.control), radius: 10.0, shadow_blur: 18.0, shadow_dy: 5.0, shadow_alpha: 0.35 })
         v.col("list", ui.Box { style: look, w: .Fixed { pt: wide }, h: .Hug, pad: ui.Insets.all(4.0) }) { mut v =>
-            for pair in 0..mac_sounds / 2 {
+            for pair in 0..pomodoro.MAC_SOUNDS / 2 {
                 v.row("pair$pair", ui.Box { h: .Hug }) { mut v =>
-                    for at in [2 * pair, 2 * pair + 1] { listed_sound(s, p, all, at, (wide - 8.0) / 2.0, high, mut v) }
+                    for at in [2 * pair, 2 * pair + 1] { listed_sound(s, p, at, (wide - 8.0) / 2.0, high, mut v) }
                 }
             }
             v.row("line", ui.Box { h: .Fixed { pt: 9.0 } }) { mut v =>
                 let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(5.0, 4.0, wide - 18.0, 1.0), fill: p.edge })
             }
-            for at in mac_sounds..all.len() + 1 { listed_sound(s, p, all, at, wide - 8.0, high, mut v) }
+            for at in pomodoro.MAC_SOUNDS..sound_count(s) + 1 { listed_sound(s, p, at, wide - 8.0, high, mut v) }
         }
     }
 }
 
 /// A line in the list. The one after the last sound asks for a file.
-priv fn listed_sound(s: State, p: Palette, all: [pomodoro.Sound], at: u64, wide: f32, high: f32, mut v: ui.View<Msg>) {
-    let sound: Option<pomodoro.Sound> = if at < all.len { .Some(all[at]) } else { .None }
+priv fn listed_sound(s: State, p: Palette, at: u64, wide: f32, high: f32, mut v: ui.View<Msg>) {
+    let sound: Option<pomodoro.Sound> = if at < sound_count(s) { .Some(pomodoro.Sound.of(at)) } else { .None }
     let is_selected = if s.sound_list is .Some(after) { sound == .Some(s.settings.sound(after)) } else { false }
     let ground = if is_selected { rgb(BLOOD) } else { p.raised }
     let under = if is_selected { ground } else { p.under }
@@ -253,7 +247,7 @@ priv fn listed_sound(s: State, p: Palette, all: [pomodoro.Sound], at: u64, wide:
         v.decorative()
     }
     // The sounds of macOS stand in two columns, and everything else in one.
-    let (mac_sounds, last) = (pomodoro.mac_sounds().len(), all.len)
+    let (mac_sounds, last) = (pomodoro.MAC_SOUNDS, sound_count(s))
     v.on_key(.Down, ui.Mods {}, .Reach(.Sound(if at + 2 < mac_sounds { at + 2 } else { std.num.min(std.num.max(at + 1, mac_sounds), last) })))
     v.on_key(.Up, ui.Mods {}, .Reach(.Sound(if at > mac_sounds { at - 1 } else { at.saturating_sub(2) })))
     v.on_key(.Right, ui.Mods {}, .Reach(.Sound(std.num.min(at + 1, last))))
@@ -327,7 +321,7 @@ priv fn amount(s: State, p: Palette, rhythm: pomodoro.Rhythm, part: pomodoro.Par
         text(mut v, "label", label, TEXT, PLAIN, p.ink)
         v.decorative()
         v.space()
-        let at = place_of(part)
+        let at = part.index()
         let is_right = typed(s.fields[at], part) is .Some(_)
         let look = v.style(ui.Style {
             font: ui.Font { align: .Center, ..font(14.0, BOLD) }, color: .Some(p.ink), caret_ink: .Some(p.red), bg: .Some(p.field), radius: 6.0

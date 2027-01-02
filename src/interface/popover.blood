@@ -154,7 +154,7 @@ priv fn id_of(s: State, goal: Goal) -> ui.Id {
         .SoundField(after) => ui.key("window").child("page").child("lines").child(after_what(after)).child("field")
         .Sound(at) => {
             let list = ui.key("window").child("page").child("away").child("list")
-            if at < pomodoro.mac_sounds().len() { list.child("pair${at / 2}").child("sound$at") } else { list.child("sound$at") }
+            if at < pomodoro.MAC_SOUNDS { list.child("pair${at / 2}").child("sound$at") } else { list.child("sound$at") }
         }
     }
 }

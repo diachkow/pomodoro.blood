@@ -1,24 +1,21 @@
 namespace pomodoro
 
-/// One of the sounds that come with macOS.
-@derive(Copy, Eq)
-pub struct MacSound { priv at: u64 }
+/// What you hear when an interval ends, in the order of the list in the settings: first the sounds that come with macOS, each
+/// called like its file.
+@derive(Copy, Eq, std.Json, std.Show, std.arena.Ordinal)
+pub enum Sound {
+    Basso, Blow, Bottle, Frog, Funk, Glass, Hero, Morse, Ping, Pop, Purr, Sosumi, Submarine, Tink
+    @std.Json(rename: "none") Silence
+    /// The file you chose.
+    @std.Json(rename: "own") Own
+}
 
-priv const MAC_SOUNDS: [str; 14] = [
-    "Basso", "Blow", "Bottle", "Frog", "Funk", "Glass", "Hero", "Morse", "Ping", "Pop", "Purr", "Sosumi", "Submarine", "Tink"
-]
+/// How many of them come with macOS.
+pub const MAC_SOUNDS: u64 = 14
 
-pub const USUAL_SOUND: MacSound = MacSound { at: 5 }
-
-pub fn mac_sounds() -> Vec<MacSound> { [MacSound { at } for at in 0..MAC_SOUNDS.len] }
-
-pub fn MacSound.name(t: MacSound) -> str { MAC_SOUNDS[t.at].clone() }
-
-pub fn MacSound.file(t: MacSound) -> str { "/System/Library/Sounds/${t.name()}.aiff" }
-
-/// What you hear when an interval ends. `Own` is the file you chose.
-@derive(Copy, Eq)
-pub enum Sound { Silence, Mac(MacSound), Own }
+/// Both only for one of macOS. Shown, it is `Sound.Glass`.
+pub fn Sound.mac_name(s: Sound) -> str { "$s".replace("Sound.", "") }
+pub fn Sound.mac_file(s: Sound) -> str { "/System/Library/Sounds/${s.mac_name()}.aiff" }
 
 /// What a sound can come after.
 @derive(Copy, Eq)

@@ -1,21 +1,44 @@
 namespace pomodoro_tests
 
-/// As version 0.1.1 and 0.4.0 wrote it. Add one only when the file changes in another way than by a new field.
-priv const OLD_FILES: [str; 2] = [
-    r#"{"presets":[{"focus":25,"rest":5,"long_rest":15,"rounds":4},{"focus":11,"rest":3,"long_rest":20,"rounds":2}],"chosen":1,"shows_time":true,"starts_rest":true,"starts_focus":false,"rings":true}"#
-    r#"{"presets":[{"name":"","focus":25,"rest":5,"long_rest":15,"rounds":4},{"name":"deep work","focus":11,"rest":3,"long_rest":20,"rounds":2}],"chosen":1,"shows_time":true,"only_minutes":false,"starts_rest":true,"starts_focus":false,"rings":true,"after_focus":"Glass","after_rest":"none","own_sound":null,"notifies":true,"is_red":false,"keys":{"code":35,"ctrl":true,"opt":true,"shift":false,"cmd":false}}"#
+/// As version 0.1.1 wrote it.
+priv const FIRST: str = r#"{"presets":[{"focus":11,"rest":3,"long_rest":20,"rounds":2}],"chosen":0,"shows_time":false,"starts_rest":false,"starts_focus":true,"rings":false}"#
+
+/// The same settings as version 0.4.0 wrote them, and with the names since then. Nothing in them is as usual. Add one only when
+/// the file changes in another way than by a new field.
+priv const LATER: [str; 2] = [
+    r#"{"presets":[{"name":"","focus":25,"rest":5,"long_rest":15,"rounds":4},{"name":"deep work","focus":11,"rest":3,"long_rest":20,"rounds":2}],"chosen":1,"shows_time":true,"only_minutes":true,"starts_rest":false,"starts_focus":true,"rings":true,"after_focus":"Hero","after_rest":"none","own_sound":"Bell.wav","notifies":false,"is_red":true,"keys":{"code":40,"ctrl":false,"opt":true,"shift":true,"cmd":true}}"#
+    r#"{"presets":[{"name":null,"focus":25,"short_break":5,"long_break":15,"rounds":4},{"name":"deep work","focus":11,"short_break":3,"long_break":20,"rounds":2}],"selected":1,"time":"Minutes","is_red":true,"auto_start_breaks":false,"auto_start_focus":true,"after_focus":"Hero","after_break":"none","own_sound":"Bell.wav","notifies":false,"shortcut":{"code":40,"ctrl":false,"opt":true,"shift":true,"cmd":true}}"#
 ]
 
-/// Otherwise an update would put the usual presets in place of yours, without a word.
-test "an update keeps the presets of an older version" {
-    for text in OLD_FILES {
-        provide { std.sys.MemFs } {
-            std.sys.write_text("settings.json", text)?
-            provide { pomodoro.Storage.File(".") } {
-                let settings = pomodoro.Storage.load()?
-                assert settings.presets().len == 2
-                assert settings.selected_preset().rhythm == pomodoro.Rhythm.new(11, 3, 20, 2)
-            }
-        }
+priv fn loaded(text: str) -> pomodoro.Settings needs { std.sys.Fs } fails { pomodoro.Problem, std.sys.IoError } {
+    std.sys.write_text("settings.json", text)?
+    provide { pomodoro.Storage.File(".") } {
+        let settings = pomodoro.Storage.load()?
+        // What it writes has to come back as well.
+        pomodoro.Storage.save(settings)?
+        pomodoro.Storage.load()?
+    }
+}
+
+/// Otherwise an update would put the usual settings in place of yours, without a word.
+test "an update keeps the settings of an older version" {
+    provide { std.sys.MemFs } {
+        let first = loaded(FIRST)?
+        assert first.selected_preset() == pomodoro.Preset.new("", pomodoro.Rhythm.new(11, 3, 20, 2))
+        assert first.time == .Nothing
+        assert first.sound(.Focus) == .Silence
+        let wanted = pomodoro.Settings.new()
+        wanted.remove(2)
+        wanted.change(1, pomodoro.Preset.new("deep work", pomodoro.Rhythm.new(11, 3, 20, 2)))
+        wanted.select(1)
+        wanted.time = .Minutes
+        wanted.is_red = true
+        wanted.auto_start = pomodoro.AutoStart { breaks: false, focus: true }
+        wanted.set_sound(.Focus, .Hero)
+        wanted.set_sound(.Break, .Silence)
+        wanted.own_sound = .Some("Bell.wav")
+        wanted.notifies = false
+        wanted.shortcut = pomodoro.Shortcut.new(40, pomodoro.Modifiers { opt: true, shift: true, cmd: true })
+        for text in LATER { assert loaded(text)? == wanted }
     }
 }

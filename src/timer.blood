@@ -20,8 +20,11 @@ pub enum Timer {
 }
 
 /// What starts without you.
-@derive(Copy, Eq)
-pub struct AutoStart { pub breaks: bool, pub focus: bool }
+@derive(Copy, Eq, std.Json)
+pub struct AutoStart {
+    @std.Json(rename: "auto_start_breaks", alias: "starts_rest") pub breaks: bool
+    @std.Json(rename: "auto_start_focus", alias: "starts_focus") pub focus: bool
+}
 
 /// An interval that is over by more than this ended while the Mac slept, in nanoseconds.
 priv const SLEPT: i64 = 60_000_000_000

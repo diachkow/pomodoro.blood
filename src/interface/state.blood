@@ -257,17 +257,17 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .LetGo => let_go(mut s)
         .Type { part, change } => {
-            let _ = s.fields[place_of(part)].apply_change(change)
+            let _ = s.fields[part.index()].apply_change(change)
             // Only digits, and no more than there can be.
             let digits = ""
-            for ch in s.fields[place_of(part)].value.chars() { if ch >= 48 && ch <= 57 && digits.len() < 2 { digits.push(std.text.from_scalar(ch)) } }
-            if digits != s.fields[place_of(part)].value { s.fields[place_of(part)].set(digits) }
-            if typed(s.fields[place_of(part)], part) is .Some(count) { change_rhythm(mut s, edited(s).rhythm.with(part, count)) }
+            for ch in s.fields[part.index()].value.chars() { if ch >= 48 && ch <= 57 && digits.len() < 2 { digits.push(std.text.from_scalar(ch)) } }
+            if digits != s.fields[part.index()].value { s.fields[part.index()].set(digits) }
+            if typed(s.fields[part.index()], part) is .Some(count) { change_rhythm(mut s, edited(s).rhythm.with(part, count)) }
         }
         .Typing(part) => {
             s.typing = .Some(part)
             // So that you can type over it.
-            s.fields[place_of(part)].select_all()
+            s.fields[part.index()].select_all()
         }
         .Settle(part) => {
             settle(mut s, part)
@@ -336,11 +336,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             s.sound_list = .Some(after)
             s.is_file_unusable = false
             // If a key opened it, a key will choose, beginning with the one you have. It has to be drawn first.
-            let at: u64 = 0
-            for sound in sounds(s) {
-                if !s.ring.is_none() && sound == s.settings.sound(after) { cmds.after(std.time.millis(40), .Reach(.Sound(at))) }
-                at += 1
-            }
+            if !s.ring.is_none() { cmds.after(std.time.millis(40), .Reach(.Sound(s.settings.sound(after).index()))) }
         }
         .CloseSoundList => if s.sound_list is .Some(after) {
             s.sound_list = .None
@@ -376,26 +372,19 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
     if s.page != .Some(.General) { stop_recording(mut s) }
 }
 
-/// Everything you can choose, in the order of the list.
-priv fn sounds(s: State) -> Vec<pomodoro.Sound> {
-    let all = [pomodoro.Sound.Mac(mac_sound) for mac_sound in pomodoro.mac_sounds()]
-    all.push(.Silence)
-    if s.settings.own_sound is .Some(_) { all.push(.Own) }
-    all
-}
+/// How many there are to choose from: your own only once you have one.
+priv fn sound_count(s: State) -> u64 { pomodoro.Sound.Own.index() + (if s.settings.own_sound is .Some(_) { 1 } else { 0 }) }
 
 /// Plays what you chose for this.
 priv fn play(s: State, after: pomodoro.Ending) needs { pomodoro.Notifications, pomodoro.Storage } {
-    let file = match s.settings.sound(after) {
-        .Silence => {
-            pomodoro.Notifications.clear()
-            return
-        }
-        .Mac(mac_sound) => mac_sound.file()
-        .Own => pomodoro.Storage.own_sound_file(s.settings.own_sound ?? "")
+    let sound = s.settings.sound(after)
+    if sound is .Silence {
+        pomodoro.Notifications.clear()
+        return
     }
+    let file = if sound is .Own { pomodoro.Storage.own_sound_file(s.settings.own_sound ?? "") } else { sound.mac_file() }
     // Somebody may have deleted it. The end of an interval must not pass in silence then.
-    if !pomodoro.Notifications.play(file) { let _ = pomodoro.Notifications.play(pomodoro.USUAL_SOUND.file()) }
+    if !pomodoro.Notifications.play(file) { let _ = pomodoro.Notifications.play(pomodoro.Sound.Glass.mac_file()) }
 }
 
 /// Takes a file of your own, if it can be played.
@@ -412,16 +401,6 @@ priv fn use_own_sound(mut s: State, file: str) needs { pomodoro.Notifications, p
     save(mut s)
 }
 
-/// Where the number of `part` is in `fields`.
-priv fn place_of(part: pomodoro.Part) -> u64 {
-    match part {
-        .Focus => 0
-        .ShortBreak => 1
-        .LongBreak => 2
-        .Rounds => 3
-    }
-}
-
 /// The number in a field, if it is one that `part` can have.
 priv fn typed(field: ui.TextField, part: pomodoro.Part) -> Option<u64> {
     // Anything else isn't a number, and that is the answer.
@@ -432,9 +411,9 @@ priv fn typed(field: ui.TextField, part: pomodoro.Part) -> Option<u64> {
 /// Writes the number that counts into its field.
 priv fn fill(mut s: State, part: pomodoro.Part) {
     let text = "${edited(s).rhythm.get(part)}"
-    if s.fields[place_of(part)].value != text { s.fields[place_of(part)].set(text) }
+    if s.fields[part.index()].value != text { s.fields[part.index()].set(text) }
     // So that you can type over it.
-    if s.typing == .Some(part) { s.fields[place_of(part)].select_all() }
+    if s.typing == .Some(part) { s.fields[part.index()].select_all() }
 }
 
 /// Writes the name that counts into its field.
@@ -458,8 +437,8 @@ priv fn change_rhythm(mut s: State, rhythm: pomodoro.Rhythm) needs { pomodoro.St
 
 /// Too much becomes the most there can be. Nothing at all changes nothing.
 priv fn settle(mut s: State, part: pomodoro.Part) needs { pomodoro.Storage } {
-    let text = s.fields[place_of(part)].value.clone()
-    if typed(s.fields[place_of(part)], part) is .None && !text.is_empty() { change_rhythm(mut s, edited(s).rhythm.with(part, std.num.parse_u64(text) ?? 1)) }
+    let text = s.fields[part.index()].value.clone()
+    if typed(s.fields[part.index()], part) is .None && !text.is_empty() { change_rhythm(mut s, edited(s).rhythm.with(part, std.num.parse_u64(text) ?? 1)) }
     fill(mut s, part)
 }
 

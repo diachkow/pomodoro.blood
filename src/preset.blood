@@ -1,17 +1,18 @@
 namespace pomodoro
 
-/// How long the intervals are, in minutes, and how many rounds a set has. Always within its limits, because only this file can build one.
-@derive(Copy, Eq)
+/// How long the intervals are, in minutes, and how many rounds a set has. Always within its limits, because only this file can build one,
+/// and `Settings.keep_limits` corrects what comes from a file.
+@derive(Copy, Eq, std.Json)
 pub struct Rhythm {
     priv focus: u64
-    priv short_break: u64
+    @std.Json(alias: "rest") priv short_break: u64
     /// The break in the last round of a set.
-    priv long_break: u64
+    @std.Json(alias: "long_rest") priv long_break: u64
     /// How many there are in a set.
     priv rounds: u64
 }
 
-@derive(Copy, Eq)
+@derive(Copy, Eq, std.arena.Ordinal)
 pub enum Part { Focus, ShortBreak, LongBreak, Rounds }
 
 pub const PARTS: [Part; 4] = [.Focus, .ShortBreak, .LongBreak, .Rounds]
@@ -57,8 +58,8 @@ pub fn Rhythm.with(p: Rhythm, part: Part, count: u64) -> Rhythm {
 pub fn Rhythm.pair(p: Rhythm) -> str { "${p.focus}/${p.short_break}" }
 
 /// A rhythm in your list, and the name you gave it, if you did.
-@derive(Eq)
-pub struct Preset { priv own_name: Option<str>, pub rhythm: Rhythm }
+@derive(Eq, std.Json)
+pub struct Preset { @std.Json(rename: "name") priv own_name: Option<str>, @std.Json(flatten) pub rhythm: Rhythm }
 
 /// The most letters a name can have. With them, `deep work 2/3 until 17:21` still fits into the popover.
 pub const MOST_LETTERS: u64 = 14

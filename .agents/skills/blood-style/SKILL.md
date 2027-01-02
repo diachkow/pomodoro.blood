@@ -147,5 +147,6 @@ Those marked ✓ were seen on Blood 0.0.26. The others come from the user's earl
 | ✓ a button that was held never gets its `.Up` | it was disabled or removed meanwhile | end the hold yourself when that happens |
 | ✓ `hover_opacity` on a picture in a button does nothing | only the button itself is hovered | ask `v.is_hovered(v.scope_id())` and show another picture |
 | ✓ `v.key` does nothing while a menu is open | an `overlay` hides the keys of the window | call `v.key` again inside it |
+| ✓ the `name()` of a derived `std.Name` is in lowercase | it is made that way | derive `std.Show`, whose text is `Sound.Glass` |
 | ✓ a picture in a window looks blurred | it stands between two pixels | a size and a place in half points |
 | ✓ `std.sys.Host is the whole machine, and only a program root grants it` | another package lists this app in its `deps` | keep the app in the `package.blood` at the root, with its `entry` |

@@ -1,12 +1,12 @@
 namespace pomodoro
 
 /// What you hold while you press a key.
-@derive(Copy, Eq)
+@derive(Copy, Eq, std.Json)
 pub struct Modifiers { pub ctrl: bool = false, pub opt: bool = false, pub shift: bool = false, pub cmd: bool = false }
 
 /// A shortcut that works in every app: a key by its place on the keyboard, as macOS counts them, and what you hold with it.
-@derive(Copy, Eq)
-pub struct Shortcut { priv code: u64, priv modifiers: Modifiers }
+@derive(Copy, Eq, std.Json)
+pub struct Shortcut { priv code: u64, @std.Json(flatten) priv modifiers: Modifiers }
 
 /// ⌃⌥P.
 pub const USUAL_SHORTCUT: Shortcut = Shortcut { code: 35, modifiers: Modifiers { ctrl: true, opt: true } }
