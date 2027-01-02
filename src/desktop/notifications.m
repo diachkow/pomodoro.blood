@@ -20,7 +20,7 @@ static NSString *text_of(const uint8_t *text, size_t length) {
     (void)center;
     NSString *what = response.actionIdentifier;
     uint32_t told = [what isEqual:@"skip"] ? POMODORO_SKIP : [what isEqual:@"start"] ? POMODORO_START
-        : [what isEqual:UNNotificationDefaultActionIdentifier] ? POMODORO_OPEN : 0;
+        : [what isEqual:UNNotificationDefaultActionIdentifier] ? POMODORO_REOPEN : 0;
     if (told) dispatch_async(dispatch_get_main_queue(), ^{ pomodoro_desktop_tell(told); });
     done();
 }

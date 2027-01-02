@@ -222,8 +222,15 @@ void pomodoro_desktop_record(bool on) {
     g_records = on;
 }
 
-// What is printed on the key at the place `code`, such as `P`, `F5` or `↩`. Gives its length, or 0 if nobody knows.
-size_t pomodoro_desktop_key_name(uint32_t code, uint8_t *out, size_t room) {
+// For Blood, until the next call. NULL for nil.
+static const char *lent(NSString *text) {
+    static NSString *last;
+    last = text;
+    return last.UTF8String;
+}
+
+// What is printed on the key at the place `code`, such as `P`, `F5` or `↩`. NULL if nobody knows.
+const char *pomodoro_desktop_key_name(uint32_t code) {
     static NSDictionary<NSNumber *, NSString *> *named;
     if (!named) named = @{
         @36 : @"↩", @48 : @"⇥", @49 : @"space", @51 : @"⌫", @53 : @"esc", @76 : @"⌤", @115 : @"↖", @116 : @"⇞", @117 : @"⌦",
@@ -244,11 +251,7 @@ size_t pomodoro_desktop_key_name(uint32_t code, uint8_t *out, size_t room) {
             name = [NSString stringWithCharacters:typed length:count].uppercaseString;
     }
     if (source) CFRelease(source);
-    const char *text = name.UTF8String;
-    size_t length = text ? strlen(text) : 0;
-    if (length > room) return 0;
-    if (length > 0) memcpy(out, text, length);
-    return length;
+    return lent(name);
 }
 
 // A window that was closed stays in the list for a while, but pkg/ui takes its delegate away.
@@ -273,14 +276,7 @@ void pomodoro_desktop_ask_for_file(const uint8_t *title, size_t length) {
     }];
 }
 
-// The file you chose last. Gives the length of its path, or 0 if it doesn't fit.
-size_t pomodoro_desktop_chosen_file(uint8_t *out, size_t room) {
-    const char *path = g_chosen.fileSystemRepresentation;
-    size_t length = path ? strlen(path) : 0;
-    if (length > room) return 0;
-    if (length > 0) memcpy(out, path, length);
-    return length;
-}
+const char *pomodoro_desktop_chosen_file(void) { return lent(g_chosen); }
 
 // Brings the window called `title` to the front, with the keyboard. Its size is fixed, and without a place in the Dock there is
 // nowhere to put it away.
@@ -316,23 +312,11 @@ void pomodoro_desktop_visit(const uint8_t *link, size_t length) {
     if (url) [NSWorkspace.sharedWorkspace openURL:url];
 }
 
-// The version, as in `0.2.0`. Gives its length, or 0 for a build that isn't in a bundle.
-size_t pomodoro_desktop_version(uint8_t *out, size_t room) {
-    const char *version = [[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] UTF8String];
-    size_t length = version ? strlen(version) : 0;
-    if (length > room) return 0;
-    if (length > 0) memcpy(out, version, length);
-    return length;
-}
+// The version, as in `0.2.0`. NULL for a build that isn't in a bundle.
+const char *pomodoro_desktop_version(void) { return lent([NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]); }
 
-// The folder of what comes with the app. Gives its length, or 0 if it doesn't fit.
-size_t pomodoro_desktop_resources(uint8_t *out, size_t room) {
-    const char *path = NSBundle.mainBundle.resourcePath.fileSystemRepresentation;
-    size_t length = path ? strlen(path) : 0;
-    if (length > room) return 0;
-    memcpy(out, path, length);
-    return length;
-}
+// The folder of what comes with the app.
+const char *pomodoro_desktop_resources(void) { return lent(NSBundle.mainBundle.resourcePath); }
 
 // Bit 0 is dark, 1 Reduce Motion.
 uint32_t pomodoro_desktop_appearance(void) {

@@ -10,7 +10,9 @@ pub extern service Desktop {
     priv fn next(mut what: u32) -> bool = "pomodoro_desktop_next";
     priv fn appearance_bits() -> u32 = "pomodoro_desktop_appearance";
     priv fn place_under_icon(width: f32, mut x: f32, mut top: f32) = "pomodoro_desktop_place_under_icon";
-    priv fn shape_window(title: [u8], arrow: f32, edge: u32) = "pomodoro_desktop_shape_popover";
+    /// Cuts the popover called `title` to its shape: round corners, and an arrow of this height at the top that points at the icon.
+    /// `edge` is the colour of the line around it, as in `0x2c2a28`. Call it after everything that may have changed one of them.
+    fn shape_popover(title: [u8], arrow: f32, edge: u32) = "pomodoro_desktop_shape_popover";
     /// Shows the icon in the menu bar, and `text` next to it. The icon is a square of cells, row by row: 1 is red, 2 is white, or
     /// black on a light menu bar, and 0 is nothing. A `plain` one has the colour of the icons next to it instead.
     fn show_timer(cells: [u8], plain: bool, text: [u8], spoken: [u8]) = "pomodoro_desktop_show_timer";
@@ -20,18 +22,20 @@ pub extern service Desktop {
     priv fn stop_listening() = "pomodoro_desktop_stop_listening";
     /// While it is on, the keys you press in our windows come as `Event.Pressed` and `Event.Modifiers`, and do nothing else.
     fn record(on: bool) = "pomodoro_desktop_record";
-    priv fn key_name(code: u32, mut out: [u8]) -> u64 = "pomodoro_desktop_key_name";
-    priv fn bring(title: [u8]) = "pomodoro_desktop_to_front";
+    priv fn key_name(code: u32) -> Option<std.ffi.CStr> = "pomodoro_desktop_key_name";
+    /// Brings the window called `title` to the front, with the keyboard, and fixes its size. Call it once the window is open.
+    fn to_front(title: [u8]) = "pomodoro_desktop_to_front";
     /// Gives the keyboard back to the app you came from, once our window is gone.
     fn go_back() = "pomodoro_desktop_go_back";
     /// Says why the app could not start, and waits until you have read it.
     fn complain(reason: [u8]) = "pomodoro_desktop_complain";
     /// Opens a link in the app it belongs to.
     fn visit(link: [u8]) = "pomodoro_desktop_visit";
-    priv fn ask_on(title: [u8]) = "pomodoro_desktop_ask_for_file";
-    priv fn chosen(mut out: [u8]) -> u64 = "pomodoro_desktop_chosen_file";
-    priv fn version(mut out: [u8]) -> u64 = "pomodoro_desktop_version";
-    priv fn resources(mut out: [u8]) -> u64 = "pomodoro_desktop_resources";
+    /// Asks for the file of a sound, on the window called `title`. `Event.ChoseFile` comes once you chose one.
+    fn ask_for_file(title: [u8]) = "pomodoro_desktop_ask_for_file";
+    priv fn chosen_file() -> Option<std.ffi.CStr> = "pomodoro_desktop_chosen_file";
+    priv fn version() -> Option<std.ffi.CStr> = "pomodoro_desktop_version";
+    priv fn resources() -> Option<std.ffi.CStr> = "pomodoro_desktop_resources";
     priv fn opens_at_login() -> bool = "pomodoro_desktop_opens_at_login";
     priv fn open_at_login(on: bool) -> bool = "pomodoro_desktop_open_at_login";
 }
@@ -76,14 +80,14 @@ pub fn events() -> Vec<Event> needs { Desktop } {
         match what & 255 {
             1 => found.push(.Icon)
             2 => found.push(.Away)
-            3 | 7 => found.push(.Reopen)
+            3 => found.push(.Reopen)
             4 => found.push(.Shortcut)
             5 => found.push(.Skip)
             6 => found.push(.Start)
-            8 => found.push(.Pressed { code: ((what >> 8) & 255).to_u64(), modifiers: modifiers_of(what >> 24) })
-            9 => found.push(.Modifiers(modifiers_of(what >> 24)))
-            10 => found.push(.ChoseFile)
-            11 => found.push(.PutAway)
+            7 => found.push(.Pressed { code: ((what >> 8) & 255).to_u64(), modifiers: modifiers_of(what >> 24) })
+            8 => found.push(.Modifiers(modifiers_of(what >> 24)))
+            9 => found.push(.ChoseFile)
+            10 => found.push(.PutAway)
             _ => {}
         }
     }
@@ -108,43 +112,20 @@ pub fn under_icon(width: f32) -> Corner needs { Desktop } {
     at
 }
 
-/// Cuts the popover called `title` to its shape: round corners, and an arrow of this height at the top that points at the icon.
-/// `edge` is the colour of the line around it, as in `0x2c2a28`. Call it after everything that may have changed one of them.
-pub fn shape_popover(title: str, arrow: f32, edge: u32) needs { Desktop } { Desktop.shape_window(title, arrow, edge) }
+/// What macOS gives is good only until it gives the next text.
+priv fn copied(text: Option<std.ffi.CStr>) -> Option<str> { if text is .Some(t) { .Some(t.to_str() ?? "") } else { .None } }
 
-/// Brings the window called `title` to the front, with the keyboard, and fixes its size. Call it once the window is open.
-pub fn to_front(title: str) needs { Desktop } { Desktop.bring(title) }
-
-/// Asks for the file of a sound, on the window called `title`. `Event.ChoseFile` comes once you chose one.
-pub fn ask_for_file(title: str) needs { Desktop } { Desktop.ask_on(title) }
-
-/// The file you chose last.
-pub fn chosen_file() -> str needs { Desktop } {
-    let out = Vec.filled<u8>(4096, 0)
-    let length = Desktop.chosen(mut out)
-    std.text.from_utf8_lossy(out[0..length])
-}
+/// The path of the file you chose last.
+pub fn chosen_file() -> str needs { Desktop } { copied(Desktop.chosen_file()) ?? "" }
 
 /// As in `0.2.0`. A build that isn't in a bundle has none.
-pub fn version() -> Option<str> needs { Desktop } {
-    let out = Vec.filled<u8>(64, 0)
-    let length = Desktop.version(mut out)
-    if length == 0 { .None } else { .Some(std.text.from_utf8_lossy(out[0..length])) }
-}
+pub fn version() -> Option<str> needs { Desktop } { copied(Desktop.version()) }
 
 /// The folder in the app's bundle with what comes with it.
-pub fn resources() -> str needs { Desktop } {
-    let out = Vec.filled<u8>(4096, 0)
-    let length = Desktop.resources(mut out)
-    std.text.from_utf8_lossy(out[0..length])
-}
+pub fn resources() -> str needs { Desktop } { copied(Desktop.resources()) ?? "" }
 
 /// What is printed on the key of a shortcut, such as `P`.
-pub fn key_name(shortcut: pomodoro.Shortcut) -> str needs { Desktop } {
-    let out = Vec.filled<u8>(16, 0)
-    let length = Desktop.key_name(shortcut.code().to_u32(), mut out)
-    if length == 0 { "?" } else { std.text.from_utf8_lossy(out[0..length]) }
-}
+pub fn key_name(shortcut: pomodoro.Shortcut) -> str needs { Desktop } { copied(Desktop.key_name(shortcut.code().to_u32())) ?? "?" }
 
 /// The shortcut that works in every app.
 pub service ShortcutListener {

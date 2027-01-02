@@ -317,7 +317,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         .AskForFile => if s.sound_list is .Some(after) {
             s.asked_after = after
             s.sound_list = .None
-            pomodoro.desktop.ask_for_file(SETTINGS_TITLE)
+            pomodoro.desktop.Desktop.ask_for_file(SETTINGS_TITLE)
         }
         .Record => {
             // Or you couldn't press the one you have.
